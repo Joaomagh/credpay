@@ -3785,7 +3785,7 @@ Próximo incremento em feat/cobrancas-http: POST/cobrancas com corpo fechado, UU
 
 Segurança real ainda não libera a rota. Teste de sessão/CSRF/PostgreSQL preparado em SessaoDemoHttpTest. Limite compartilhado de criação: red1/1 (esperado429, observado200), depois matcher de POST/cobrancas adicionado. `verify` focado em CobrancaControllerTest, PedidoCobrancaTest, CobrancasServiceTest e LimitesDemoTest passou69/0 falhas/erros/skips, Checkstyle0 e pacote em58,210s; log c02-http-preflight. Warnings de APIs deprecated existentes em TransacaoExceptionHandler/ClienteRestartIntegrationTest preservados, sem alteração desses arquivos.
 
-O modo manual billing-http somente seleciona esse ensaio; PRs/pushes continuam usando a suíte completa e não publicam cobertura parcial como completa. Red real, green e gates deste incremento permanecem pendentes. Sem acesso ao Docker local, dependência nova ou tela de cobranças publicada.
+O modo manual billing-http somente seleciona esse ensaio; PRs/pushes continuam usando a suíte completa e não publicam cobertura parcial como completa. [Red real46174197292](https://github.com/Joaomagh/credpay/actions/runs/46174197292/job/141069094975) no a98185c:1 teste,1 falha,0 erros/skips, esperado201/observado403 na criação com sessão/CSRF válidos. Banco/servidor iniciaram; a cadeia negava a rota ainda não declarada. Após observar o red, POST/cobrancas foi incluído no matcher autenticado, mantendo CSRF e denyAll para o restante. Green e gates deste incremento pendentes. Sem acesso ao Docker local, dependência nova ou tela de cobranças publicada.
 
 ## 10. Observabilidade e SLOs de aprendizado
 
