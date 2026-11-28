@@ -440,6 +440,62 @@ class SessaoDemoHttpTest {
         }
     }
 
+    @Test
+    void cobrancaDevePersistirComSessaoCsrfReplayEIsolamento() throws Exception {
+        var senhaA = registrarConta("cobrancas-a");
+        var senhaB = registrarConta("cobrancas-b");
+        try (var a = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
+             var b = HttpClient.newBuilder().cookieHandler(new CookieManager()).build()) {
+            assertThat(post(a, "/auth/login", formulario("cobrancas-a", senhaA), csrf(a))).isEqualTo(204);
+            assertThat(post(b, "/auth/login", formulario("cobrancas-b", senhaB), csrf(b))).isEqualTo(204);
+            var tokenA = csrf(a);
+            var tokenB = csrf(b);
+            var clienteA = cadastrarCliente(a, "{\"nome\":\"Cliente Cobrança\"}", tokenA);
+            assertThat(clienteA.statusCode()).isEqualTo(201);
+            var idCliente = json.readTree(clienteA.body()).path("id").asText();
+            var chave = UUID.randomUUID();
+            assertThat(cobrar(a, chave, idCliente, "250.00", null).statusCode()).isEqualTo(403);
+            assertThat(cobrar(a, chave, idCliente, "250.00", tokenB).statusCode()).isEqualTo(403);
+
+            var criacao = cobrar(a, chave, idCliente, "250.00", tokenA);
+            assertThat(criacao.statusCode()).isEqualTo(201);
+            var id = UUID.fromString(json.readTree(criacao.body()).path("id").asText());
+            assertThat(criacao.headers().firstValue("Location")).contains("/cobrancas/" + id);
+            assertThat(criacao.headers().firstValue("Cache-Control")).contains("no-store");
+            assertThat(json.readTree(criacao.body()).has("contaId")).isFalse();
+            var replay = cobrar(a, chave, idCliente, "250.0", tokenA);
+            assertThat(replay.statusCode()).isEqualTo(201);
+            assertThat(replay.body().equals(criacao.body())).isTrue();
+            assertThat(cobrar(a, chave, idCliente, "251.00", tokenA).statusCode()).isEqualTo(409);
+            assertThat(cobrar(b, chave, idCliente, "250.00", tokenB).statusCode()).isEqualTo(404);
+            assertThat(cobrar(b, chave, UUID.randomUUID().toString(), "250.00", tokenB).statusCode()).isEqualTo(404);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM cobrancas WHERE chave = ?", Integer.class, chave))
+                    .isEqualTo(1);
+            var conta = jdbc.queryForObject("SELECT id FROM contas WHERE usuario = 'cobrancas-a'", UUID.class);
+            assertThat(jdbc.queryForObject("SELECT conta_id FROM cobrancas WHERE id = ?", UUID.class, id)).isEqualTo(conta);
+            assertThat(jdbc.queryForObject("SELECT valor FROM cobrancas WHERE id = ?", java.math.BigDecimal.class, id))
+                    .isEqualByComparingTo("250.00");
+
+            var clienteB = cadastrarCliente(b, "{\"nome\":\"Outro Cliente\"}", tokenB);
+            assertThat(clienteB.statusCode()).isEqualTo(201);
+            var outra = cobrar(b, chave, json.readTree(clienteB.body()).path("id").asText(), "250.00", tokenB);
+            assertThat(outra.statusCode()).isEqualTo(201);
+            assertThat(json.readTree(outra.body()).path("id").asText()).isNotEqualTo(id.toString());
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM cobrancas WHERE chave = ?", Integer.class, chave))
+                    .isEqualTo(2);
+        }
+    }
+
+    private HttpResponse<String> cobrar(HttpClient cliente, UUID chave, String clienteId, String valor, String csrf)
+            throws Exception {
+        var corpo = "{\"clienteId\":\"%s\",\"descricao\":\"Serviço mensal\",\"valor\":%s,\"moeda\":\"BRL\",\"vencimento\":\"2026-11-28\"}"
+                .formatted(clienteId, valor);
+        var pedido = requisicao("/cobrancas").header("Content-Type", "application/json")
+                .header("Idempotency-Key", chave.toString()).POST(HttpRequest.BodyPublishers.ofString(corpo));
+        if (csrf != null) { pedido.header("X-CSRF-TOKEN", csrf); }
+        return cliente.send(pedido.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
     private HttpResponse<String> cadastrarCliente(HttpClient cliente, String corpo, String csrf) throws Exception {
         var pedido = requisicao("/clientes").header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(corpo));

@@ -3777,6 +3777,16 @@ O gate Sonar recusou o head: cobertura nova89,6% e duplicação0 passaram, mas c
 
 Helper frontend compartilhado elimina repetição de validação e alinha o formato ao backend. Red19 casos/10 falhas por formatos anteriormente aceitos na UI e limites de parte local/rótulo ausentes; green19 e suíte114 Angular+2 Node/0. Verify Java afetado76/0 em41,841s; check/build388,19kB em5,663s passaram. Logs ignorados c09-email-linear-red, c09-quality-ui-green, c09-quality-green-preflight e c09-quality-build. Revalidação remota do código corrigido pendente; evidência e06 não substitui os gates do próximo head.
 
+### 9.184 Integração C08/C09 e próximo contrato HTTP C02 — 28/11/2026
+
+PR251 integrada na main66256ac após todos os checks aprovados no headc7e651c. Sonar: gateOK, cobertura nova89,9%, duplicação0%, confiabilidade/segurança/manutenibilidadeA, nenhum apontamento novo. Checks de Maven, frontend, Compose, Flow, imagens, inventários e cluster descartável aprovados. Correções de9.183 sem supressões ou aceite de findings. Cadastro mínimo8/máximo128 e limites5/IP/min,10 globais/min por instância integrados. A imagem local do operador permanece anterior; integração não comprova atualização local nem publicação.
+
+Próximo incremento em feat/cobrancas-http: POST/cobrancas com corpo fechado, UUIDs canônicos, decimal exato, vencimento ISO estrito, proprietário vindo da sessão e retorno plano201/no-store sem contaId. TDD MVC red28/27 por rota ausente; o cenário404 foi fortalecido para observar a fronteira de aplicação e falhou isoladamente por chamada ausente, evitando falso positivo por404 do roteador. Após implementação mínima, `CobrancaControllerTest` passou28/0 falhas/erros/skips em40,038s. Logs locais ignorados c02-http-red, c02-http-cliente-red e c02-http-green.
+
+Segurança real ainda não libera a rota. Teste de sessão/CSRF/PostgreSQL preparado em SessaoDemoHttpTest. Limite compartilhado de criação: red1/1 (esperado429, observado200), depois matcher de POST/cobrancas adicionado. `verify` focado em CobrancaControllerTest, PedidoCobrancaTest, CobrancasServiceTest e LimitesDemoTest passou69/0 falhas/erros/skips, Checkstyle0 e pacote em58,210s; log c02-http-preflight. Warnings de APIs deprecated existentes em TransacaoExceptionHandler/ClienteRestartIntegrationTest preservados, sem alteração desses arquivos.
+
+O modo manual billing-http somente seleciona esse ensaio; PRs/pushes continuam usando a suíte completa e não publicam cobertura parcial como completa. Red real, green e gates deste incremento permanecem pendentes. Sem acesso ao Docker local, dependência nova ou tela de cobranças publicada.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 

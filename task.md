@@ -11,13 +11,12 @@
 
 ## Agora
 
-- [ ] C09: João autorizou cadastro próprio com e-mail/senha em28/11; Google principal e tema só com ícones. Contrato em docs/EMAIL_REGISTRATION.md; começar por domínio/serviço em TDD, depois HTTP/SQL e Angular/Worker. Confirmação de e-mail e recuperação não estão implementadas.
-- Próxima ação única: validar correções do gate e integrar C09. Head e06ad49 passou786 Java e Compose com6 jornadas de contas+6 legadas; Sonar recusou5 apontamentos, corrigidos sem supressão. Local:76 Java/114 Angular+2 Node/build verdes. Depois retomar HTTP/tela C02.
+- [x] C09/C08 integrados na PR251/main66256ac: cadastro com e-mail/senha de8–128 caracteres, limites5/IP/min e10 globais/min por instância, Google principal e tema só com ícones acessíveis. Todos os checks passaram no headc7e651c; Sonar89,9%/0 apontamentos novos. Compose comprovou6 jornadas de contas e6 legadas. Confirmação de e-mail e recuperação continuam pendentes.
+- [ ] C02 HTTP em feat/cobrancas-http: red28/27 observado; caso404 fortalecido e red confirmado por ausência da chamada à aplicação. Green local28/0 após controller/advice, sem liberar a rota na segurança ainda. Próxima ação única: observar red HTTP com sessão/CSRF/PostgreSQL reais no CI antes de liberar POST/cobrancas e comprovar green.
 
 ## Próximo
 
-- Retomar C02 na branch feat/cobrancas: domínio/serviço verdes; red SQL9/8 observado no run46055051447, V15/adapter locais aguardam green real. Modo manual focado não substitui gates completos de PR/main. Contrato em docs/BILLING_CONTRACT.md; spec§9.178/9.180.
-- Concluir provas SQL de commit, constraints, concorrência, replay, conflito, isolamento e rollback. Depois HTTP/segurança e jornada Angular de criação.
+- C02 domínio/serviço e SQL/V15 passaram no CI da PR251. Concluir HTTP/segurança e jornada Angular de criação, preservando replay, conflito e isolamento. Contrato em docs/BILLING_CONTRACT.md. Ensaio manual focado não substitui gates completos.
 - C03: consultar/listar abertas e vencidas com Clock/São Paulo. C04: recebimento integral manual único e histórico. Cada comportamento começa pelo teste.
 - Primeiro login Google real local passou: sessão ativa observada na interface por João. João confirmou cliente preservado após sair/entrar; segunda identidade e reinício ainda pendentes. docs/GOOGLE_SETUP.md; conta vazia no primeiro login, Google principal e alternativa e-mail/senha na apresentação ao RH, sem consulta anônima. Nunca enviar segredo no chat.
 
