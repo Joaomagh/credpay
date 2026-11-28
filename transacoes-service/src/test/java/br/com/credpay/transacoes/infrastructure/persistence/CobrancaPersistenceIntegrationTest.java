@@ -11,6 +11,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.List;
+import java.util.Comparator;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -19,8 +21,10 @@ import java.util.concurrent.TimeUnit;
 import br.com.credpay.transacoes.application.Cobrancas;
 import br.com.credpay.transacoes.application.ClienteNaoEncontradoException;
 import br.com.credpay.transacoes.application.ConflitoIdempotenciaException;
+import br.com.credpay.transacoes.application.CobrancaNaoEncontradaException;
 import br.com.credpay.transacoes.domain.Cobranca;
 import br.com.credpay.transacoes.domain.PedidoCobranca;
+import br.com.credpay.transacoes.domain.SituacaoCobranca;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -172,6 +176,92 @@ class CobrancaPersistenceIntegrationTest {
         estadoSql("23514", () -> inserirDireto(conta, UUID.randomUUID(), cliente, "12", "BRL", "Serviço", "infinity"));
         assertThatCode(() -> inserirDireto(conta, UUID.randomUUID(), cliente, "10.000", "BRL", "Serviço", "2026-12-10"))
                 .doesNotThrowAnyException();
+    }
+
+    @Test
+    void consulta_deveLerNomeValorExatoEContaCorretaSemRecebimento() {
+        var criada = service.criar(conta, UUID.randomUUID(), new PedidoCobranca(cliente, "Serviço exato",
+                new BigDecimal("12345678901234567.89"), "BRL", LocalDate.of(2026, 11, 27)));
+        var resultado = service.buscar(conta, criada.id());
+        assertThat(resultado.clienteNome()).isEqualTo("Cliente Exemplo");
+        assertThat(resultado.valor()).isEqualByComparingTo("12345678901234567.89");
+        assertThat(resultado.situacao()).isEqualTo(SituacaoCobranca.ABERTA);
+        assertThat(resultado.recebimento()).isNull();
+    }
+
+    @Test
+    void consulta_deveIsolarDetalheEListaDeDuasContas() {
+        var criada = service.criar(conta, UUID.randomUUID(), pedido(cliente));
+        service.criar(outra, UUID.randomUUID(), pedido(alheio));
+        assertThatThrownBy(() -> service.buscar(outra, criada.id()))
+                .isInstanceOf(CobrancaNaoEncontradaException.class).hasMessage("cobrança não encontrada");
+        assertThatThrownBy(() -> service.buscar(outra, UUID.randomUUID()))
+                .isInstanceOf(CobrancaNaoEncontradaException.class).hasMessage("cobrança não encontrada");
+        assertThat(service.listar(conta, 20, null, SituacaoCobranca.ABERTA).itens())
+                .extracting(Cobrancas.Resultado::id).containsExactly(criada.id());
+    }
+
+    @Test
+    void consulta_devePaginarSemDuplicarOuPularRegistroPorUuid() {
+        var a = service.criar(conta, UUID.randomUUID(), pedido(cliente));
+        var b = service.criar(conta, UUID.randomUUID(), pedido(cliente));
+        var ordenados = List.of(a.id(), b.id()).stream().sorted(Comparator.comparing(UUID::toString)).toList();
+        var primeira = service.listar(conta, 1, null, SituacaoCobranca.ABERTA);
+        assertThat(primeira.itens()).extracting(Cobrancas.Resultado::id).containsExactly(ordenados.getFirst());
+        assertThat(primeira.proximo()).isEqualTo(ordenados.getFirst());
+        var segunda = service.listar(conta, 1, primeira.proximo(), SituacaoCobranca.ABERTA);
+        assertThat(segunda.itens()).extracting(Cobrancas.Resultado::id).containsExactly(ordenados.getLast());
+        assertThat(segunda.proximo()).isNull();
+    }
+
+    @Test
+    void consulta_deveMudarVencimentoNaViradaCivilDeSaoPaulo() {
+        var criada = service.criar(conta, UUID.randomUUID(), new PedidoCobranca(cliente, "Virada do dia",
+                new BigDecimal("25.00"), "BRL", LocalDate.of(2026, 11, 27)));
+        when(relogio.instant()).thenReturn(Instant.parse("2026-11-28T02:59:59Z"));
+        assertThat(service.listar(conta, 20, null, SituacaoCobranca.VENCIDA).itens()).isEmpty();
+        when(relogio.instant()).thenReturn(Instant.parse("2026-11-28T03:00:00Z"));
+        assertThat(service.listar(conta, 20, null, SituacaoCobranca.VENCIDA).itens())
+                .extracting(Cobrancas.Resultado::id).containsExactly(criada.id());
+        assertThat(service.buscar(conta, criada.id()).situacao()).isEqualTo(SituacaoCobranca.VENCIDA);
+    }
+
+    @Test
+    void consulta_deveExcluirRecebidaDasAbertasEVencidasEPreservarReciboDeCriacao() {
+        var chave = UUID.randomUUID();
+        var pedido = new PedidoCobranca(cliente, "Recebimento informado", new BigDecimal("250.00"),
+                "BRL", LocalDate.of(2026, 11, 26));
+        var criada = service.criar(conta, chave, pedido);
+        inserirRecebimento(criada.id(), conta, conta, "2026-11-27", "2026-11-27T18:00:00.123456Z");
+        assertThat(service.listar(conta, 20, null, SituacaoCobranca.ABERTA).itens()).isEmpty();
+        assertThat(service.listar(conta, 20, null, SituacaoCobranca.VENCIDA).itens()).isEmpty();
+        var pagas = service.listar(conta, 20, null, SituacaoCobranca.PAGA).itens();
+        assertThat(pagas).hasSize(1);
+        var resultado = pagas.getFirst();
+        assertThat(resultado.id()).isEqualTo(criada.id());
+        assertThat(resultado.situacao()).isEqualTo(SituacaoCobranca.PAGA);
+        assertThat(resultado.recebimento()).isEqualTo(new Cobrancas.RecebimentoResultado(
+                LocalDate.of(2026, 11, 27), Instant.parse("2026-11-27T18:00:00.123456Z"), "MANUAL"));
+        assertThat(service.buscar(conta, criada.id())).isEqualTo(resultado);
+        assertThat(service.criar(conta, chave, pedido)).isEqualTo(criada);
+    }
+
+    @Test
+    void consulta_bancoDeveRecusarRecebimentoAlheioAutorDivergenteEFuturo() {
+        var criada = service.criar(conta, UUID.randomUUID(), pedido(cliente));
+        estadoSql("23503", () -> inserirRecebimento(criada.id(), outra, outra, "2026-11-27", "2026-11-27T18:00:00Z"));
+        estadoSql("23514", () -> inserirRecebimento(criada.id(), conta, outra, "2026-11-27", "2026-11-27T18:00:00Z"));
+        estadoSql("23514", () -> inserirRecebimento(criada.id(), conta, conta, "2026-11-28", "2026-11-27T18:00:00Z"));
+        estadoSql("23514", () -> inserirRecebimento(criada.id(), conta, conta, "2026-11-27", "infinity"));
+        inserirRecebimento(criada.id(), conta, conta, "2026-11-27", "2026-11-27T18:00:00Z");
+        estadoSql("23505", () -> inserirRecebimento(criada.id(), conta, conta, "2026-11-27", "2026-11-27T18:00:00Z"));
+    }
+
+    private void inserirRecebimento(UUID cobrancaId, UUID proprietaria, UUID autor, String data, String instante) {
+        jdbc.update("""
+                INSERT INTO recebimentos (cobranca_id, conta_id, autor_conta_id, data_recebimento, registrado_em)
+                VALUES (?, ?, ?, CAST(? AS date), CAST(? AS timestamptz))
+                """, cobrancaId, proprietaria, autor, data, instante);
     }
 
     private PedidoCobranca pedido(UUID id) {

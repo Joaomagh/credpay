@@ -1,6 +1,6 @@
 # Contrato — cobranças e recebimentos
 
-Refinamento de C02–C04 dentro do recorte aprovado em CREDPAY_PLAN.md. C02 tem implementação HTTP/Angular na branch em validação; consulta C03 e recebimento C04 seguem planejados. Estado comprovado em DELIVERY_STATUS.md; este contrato não comprova publicação.
+Refinamento de C02–C04 dentro do recorte aprovado em CREDPAY_PLAN.md. C02 integrado na PR252/main45abfb5; consulta C03 em implementação e escrita de recebimento C04 planejada. Estado comprovado em DELIVERY_STATUS.md; este contrato não comprova publicação.
 
 ## Criação C02
 
@@ -19,6 +19,8 @@ A criação compartilha a cota existente de12 operações por conta/minuto e120 
 ## Consulta C03
 
 `GET /cobrancas/{id}` e lista paginada `GET /cobrancas`, somente da conta autenticada; UUID desconhecido/de outra conta retorna404. Filtros previstos: `situacao=ABERTA|VENCIDA|PAGA`, `limite`1–20, `apos` UUID, sem parâmetros extras/repetidos. Ordenar por UUID para cursor estável. `ABERTA` inclui vencidas. A data atual usa Clock e `America/Sao_Paulo`: antes de hoje sem recebimento é vencida; no dia do vencimento está aberta. Recebida é paga independentemente do vencimento. Não atualizar diariamente uma coluna para representar atraso.
+
+Padrões: situacao=ABERTA e limite20. A lista retorna itens/proximo; cada item e a consulta individual acrescentam clienteNome/situacao e recebimento nulo ou com data/instante/origemMANUAL, sem proprietário/autor técnico exposto. Nome e recebimento vêm de join restrito à conta, sem uma consulta por item. PAGA depende de registro integral próprio em recebimentos; C03 prepara o lado de leitura/constraints e C04 adiciona a escrita autenticada. Não popular dados nem inventar quitação para habilitar o filtro.
 
 ## Recebimento C04
 

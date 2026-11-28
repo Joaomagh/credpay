@@ -2,13 +2,16 @@ package br.com.credpay.transacoes.infrastructure.persistence;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.List;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
 import br.com.credpay.transacoes.application.CobrancaRepository;
+import br.com.credpay.transacoes.application.CobrancaLeitura;
 import br.com.credpay.transacoes.domain.Cobranca;
 import br.com.credpay.transacoes.domain.PedidoCobranca;
+import br.com.credpay.transacoes.domain.SituacaoCobranca;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -44,5 +47,15 @@ class CobrancaJdbcRepository implements CobrancaRepository {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, cobranca.id(), cobranca.contaId(), chave, pedido.clienteId(), pedido.descricao(), pedido.valor(),
                 pedido.moeda(), pedido.vencimento(), OffsetDateTime.ofInstant(cobranca.criadaEm(), ZoneOffset.UTC));
+    }
+
+    @Override
+    public Optional<CobrancaLeitura> buscarPorId(UUID contaId, UUID cobrancaId) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public List<CobrancaLeitura> listar(UUID contaId, int limite, UUID apos, SituacaoCobranca situacao, LocalDate hoje) {
+        throw new UnsupportedOperationException();
     }
 }
