@@ -1,6 +1,6 @@
 # CredPay — Aplicação Angular
 
-A entrada padrão exige sessão e prioriza **Clientes**, com cadastro, lista e consulta da própria conta. **Continuar com Google** cria a conta no primeiro acesso ou recupera a existente e encaminha diretamente à área útil. Escuro é o tema inicial; o controle do cabeçalho alterna para claro e preserva a escolha no navegador. A apresentação é de produto; cobranças e recebimentos ainda serão implementados. **Nova transação** e **Consultar** continuam compatíveis como legado, fora da navegação principal autenticada.
+A entrada padrão exige sessão e prioriza **Clientes**, com cadastro, lista e consulta da própria conta. **Continuar com Google** cria a conta no primeiro acesso ou recupera a existente e encaminha diretamente à área útil. Cadastro próprio com e-mail/senha também está disponível. Escuro é o tema inicial; o controle do cabeçalho alterna para claro e preserva a escolha no navegador. C02 acrescenta **Nova cobrança**; consulta financeira e recebimento manual continuam próximos incrementos. **Nova transação** e **Consultar** permanecem como legado, fora da navegação principal autenticada. Estado de integração/publicação em [DELIVERY_STATUS.md](../docs/DELIVERY_STATUS.md).
 
 ## Executar no PowerShell
 
@@ -14,7 +14,7 @@ npm.cmd start
 
 Abra http://127.0.0.1:4200. Para parar o servidor frontend, use Ctrl+C. Nenhuma CLI global é necessária.
 
-Prepare o backend com sessão e, para Google, siga [GOOGLE_SETUP.md](../docs/GOOGLE_SETUP.md). O proxy de desenvolvimento encaminha `/clientes`, `/transacoes` e `/auth/**` para `http://127.0.0.1:8080`, na mesma origem e em loopback. Se a porta da API foi alterada, ajuste `proxy.conf.json`. Hospedar o bundle exige origem e fallback próprios. Alterações em angular.json/assets podem exigir reiniciar o servidor Angular.
+Prepare o backend com sessão e, para Google, siga [GOOGLE_SETUP.md](../docs/GOOGLE_SETUP.md). O proxy de desenvolvimento encaminha `/clientes`, `/cobrancas`, `/transacoes` e `/auth/**` para `http://127.0.0.1:8080`, na mesma origem e em loopback. Se a porta da API foi alterada, ajuste `proxy.conf.json`. Hospedar o bundle exige origem e fallback próprios. Alterações em proxy/configuração/assets podem exigir reiniciar o servidor Angular.
 
 ## Entrada no perfil de contas
 
@@ -27,6 +27,12 @@ npm.cmd start -- --configuration contas
 Abra `/entrar`. Sessão confirmada segue direto para Clientes. `contas` permanece como alias explícito do perfil padrão. O botão Sair encerra a sessão com CSRF; falha de comunicação não confirma saída. Criação e consulta carregam a conta esperada sem apresentar seu identificador na interface. O recibo legado salvo na aba reaparece somente para a mesma conta. A aplicação revalida identidade ao receber foco e reage a login/logout em outras abas quando BroadcastChannel está disponível. O Compose CI prepara duas contas fictícias para a regressão desktop/mobile.
 
 Para executar somente o simulador anterior sem sessão, use `npm.cmd start -- --configuration legado`. O E2E anônimo usa esse perfil explicitamente; o build padrão continua autenticado.
+
+## Nova cobrança
+
+Com backend C02 atualizado e V15 aplicada, `/financeiro/cobrancas/nova` permite selecionar um cliente da própria conta, informar descrição, valor BRL positivo e vencimento. Valores têm até17 dígitos inteiros e duas casas significativas, sem arredondamento. Vencimento aceita datas civis válidas, inclusive anteriores a hoje. O registro organiza um valor a receber; não efetua débito ou envio automático ao cliente.
+
+O pedido é salvo nesta aba antes do POST, com chave idempotente e dados imutáveis para reenvio. Em falha ambígua, tentar confirmar novamente ou recarregar preserva o pedido. Recibo confirmado reaparece sem nova criação; Preparar outra cobrança inicia outro pedido explicitamente. Armazenamento bloqueado ou registro inválido impede envio. Fechar a aba encerra esse armazenamento; não confundir deduplicação da mesma chave com deduplicação de cobranças diferentes. Nunca exibir UUIDs como conteúdo de produto.
 
 ## Clientes no perfil de contas
 

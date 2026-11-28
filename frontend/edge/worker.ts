@@ -6,15 +6,16 @@ export interface PublicDemoEnv {
 
 const transactionPath = /^\/transacoes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const clientPath = /^\/clientes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const billingPath = /^\/cobrancas\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const googleStart = '/auth/externo/google';
 const googleReturn = '/auth/retorno/google';
 const routes = new Map([
   ['/auth/csrf', 'GET'], ['/auth/sessao', 'GET'], ['/auth/login', 'POST'],
   ['/auth/logout', 'POST'], ['/auth/registro', 'POST'], ['/transacoes', 'POST'], ['/auth/metodos', 'GET'],
-  [googleStart, 'GET'], [googleReturn, 'GET']
+  ['/cobrancas', 'POST'], [googleStart, 'GET'], [googleReturn, 'GET']
 ]);
-const shell = new Set(['/', '/entrar', '/criar-conta', '/nova', '/consultar', '/cadastros/clientes']);
+const shell = new Set(['/', '/entrar', '/criar-conta', '/nova', '/consultar', '/cadastros/clientes', '/financeiro/cobrancas/nova']);
 const publicAsset = /^\/[a-z0-9_/-]+\.(?:js|css|svg|ico|png|webp|woff2)$/i;
 const requestHeaders = ['Accept', 'Content-Type', 'Idempotency-Key', 'X-CSRF-TOKEN', 'X-CredPay-Conta'];
 const responseHeaders = ['Content-Type', 'Retry-After', 'Location'];
@@ -110,7 +111,8 @@ function payloadError(request: Request, path: string): number | null {
 function apiResponse(upstream: Response, bytes: Uint8Array<ArrayBuffer>): Response {
   const cookies = sessionCookies(upstream.headers);
   const location = upstream.headers.get('Location');
-  if (!cookies || (location !== null && !transactionPath.test(location) && !clientPath.test(location))) return failure(502);
+  if (!cookies || (location !== null && !transactionPath.test(location) && !clientPath.test(location)
+      && !billingPath.test(location))) return failure(502);
   const result = new Headers({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   for (const name of responseHeaders) {
     const value = upstream.headers.get(name);

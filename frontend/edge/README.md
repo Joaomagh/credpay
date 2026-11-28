@@ -2,7 +2,7 @@
 
 Preparação de código, **sem deploy ou URL pública**. APT foi remediado na PR239; os achados do PostgreSQL e os aceites do [plano público](../../docs/PUBLIC_DEMO_PLAN.md) continuam bloqueando a publicação. Nenhuma conta, DNS, certificado público ou serviço externo foi criado.
 
-O módulo `worker.ts` atende `/`, `/entrar`, `/nova` e `/consultar` pelo binding de assets do Angular. Permite somente GET de `/auth/csrf`, `/auth/sessao` e `/transacoes/{UUID}`, e POST de `/auth/login`, `/auth/logout` e `/transacoes`. Métodos divergentes devolvem405; query na API devolve400. Rotas administrativas, arquivos privados e mapas de fontes não são encaminhados. Assets aceitam somente as extensões declaradas no módulo, dentro do bundle.
+O módulo `worker.ts` serve os shells Angular declarados, incluindo `/criar-conta`, `/cadastros/clientes` e `/financeiro/cobrancas/nova`. A allowlist exata inclui autenticação/Google, clientes, transações legadas e POST/cobrancas; a criação preserva Location relativo com UUID. GET/cobrancas ainda não está liberado. Métodos divergentes devolvem405; queries são recusadas, salvo contratos restritos de paginação de clientes e retorno Google. Rotas administrativas, arquivos privados e mapas de fontes não são encaminhados. Assets aceitam somente as extensões declaradas no módulo, dentro do bundle.
 
 `API_ORIGIN` exige uma origem HTTPS/DNS configurada pelo responsável, sem credenciais, caminho, query, fragmento ou porta alternativa. Valor ausente/inválido ou a própria origem do console devolvem503 sem fetch. Isso valida sintaxe e configuração; **não comprova propriedade do DNS, isolamento de rede ou allowlist de egress**. O destino ainda precisa de revisão, TLS válido e proteção contra acesso direto indevido.
 

@@ -15,6 +15,7 @@ CredPay organiza clientes, cobranças e recebimentos de profissionais e pequenos
 - Após autenticar, encaminhe à área útil já disponível, atualmente Clientes. Não interrompa a jornada com tela de sessão, botão Abrir console ou identificador `google-...`. Não exiba UUIDs de conta/cliente por conveniência técnica; IDs seguem nos contratos internos.
 - O simulador permanece compatível em rotas anteriores e configuração `legado`; ele não é a navegação principal do produto. Preserve seus avisos e semântica nos fluxos próprios. Não rebatize aprovação fictícia como recebimento.
 - A interface principal usa linguagem de negócio, sem badges Demo, detalhes da stack ou avisos repetidos de dados fictícios. Documentação mantém os limites reais de publicação, uso e pagamentos. Remover copy antiga não autoriza dados reais nem equivale a implantar produção.
+- C02 usa /financeiro/cobrancas/nova para a tela e POST/cobrancas na API. Cliente da própria conta por nome, descrição, valor BRL exato e vencimento civil; não usar Number para dinheiro. Preservar chave/pedido antes do envio na aba segregada por conta. Falha ambígua/reload repetem o mesmo pedido, nunca criam nova chave automaticamente. Comparar recibo com pedido e descartar respostas de sessão anterior. Não apresentar criação como pagamento recebido; C03/C04 ainda exigem seus aceites.
 
 ## Critérios visuais
 
@@ -32,6 +33,8 @@ Comportamento novo começa por teste red conforme AGENTS. Reutilize testes/compo
 3. Com sessão válida, confira encaminhamento direto, cadastro/listagem/consulta de cliente e saída. Mesmo Google deve recuperar os dados; segunda identidade não acessa os da primeira. Separe testes de fronteira HTTP de evidência com backend real.
 4. Revise entrada e área autenticada em tela estreita e larga, claro/escuro, teclado e após reload. Não use execução Docker local pelo agente: respeite AGENTS e os guards dos E2E de CI.
 5. Relate o que passou, falhou e ficou pendente. Não transforme inspeção visual em prova de persistência ou testes fictícios em aceite do Google real. Atualize task/spec/backlog conforme o incremento.
+
+Na jornada de cobranças, confira conta sem clientes, seleção paginada, precisão/duas casas, data inválida, envio duplo, armazenamento indisponível, resposta perdida após commit, reenvio/reload sem duplicar, confirmação e outra cobrança explícita. Teste isolamento da recuperação ao trocar de conta. Fixtures visuais isoladas não comprovam backend real; E2E de CI deve preservar o repórter sem dados sensíveis e a quantidade esperada de cenários.
 
 ## Regressões do legado quando afetadas
 

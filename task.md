@@ -7,12 +7,12 @@
 - C07 integrado na PR250/main df45ca5 após gates verdes no head29c8150: Maven699/0,83 Angular+2 Node,96 contratos Worker+4 runtime, Compose/Flow/imagens/inventários e Sonar89,8%/0 apontamentos novos. Primeiro login Google real local comprovado por João; hospedagem ainda pendente. spec§9.177/9.179.
 - C01 integrado na PR248/main e54cd39: clientes por conta, persistência e tela. Houve intermitência posterior no primeiro cenário desktop; três ensaios recentes com instrumentação passaram. Causa não identificada; preservar diagnóstico, sem declarar correção causal.
 
-- C08 local: entrada de produto, Google/cadastro automático, encaminhamento direto a Clientes, sem UUIDs, temas persistidos e margens responsivas.88 Angular+2 Node, build e4 runtime Worker passaram; CI/integracão pendentes. Skill atualizada. Refino visual do botão Google em28/11: glifo sem moldura extra, foco/hover e revisão desktop/celular; testes88+2/build passaram. spec§9.180–9.181.
+- C08/C09 integrados na PR251/main66256ac: experiência de produto, cadastro com e-mail/senha de8–128 caracteres, limites5/IP/min e10 globais/min por instância, Google principal e tema só com ícones acessíveis. Todos os checks passaram no headc7e651c; Sonar89,9%/0 apontamentos novos. Compose comprovou6 jornadas de contas e6 legadas. Confirmação de e-mail e recuperação continuam pendentes.
 
 ## Agora
 
-- [x] C09/C08 integrados na PR251/main66256ac: cadastro com e-mail/senha de8–128 caracteres, limites5/IP/min e10 globais/min por instância, Google principal e tema só com ícones acessíveis. Todos os checks passaram no headc7e651c; Sonar89,9%/0 apontamentos novos. Compose comprovou6 jornadas de contas e6 legadas. Confirmação de e-mail e recuperação continuam pendentes.
-- [ ] C02 HTTP em feat/cobrancas-http: red28/27 observado; caso404 fortalecido e red confirmado por ausência da chamada à aplicação. Green local28/0 após controller/advice, sem liberar a rota na segurança ainda. Próxima ação única: observar red HTTP com sessão/CSRF/PostgreSQL reais no CI antes de liberar POST/cobrancas e comprovar green.
+- [ ] C02 em feat/cobrancas-http: contrato HTTP red/green; ensaio real red46174197292 (201/403), depois green46174588492. Local69 Java/Checkstyle0,166 Angular+2 Node e100 contratos Worker verdes; tela e recuperação do pedido em reload implementadas. QA visual isolada desktop/mobile, claro/escuro e teclado passou. Refinamento do primeiro cliente e regressão de reinício em andamento.
+- Próxima ação única: validar o head completo no CI, incluindo reinício e8 jornadas de contas+6 legadas; integrar somente com gates e revisão aprovados. A imagem local do operador ainda é anterior.
 
 ## Próximo
 
