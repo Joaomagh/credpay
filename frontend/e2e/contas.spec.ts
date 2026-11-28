@@ -113,6 +113,67 @@ test('duas contas isolam cadastro e consulta de clientes', async ({page}, testIn
   });
 });
 
+test('cobrança preserva pedido após resposta perdida e isola a recuperação por conta', async ({page},testInfo)=>{
+  if (!senhaA || !senhaB) throw new Error('As contas descartáveis do ensaio não foram preparadas.');
+  const nome='Cliente Cobrança '+testInfo.project.name;
+  const requests: {key:string|undefined,body:string|null}[]=[];
+  page.on('request',request=>{
+    if (request.method()==='POST' && new URL(request.url()).pathname==='/cobrancas') {
+      requests.push({key:request.headers()['idempotency-key'],body:request.postData()});
+    }
+  });
+  await test.step('cadastrar cliente e abrir nova cobrança',async()=>{
+    await page.goto('/entrar');
+    await entrar(page,'conta-ci-a',senhaA);
+    await page.getByLabel('Nome do cliente',{exact:true}).fill(nome);
+    const created=page.waitForResponse(response=>response.request().method()==='POST'
+      && new URL(response.url()).pathname==='/clientes');
+    await page.getByRole('button',{name:'Cadastrar cliente',exact:true}).click();
+    expect((await created).status()).toBe(201);
+    await expect(page.getByRole('list',{name:'Clientes da sua conta'})).toContainText(nome);
+    await page.getByRole('link',{name:'Nova cobrança',exact:true}).click();
+    await expect(page.getByRole('heading',{name:'Nova cobrança.',exact:true})).toBeVisible();
+    await page.getByLabel('Cliente',{exact:true}).selectOption({label:nome});
+    await page.getByLabel('Descrição',{exact:true}).fill('Serviço mensal');
+    await page.getByLabel('Valor da cobrança',{exact:true}).fill('250,10');
+    await page.getByLabel('Vencimento',{exact:true}).fill('2026-11-28');
+  });
+  await test.step('confirmar no backend e perder a primeira resposta no navegador',async()=>{
+    await page.route('**/cobrancas',async route=>{
+      const response=await route.fetch();
+      expect(response.status()).toBe(201);
+      await route.abort('failed');
+    });
+    await page.getByRole('button',{name:'Criar cobrança',exact:true}).click();
+    await expect(page.getByRole('alert')).toContainText('Não foi possível confirmar a cobrança');
+    expect(requests.length).toBe(1);
+    await page.unroute('**/cobrancas');
+  });
+  await test.step('recarregar e reenviar exatamente o pedido original',async()=>{
+    await page.reload();
+    await expect(page.getByText('Pedido recuperado desta aba.',{exact:false})).toBeVisible();
+    const replay=page.waitForResponse(response=>response.request().method()==='POST'
+      && new URL(response.url()).pathname==='/cobrancas');
+    await page.getByRole('button',{name:'Tentar confirmar novamente',exact:true}).click();
+    expect((await replay).status()).toBe(201);
+    await expect(page.getByRole('heading',{name:'Cobrança criada',exact:true})).toBeVisible();
+    expect(requests.length).toBe(2);
+    expect(requests[0].key===requests[1].key).toBe(true);
+    expect(requests[0].body===requests[1].body).toBe(true);
+    await page.reload();
+    await expect(page.getByRole('heading',{name:'Cobrança criada',exact:true})).toBeVisible();
+    expect(requests.length).toBe(2);
+  });
+  await test.step('outra conta não recupera cliente nem pedido anterior',async()=>{
+    await sair(page); await entrar(page,'conta-ci-b',senhaB);
+    await page.getByRole('link',{name:'Nova cobrança',exact:true}).click();
+    await expect(page.getByRole('heading',{name:'Nova cobrança.',exact:true})).toBeVisible();
+    await expect(page.getByRole('option',{name:nome,exact:true})).toHaveCount(0);
+    await expect(page.getByRole('heading',{name:'Cobrança criada',exact:true})).toHaveCount(0);
+    await expect(page.getByRole('button',{name:'Criar cobrança',exact:true})).toBeVisible();
+  });
+});
+
 test('duas contas isolam sessão, consulta e recibo na mesma aba', async ({page, context}) => {
   if (!senhaA || !senhaB) throw new Error('As contas descartáveis do ensaio não foram preparadas.');
   let posts = 0;

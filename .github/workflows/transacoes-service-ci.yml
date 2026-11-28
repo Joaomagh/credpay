@@ -12,6 +12,7 @@ on:
           - full
           - billing-persistence
           - email-registration
+          - billing-http
   pull_request:
     paths:
       - "config/checkstyle/**"
@@ -38,12 +39,13 @@ concurrency:
 
 jobs:
   verify:
-    name: ${{ github.event_name == 'workflow_dispatch' && inputs.test_scope == 'email-registration' && 'Email registration rehearsal' || github.event_name == 'workflow_dispatch' && inputs.test_scope == 'billing-persistence' && 'Billing persistence rehearsal' || 'Maven verify' }}
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.test_scope == 'billing-http' && 'Billing HTTP rehearsal' || github.event_name == 'workflow_dispatch' && inputs.test_scope == 'email-registration' && 'Email registration rehearsal' || github.event_name == 'workflow_dispatch' && inputs.test_scope == 'billing-persistence' && 'Billing persistence rehearsal' || 'Maven verify' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       BILLING_REHEARSAL: ${{ github.event_name == 'workflow_dispatch' && inputs.test_scope == 'billing-persistence' }}
       EMAIL_REHEARSAL: ${{ github.event_name == 'workflow_dispatch' && inputs.test_scope == 'email-registration' }}
+      BILLING_HTTP_REHEARSAL: ${{ github.event_name == 'workflow_dispatch' && inputs.test_scope == 'billing-http' }}
 
     defaults:
       run:
@@ -99,7 +101,9 @@ jobs:
 
       - name: Verify transaction service
         run: |
-          if [ "$EMAIL_REHEARSAL" = true ]; then
+          if [ "$BILLING_HTTP_REHEARSAL" = true ]; then
+            ./mvnw --batch-mode --no-transfer-progress -Pcoverage -DargLine=-XX:-EnableDynamicAgentLoading '-Dtest=SessaoDemoHttpTest#cobranca*' verify
+          elif [ "$EMAIL_REHEARSAL" = true ]; then
             ./mvnw --batch-mode --no-transfer-progress -Pcoverage -DargLine=-XX:-EnableDynamicAgentLoading '-Dtest=SessaoDemoHttpTest#cadastro*' verify
           elif [ "$BILLING_REHEARSAL" = true ]; then
             ./mvnw --batch-mode --no-transfer-progress -Pcoverage -DargLine=-XX:-EnableDynamicAgentLoading -Dtest=CobrancaPersistenceIntegrationTest verify
@@ -108,7 +112,7 @@ jobs:
           fi
 
       - name: Store transaction coverage
-        if: ${{ env.BILLING_REHEARSAL != 'true' && env.EMAIL_REHEARSAL != 'true' }}
+        if: ${{ env.BILLING_REHEARSAL != 'true' && env.EMAIL_REHEARSAL != 'true' && env.BILLING_HTTP_REHEARSAL != 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-transacoes-service

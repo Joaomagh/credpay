@@ -34,10 +34,12 @@ class ClienteRestartIntegrationTest {
     private final ObjectMapper json = new ObjectMapper();
 
     @Test
-    void cliente_deveContinuarConsultavel_aposEncerrarEReiniciarAplicacao() throws Exception {
+    void clienteECobranca_devemPreservarRegistroEReplay_aposEncerrarEReiniciarAplicacao() throws Exception {
         var usuario = "reinicio-" + UUID.randomUUID();
         var senha = UUID.randomUUID().toString();
         String clienteId;
+        String cobrancaOriginal;
+        var chave = UUID.randomUUID();
         try (var primeira = iniciar(); var cliente = cliente()) {
             var jdbc = primeira.getBean(JdbcTemplate.class);
             var hash = primeira.getBean(PasswordEncoder.class).encode(senha);
@@ -51,6 +53,9 @@ class ClienteRestartIntegrationTest {
                     HttpResponse.BodyHandlers.ofString());
             assertThat(resposta.statusCode()).isEqualTo(201);
             clienteId = json.readTree(resposta.body()).path("id").asText();
+            var cobranca = cobrar(cliente, origem, chave, clienteId, "250.10");
+            assertThat(cobranca.statusCode()).isEqualTo(201);
+            cobrancaOriginal = cobranca.body();
         }
         try (var segunda = iniciar(); var cliente = cliente()) {
             var origem = origem(segunda);
@@ -59,7 +64,25 @@ class ClienteRestartIntegrationTest {
                     HttpResponse.BodyHandlers.ofString());
             assertThat(resposta.statusCode()).isEqualTo(200);
             assertThat(json.readTree(resposta.body()).path("nome").asText()).isEqualTo("Cliente Persistente");
+            var replay = cobrar(cliente, origem, chave, clienteId, "250.100");
+            assertThat(replay.statusCode()).isEqualTo(201);
+            assertThat(replay.body().equals(cobrancaOriginal)).isTrue();
+            assertThat(cobrar(cliente, origem, chave, clienteId, "251.10").statusCode()).isEqualTo(409);
+            var jdbc = segunda.getBean(JdbcTemplate.class);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM cobrancas WHERE chave = ?", Integer.class, chave))
+                    .isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT id FROM cobrancas WHERE chave = ?", UUID.class, chave))
+                    .isEqualTo(UUID.fromString(json.readTree(cobrancaOriginal).path("id").asText()));
         }
+    }
+
+    private HttpResponse<String> cobrar(HttpClient cliente, URI origem, UUID chave, String clienteId, String valor)
+            throws Exception {
+        var corpo = "{\"clienteId\":\"%s\",\"descricao\":\"Serviço persistente\",\"valor\":%s,\"moeda\":\"BRL\",\"vencimento\":\"2026-11-28\"}"
+                .formatted(clienteId, valor);
+        return cliente.send(pedido(origem, "/cobrancas").header("Content-Type", "application/json")
+                .header("Idempotency-Key", chave.toString()).header("X-CSRF-TOKEN", token(cliente, origem))
+                .POST(HttpRequest.BodyPublishers.ofString(corpo)).build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private ConfigurableApplicationContext iniciar() {

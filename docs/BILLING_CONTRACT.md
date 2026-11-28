@@ -1,6 +1,6 @@
-# Contrato próximo — cobranças e recebimentos
+# Contrato — cobranças e recebimentos
 
-Refinamento de C02–C04 dentro do recorte aprovado em CREDPAY_PLAN.md. Este documento descreve comportamento a implementar; não comprova endpoints disponíveis.
+Refinamento de C02–C04 dentro do recorte aprovado em CREDPAY_PLAN.md. C02 tem implementação HTTP/Angular na branch em validação; consulta C03 e recebimento C04 seguem planejados. Estado comprovado em DELIVERY_STATUS.md; este contrato não comprova publicação.
 
 ## Criação C02
 
@@ -13,6 +13,8 @@ Retorno201 com Location relativo `/cobrancas/{id}`, sem cache, identificador, cl
 Cliente ausente ou de outra conta retorna404. Corpo/parâmetros/chave inválidos retornam400; valor/descrição fora das regras retornam422. Não aceitar proprietário, situação ou campos extras pelo corpo. Não revelar a existência de cliente de outra conta.
 
 Persistência exige criação atômica e unicidade `(conta_id,chave)`, além de FK composta `(conta_id,cliente_id)` para clientes. O instante usa Clock. Concorrência da mesma chave deve produzir um registro, sem contas/clientes criados implicitamente. Teste real deve comprovar replay, conflito, isolamento, rollback e commit/reinício antes da tela.
+
+A criação compartilha a cota existente de12 operações por conta/minuto e120 globais/minuto por instância com clientes/transações, depois da autorização. Excesso429 inclui Retry-After. Corpo JSON limitado a8192 bytes, inclusive sem Content-Length. A tela guarda pedido e recibo em sessionStorage por conta; falta de armazenamento impede envio. Reenvio/reload usam a chave e o pedido originais; preparar outra cobrança exige confirmação anterior. Isso não deduplica pedidos com chaves diferentes.
 
 ## Consulta C03
 

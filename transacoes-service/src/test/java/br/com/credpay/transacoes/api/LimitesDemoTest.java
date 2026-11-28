@@ -97,4 +97,24 @@ class LimitesDemoTest {
         assertThat(limites.consumir(LimitesDemo.Operacao.LOGIN, "nova-origem")).isEqualTo(17);
         assertThat(limites.consumir(LimitesDemo.Operacao.TOKEN, "nova-origem")).isZero();
     }
+
+    @Test
+    void cobrancaCompartilhaLimiteDeCriacaoDaConta() throws Exception {
+        var limites = new LimitesDemo(Clock.fixed(Instant.parse("2026-11-28T12:00:43Z"), ZoneOffset.UTC));
+        var contaId = java.util.UUID.randomUUID();
+        var conta = new ContaDemoPrincipal(contaId, "conta-ensaio", "hash-ficticio");
+        var autenticacao = new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                conta, "", conta.getAuthorities());
+        for (int tentativa = 0; tentativa < 12; tentativa++) {
+            assertThat(limites.consumir(LimitesDemo.Operacao.CRIACAO, contaId.toString())).isZero();
+        }
+        var pedido = new MockHttpServletRequest("POST", "/cobrancas");
+        pedido.setUserPrincipal(autenticacao);
+        var resposta = new MockHttpServletResponse();
+        var proximo = new MockFilterChain();
+        limites.depoisDaAutorizacao(pedido, resposta, proximo);
+        assertThat(resposta.getStatus()).isEqualTo(429);
+        assertThat(resposta.getHeader("Retry-After")).isEqualTo("17");
+        assertThat(proximo.getRequest()).isNull();
+    }
 }

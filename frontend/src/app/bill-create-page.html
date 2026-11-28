@@ -1,0 +1,65 @@
+@if (permitted()) {
+  <div class="page-heading"><div><p class="eyebrow">Financeiro</p><h1>Nova cobrança<span>.</span></h1></div></div>
+  <p class="page-description">Registre o valor combinado com seu cliente e a data de vencimento.</p>
+  <div class="billing-layout">
+    <section class="card bill-main">
+      @if (result(); as bill) {
+        <div class="confirmation" role="status">
+          <span class="confirmation-mark" aria-hidden="true">✓</span><p class="eyebrow">Tudo certo</p>
+          <h2>Cobrança criada</h2><p>O valor a receber foi registrado na sua conta.</p>
+          <dl class="bill-details"><div><dt>Cliente</dt><dd>{{selectedName() || 'Cliente selecionado'}}</dd></div>
+            <div><dt>Descrição</dt><dd>{{bill.descricao}}</dd></div>
+            <div><dt>Valor</dt><dd class="confirmed-amount">R$ {{displayAmount(bill.valor)}}</dd></div>
+            <div><dt>Vencimento</dt><dd>{{bill.vencimento.split('-').reverse().join('/')}}</dd></div></dl>
+          <button class="button primary wide" type="button" (click)="another()">Preparar outra cobrança</button>
+          <a class="button secondary wide back-link" routerLink="/cadastros/clientes">Voltar para clientes</a>
+        </div>
+      } @else {
+        <form (ngSubmit)="submit()" novalidate [attr.aria-busy]="busy()">
+          <div class="section-line"><h2>Dados da cobrança</h2><span class="currency-tag">BRL</span></div>
+          @if (restored()) { <p class="saved-note" role="status">Pedido recuperado desta aba. Confira e tente confirmar novamente.</p> }
+          <div class="field"><label for="bill-client">Cliente</label>
+            <select id="bill-client" name="clienteId" [(ngModel)]="clienteId" [disabled]="!!intent() || loading()" required aria-describedby="client-selection-help">
+              <option value="">{{loading() ? 'Carregando clientes…' : 'Selecione um cliente'}}</option>
+              @for (client of items(); track client.id) { <option [value]="client.id">{{client.nome}}</option> }
+            </select>
+            <div class="client-tools">
+              @if (!intent()) {
+                @if (cursor()) { <button class="text-action" type="button" (click)="load()" [disabled]="loading()">Primeira página</button> }
+                @if (next()) { <button class="text-action" type="button" (click)="load(next())" [disabled]="loading()">Próxima página de clientes</button> }
+              }
+              <a routerLink="/cadastros/clientes">Cadastrar cliente</a>
+            </div>
+            <p id="client-selection-help" class="helper">Somente clientes da sua conta. Até 20 por página.</p>
+            @if (!loading() && !listError() && !items().length) {
+              <p class="saved-note">Cadastre seu primeiro cliente para criar uma cobrança.</p>
+            }
+            @if (listError()) { <p class="error-message" role="alert">{{listError()}}</p>
+              <button class="button secondary" type="button" (click)="load()" [disabled]="loading()">Tentar carregar clientes</button> }
+          </div>
+          <div class="field"><label for="bill-description">Descrição</label>
+            <textarea id="bill-description" name="descricao" [(ngModel)]="descricao" [readOnly]="!!intent()" rows="3" maxlength="480" required
+              placeholder="Ex.: Serviço mensal de novembro" aria-describedby="bill-description-help"></textarea>
+            <p id="bill-description-help" class="helper">Descreva o combinado com o cliente. Até 240 caracteres.</p>
+          </div>
+          <div class="field-pair"><div class="field"><label for="bill-amount">Valor da cobrança</label>
+              <div class="money-input"><span aria-hidden="true">R$</span><input id="bill-amount" name="valor" [(ngModel)]="valor" [readOnly]="!!intent()"
+                inputmode="decimal" maxlength="128" autocomplete="off" placeholder="0,00" required aria-describedby="bill-amount-help" /></div>
+              <p id="bill-amount-help" class="helper">Até duas casas decimais, sem separador de milhar.</p></div>
+            <div class="field"><label for="bill-due">Vencimento</label><input id="bill-due" name="vencimento" [(ngModel)]="vencimento" [readOnly]="!!intent()"
+                type="date" min="0001-01-01" max="9999-12-31" required aria-describedby="bill-due-help" />
+              <p id="bill-due-help" class="helper">Data combinada para o pagamento.</p></div></div>
+          @if (intent()) { <p class="saved-note">Os dados ficam preservados até confirmarmos este pedido. Tentar novamente não cria uma segunda cobrança.</p> }
+          <button class="button primary wide" type="submit" [disabled]="busy() || blocked() || loading() || (!items().length && !intent())">
+            {{busy() ? 'Salvando cobrança…' : intent() ? 'Tentar confirmar novamente' : 'Criar cobrança'}}</button>
+        </form>
+      }
+      @if (error()) { <p class="error-message bill-error" role="alert">{{error()}}</p> }
+    </section>
+    <aside class="card bill-summary" aria-label="Resumo da cobrança">
+      <p class="eyebrow">Valor a receber</p><p class="summary-amount">{{previewAmount()}}</p>
+      <h2>Organize o próximo recebimento</h2><p class="helper">Uma cobrança reúne o cliente, o valor e o prazo em um só registro.</p>
+      <div class="summary-note"><span aria-hidden="true">✓</span><p>O registro organiza o valor a receber, sem efetuar débito ou envio automático ao cliente.</p></div>
+    </aside>
+  </div>
+} @else { <p role="status">Confirme a sessão para continuar.</p> }
