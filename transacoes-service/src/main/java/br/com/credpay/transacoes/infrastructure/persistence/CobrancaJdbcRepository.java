@@ -11,6 +11,7 @@ import br.com.credpay.transacoes.application.CobrancaRepository;
 import br.com.credpay.transacoes.application.CobrancaLeitura;
 import br.com.credpay.transacoes.domain.Cobranca;
 import br.com.credpay.transacoes.domain.PedidoCobranca;
+import br.com.credpay.transacoes.domain.Recebimento;
 import br.com.credpay.transacoes.domain.SituacaoCobranca;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -23,6 +24,20 @@ class CobrancaJdbcRepository implements CobrancaRepository {
             new PedidoCobranca(rs.getObject("cliente_id", UUID.class), rs.getString("descricao"),
                     rs.getBigDecimal("valor"), rs.getString("moeda"), rs.getObject("vencimento", LocalDate.class)),
             rs.getObject("criada_em", OffsetDateTime.class).toInstant());
+    private static final String LEITURA_SELECT = """
+            SELECT b.id, b.conta_id, b.cliente_id, b.descricao, b.valor, b.moeda, b.vencimento, b.criada_em,
+                   c.nome AS cliente_nome, r.autor_conta_id AS recebimento_autor,
+                   r.data_recebimento AS recebimento_data, r.registrado_em AS recebimento_registrado_em
+            FROM cobrancas b
+            JOIN clientes c ON c.conta_id = b.conta_id AND c.id = b.cliente_id
+            LEFT JOIN recebimentos r ON r.conta_id = b.conta_id AND r.cobranca_id = b.id
+            """;
+    private static final RowMapper<CobrancaLeitura> LEITURA = (rs, linha) -> {
+        var data = rs.getObject("recebimento_data", LocalDate.class);
+        var recebimento = data == null ? null : new Recebimento(rs.getObject("recebimento_autor", UUID.class), data,
+                rs.getObject("recebimento_registrado_em", OffsetDateTime.class).toInstant());
+        return new CobrancaLeitura(COBRANCA.mapRow(rs, linha), rs.getString("cliente_nome"), recebimento);
+    };
     private final JdbcTemplate jdbc;
 
     CobrancaJdbcRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
@@ -51,11 +66,20 @@ class CobrancaJdbcRepository implements CobrancaRepository {
 
     @Override
     public Optional<CobrancaLeitura> buscarPorId(UUID contaId, UUID cobrancaId) {
-        throw new UnsupportedOperationException();
+        return jdbc.query(LEITURA_SELECT + "WHERE b.conta_id = ? AND b.id = ?", LEITURA, contaId, cobrancaId)
+                .stream().findFirst();
     }
 
     @Override
     public List<CobrancaLeitura> listar(UUID contaId, int limite, UUID apos, SituacaoCobranca situacao, LocalDate hoje) {
-        throw new UnsupportedOperationException();
+        return jdbc.query(LEITURA_SELECT + """
+                WHERE b.conta_id = ? AND (
+                    (? = 'ABERTA' AND r.cobranca_id IS NULL)
+                    OR (? = 'VENCIDA' AND r.cobranca_id IS NULL AND b.vencimento < ?)
+                    OR (? = 'PAGA' AND r.cobranca_id IS NOT NULL)
+                ) AND (CAST(? AS uuid) IS NULL OR b.id > CAST(? AS uuid))
+                ORDER BY b.id LIMIT ?
+                """, LEITURA, contaId, situacao.name(), situacao.name(), java.sql.Date.valueOf(hoje),
+                situacao.name(), apos, apos, limite);
     }
 }

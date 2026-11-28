@@ -13,8 +13,8 @@
 
 ## Agora
 
-- [ ] C03 em feat/consulta-cobrancas: classificação e serviço red/green50 locais, Checkstyle0. Consulta/lista por conta, filtros, paginação e referência temporal única por requisição implementados na aplicação. Adapter SQL ainda é stub; nenhum endpoint novo disponível.
-- Próxima ação única: observar red SQL no CI (15 cenários de persistência,6 novos) antes da migration/adapter de consulta; depois HTTP/Angular/Worker. C04 gravará o recebimento manual. A imagem local do operador ainda é anterior.
+- [ ] C03 em feat/consulta-cobrancas: classificação e serviço red/green50 locais; red SQL15/6 observado no run46179466386 (adapter ausente/tabela inexistente), depois V17/adapter locais com verify50/0 e Checkstyle0. Nenhum endpoint novo disponível.
+- Próxima ação única: comprovar green SQL real dos15 cenários no CI, depois HTTP/Angular/Worker. C04 gravará o recebimento manual. A imagem local do operador ainda é anterior.
 
 ## Próximo
 

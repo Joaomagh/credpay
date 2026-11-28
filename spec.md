@@ -3813,6 +3813,8 @@ Serviço:19 testes/red4 falhas+5 erros (10 cenários anteriores de criação ver
 
 Baseline do lado de leitura: recebimentos integrais únicos por cobrança, proprietário/autor da mesma conta, data civil válida e não posterior à data de registro em São Paulo; instante finito. FK composta usa chave única da cobrança, sem CHECK que consulte outra tabela. Sem copiar valor parcial: a leitura usa o valor original da cobrança. Referências primárias: [constraints PostgreSQL17](https://www.postgresql.org/docs/17/ddl-constraints.html) e [isfinite/AT TIME ZONE](https://www.postgresql.org/docs/17/functions-datetime.html). É preparação para prova SQL, não migration entregue ou escrita manual disponível.
 
+[Red SQL46179466386](https://github.com/Joaomagh/credpay/actions/runs/46179466386/job/141085522250) no8a7ac35:15 testes,2 falhas/4 erros/0 skips;9 cenários anteriores verdes. Novos casos observaram adapter ainda UnsupportedOperation e SQLSTATE42P01 em vez de23503 na tabela ausente. Depois do red, V17 adicionada com PK do recebimento, FK composta/autor próprio, data civil/faixa/futuro relativo ao registro e instante finito. Adapter de consulta usa joins restritos à conta e SQL estático parametrizado para filtro/cursor; não carrega nome por chamada adicional. Asserção de última migration passou de16 para17, preservando os aceites legados. Verify local50/0 falhas/erros/skips e Checkstyle0 em33,545s compila todos os testes; green SQL real ainda pendente. Sem Docker local ou novo índice opcional: a chave única composta é exigida pela FK.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 
