@@ -71,6 +71,11 @@ class CobrancaJdbcRepository implements CobrancaRepository {
     }
 
     @Override
+    public void inserirRecebimento(UUID contaId, UUID cobrancaId, Recebimento recebimento) {
+        throw new UnsupportedOperationException("persistência de recebimento ainda não implementada");
+    }
+
+    @Override
     public List<CobrancaLeitura> listar(UUID contaId, int limite, UUID apos, SituacaoCobranca situacao, LocalDate hoje) {
         return jdbc.query(LEITURA_SELECT + """
                 WHERE b.conta_id = ? AND (

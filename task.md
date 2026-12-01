@@ -4,6 +4,8 @@
 
 ## Último incremento
 
+- C03 integrado na PR253/main39f2916 após todos os gates no head5a09d31:860 Java/0 falhas/erros/skips,213 Angular+2 Node,124 contratos Worker+8 runtime,8 jornadas de contas+6 legadas. Sonar97%/0 apontamentos/0% duplicação, sem condições ignoradas. Código integrado não atualiza o container local nem publica a aplicação.
+
 - C02 integrado na PR252/main45abfb5 após todos os gates no head3f97001:816 Java/0 falhas/erros/skips,166 Angular+2 Node,100 contratos Worker+4 runtime,8 jornadas de contas+6 legadas, reinício e replay persistente. Sonar89,5%/0 apontamentos novos/0% duplicação. Código integrado não atualizou o container local nem publicou a aplicação.
 
 - C07 integrado na PR250/main df45ca5 após gates verdes no head29c8150: Maven699/0,83 Angular+2 Node,96 contratos Worker+4 runtime, Compose/Flow/imagens/inventários e Sonar89,8%/0 apontamentos novos. Primeiro login Google real local comprovado por João; hospedagem ainda pendente. spec§9.177/9.179.
@@ -13,12 +15,12 @@
 
 ## Agora
 
-- [ ] C03 em feat/consulta-cobrancas: SQL green46179940718; HTTP real red46553422847, green46553822345/head e981ae8:2/0 falhas/erros/skips. Verify Java afetado106/0, Checkstyle0. Angular213+2 Node, Worker124 contratos+8 runtime, build436,21kB locais; lista/detalhe/filtros e navegação red/green. QA visual isolada desktop/mobile/claro/escuro/teclado/reload sem overflow; não prova persistência. E2E de contas ampliado mantém8 cenários e aguarda CI.
-- Próxima ação única: revisar diff e executar gates/jornada real na PR de C03. C04 gravará o recebimento manual. A imagem local do operador ainda é anterior.
+- [ ] C04 em feat/recebimento-manual: domínio8 e serviço9 novos por red/green; verify afetado123/0, Checkstyle0. SQL21 casos compilados,6 novos de persistência/concorrência/rollback; adapter INSERT ainda stub. Contrato refinado em docs/BILLING_CONTRACT.md.
+- Próxima ação única: observar red SQL real no CI; depois INSERT mínimo/green, HTTP, tela/Worker e jornada. Sem pagamento real ou migração adicional prevista; V17 já prepara as constraints.
 
 ## Próximo
 
-- C04: recebimento integral manual único e histórico. Cada comportamento começa pelo teste. Contrato em docs/BILLING_CONTRACT.md.
+- C05: jornada do MVP completo e feedback/aceite pessoal após C04. Atualização da imagem local e publicação continuam etapas próprias.
 - Primeiro login Google real local passou: sessão ativa observada na interface por João. João confirmou cliente preservado após sair/entrar; segunda identidade e reinício ainda pendentes. docs/GOOGLE_SETUP.md; conta vazia no primeiro login, Google principal e alternativa e-mail/senha na apresentação ao RH, sem consulta anônima. Nunca enviar segredo no chat.
 
 ## Publicação e pendências preservadas

@@ -242,6 +242,92 @@ class CobrancasServiceTest {
                 new BigDecimal("250.00"), "BRL", vencimento));
     }
 
+    @Test
+    void receber_deveRegistrarIntegralAutorEInstanteSemAlterarCriacaoOriginal() {
+        var pedido = new PedidoCobranca(CLIENTE, "Serviço mensal", new BigDecimal("250"), "BRL", LocalDate.of(2026, 11, 20));
+        var criada = service.criar(CONTA, CHAVE, pedido);
+        var preciso = new CobrancasService(repository, clientes,
+                Clock.fixed(Instant.parse("2026-11-27T18:00:00.987654321Z"), ZoneOffset.UTC));
+        var recebida = preciso.registrarRecebimento(CONTA, criada.id(), LocalDate.of(2026, 11, 26));
+        assertThat(recebida.id()).isEqualTo(criada.id());
+        assertThat(recebida.valor()).isEqualByComparingTo("250.00");
+        assertThat(recebida.moeda()).isEqualTo("BRL");
+        assertThat(recebida.situacao()).isEqualTo(SituacaoCobranca.PAGA);
+        assertThat(recebida.recebimento()).isEqualTo(new Cobrancas.RecebimentoResultado(
+                LocalDate.of(2026, 11, 26), Instant.parse("2026-11-27T18:00:00.987654Z"), "MANUAL"));
+        assertThat(repository.recebimentos).hasSize(1);
+        assertThat(repository.recebimentos.get(criada.id()).autorContaId()).isEqualTo(CONTA);
+        assertThat(preciso.listar(CONTA, 20, null, SituacaoCobranca.PAGA).itens()).containsExactly(recebida);
+        assertThat(preciso.listar(CONTA, 20, null, SituacaoCobranca.ABERTA).itens()).isEmpty();
+        assertThat(preciso.listar(CONTA, 20, null, SituacaoCobranca.VENCIDA).itens()).isEmpty();
+        assertThat(service.criar(CONTA, CHAVE, pedido)).isEqualTo(criada);
+    }
+
+    @Test
+    void receber_replayPreservaRegistroMesmoSeRelogioAvancarOuRetroceder() {
+        var criada = service.criar(CONTA, CHAVE, pedido(CLIENTE));
+        var data = LocalDate.of(2026, 11, 26);
+        var original = service.registrarRecebimento(CONTA, criada.id(), data);
+        for (var deslocamento : List.of(Duration.ofDays(2), Duration.ofDays(-2))) {
+            var outroRelogio = new CobrancasService(repository, clientes, Clock.offset(RELOGIO, deslocamento));
+            assertThat(outroRelogio.registrarRecebimento(CONTA, criada.id(), data)).isEqualTo(original);
+        }
+        assertThat(repository.recebimentos).hasSize(1);
+    }
+
+    @Test
+    void receber_dataDivergenteNaoSobrescreveHistorico() {
+        var criada = service.criar(CONTA, CHAVE, pedido(CLIENTE));
+        var original = service.registrarRecebimento(CONTA, criada.id(), LocalDate.of(2026, 11, 26));
+        assertThatThrownBy(() -> service.registrarRecebimento(CONTA, criada.id(), LocalDate.of(2026, 11, 25)))
+                .isInstanceOf(ConflitoRecebimentoException.class);
+        assertThat(service.buscar(CONTA, criada.id())).isEqualTo(original);
+        assertThat(repository.recebimentos).hasSize(1);
+    }
+
+    @Test
+    void receber_cobrancaAusenteOuAlheiaTemMesmoErroSemGravacao() {
+        var alheia = service.criar(OUTRA, CHAVE, pedido(CLIENTE_B));
+        for (var id : List.of(alheia.id(), UUID.randomUUID())) {
+            assertThatThrownBy(() -> service.registrarRecebimento(CONTA, id, LocalDate.of(2026, 11, 26)))
+                    .isInstanceOf(CobrancaNaoEncontradaException.class).hasMessage("cobrança não encontrada");
+        }
+        assertThat(repository.recebimentos).isEmpty();
+    }
+
+    @Test
+    void receber_dataFuturaNaoGravaNemMudaSituacao() {
+        var criada = service.criar(CONTA, CHAVE, pedido(CLIENTE));
+        assertThatThrownBy(() -> service.registrarRecebimento(CONTA, criada.id(), LocalDate.of(2026, 11, 28)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("futura");
+        assertThat(repository.recebimentos).isEmpty();
+        assertThat(service.buscar(CONTA, criada.id()).situacao()).isEqualTo(SituacaoCobranca.ABERTA);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"conta", "id", "data"})
+    void receber_exigeContaCobrancaEData(String ausente) {
+        var criada = service.criar(CONTA, CHAVE, pedido(CLIENTE));
+        assertThatThrownBy(() -> service.registrarRecebimento(ausente.equals("conta") ? null : CONTA,
+                ausente.equals("id") ? null : criada.id(), ausente.equals("data") ? null : LocalDate.of(2026, 11, 26)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(repository.recebimentos).isEmpty();
+    }
+
+    @Test
+    void receber_falhaDePersistenciaNaoEhOcultadaComoSucesso() {
+        var falha = new IllegalStateException("escrita indisponível no ensaio");
+        var repositorioComFalha = new Memoria() {
+            @Override
+            public void inserirRecebimento(UUID conta, UUID cobranca, Recebimento recebimento) { throw falha; }
+        };
+        var semEscrita = new CobrancasService(repositorioComFalha, clientes, RELOGIO);
+        var criada = semEscrita.criar(CONTA, CHAVE, pedido(CLIENTE));
+        assertThatThrownBy(() -> semEscrita.registrarRecebimento(CONTA, criada.id(), LocalDate.of(2026, 11, 26)))
+                .isSameAs(falha);
+        assertThat(semEscrita.buscar(CONTA, criada.id()).recebimento()).isNull();
+    }
+
     private void receberNaFixture(Cobranca cobranca) {
         repository.recebimentos.put(cobranca.id(), new Recebimento(CONTA,
                 LocalDate.of(2026, 11, 27), RELOGIO.instant()));
@@ -259,6 +345,11 @@ class CobrancasServiceTest {
         @Override
         public void inserir(UUID chave, Cobranca cobranca) {
             dados.put(new Chave(cobranca.contaId(), chave), cobranca);
+        }
+
+        @Override
+        public void inserirRecebimento(UUID contaId, UUID cobrancaId, Recebimento recebimento) {
+            recebimentos.putIfAbsent(cobrancaId, recebimento);
         }
 
         @Override
