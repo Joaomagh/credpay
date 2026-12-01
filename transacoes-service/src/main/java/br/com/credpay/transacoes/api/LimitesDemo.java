@@ -43,6 +43,10 @@ final class LimitesDemo {
             PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/clientes");
     private static final PathPatternRequestMatcher CONSULTA_CLIENTE =
             PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/clientes/{id}");
+    private static final PathPatternRequestMatcher LISTA_COBRANCAS =
+            PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/cobrancas");
+    private static final PathPatternRequestMatcher CONSULTA_COBRANCA =
+            PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/cobrancas/{id}");
 
     private final Clock relogio;
     private final Map<Operacao, Janela> janelas = new EnumMap<>(Operacao.class);
@@ -71,7 +75,8 @@ final class LimitesDemo {
         Operacao operacao;
         if (CRIACAO.matches(http) || CADASTRO_CLIENTE.matches(http) || CRIACAO_COBRANCA.matches(http)) {
             operacao = Operacao.CRIACAO;
-        } else if (CONSULTA.matches(http) || LISTA_CLIENTES.matches(http) || CONSULTA_CLIENTE.matches(http)) {
+        } else if (CONSULTA.matches(http) || LISTA_CLIENTES.matches(http) || CONSULTA_CLIENTE.matches(http)
+                || LISTA_COBRANCAS.matches(http) || CONSULTA_COBRANCA.matches(http)) {
             operacao = Operacao.CONSULTA;
         } else {
             proximo.doFilter(requisicao, resposta);

@@ -3815,6 +3815,13 @@ Baseline do lado de leitura: recebimentos integrais únicos por cobrança, propr
 
 [Red SQL46179466386](https://github.com/Joaomagh/credpay/actions/runs/46179466386/job/141085522250) no8a7ac35:15 testes,2 falhas/4 erros/0 skips;9 cenários anteriores verdes. Novos casos observaram adapter ainda UnsupportedOperation e SQLSTATE42P01 em vez de23503 na tabela ausente. Depois do red, V17 adicionada com PK do recebimento, FK composta/autor próprio, data civil/faixa/futuro relativo ao registro e instante finito. Adapter de consulta usa joins restritos à conta e SQL estático parametrizado para filtro/cursor; não carrega nome por chamada adicional. Asserção de última migration passou de16 para17, preservando os aceites legados. Verify local50/0 falhas/erros/skips e Checkstyle0 em33,545s compila todos os testes; green SQL real ainda pendente. Sem Docker local ou novo índice opcional: a chave única composta é exigida pela FK.
 
+### 9.187 C03 — contrato HTTP e orçamento de consultas
+
+Em30/11, retomada ativa às22:17 de São Paulo: API pública confirmou completed/success do [ensaio SQL46179940718](https://github.com/Joaomagh/credpay/actions/runs/46179940718), head61c3e629ab044c79dc417dbf3f419afcdf12fa2d. O dispatch anterior executou; a leitura de confirmação interrompida por limite de uso não invalidou o run. Isso comprova o ensaio selecionado, não a suíte completa/integração/publicação de C03.
+
+Contrato MVC:18 casos falharam por rotas GET ausentes (404/405), depois lista/detalhe com no-store, conta da sessão, precisão decimal, filtros/cursor estritos e404 uniforme. Primeiro preflight foi barrado por imports não usados e newline; corrigidos antes do red comportamental, sem contar essa falha de estilo como TDD. Limites:2 casos red esperavam429 e observaram200; adicionados matchers de consulta para compartilhar45 operações/conta/min e300 globais/min por instância. Verify local106 testes/0 falhas/erros/skips e Checkstyle0,22,193s; logs ignorados c03-http-red/c03-http-limites-green/c03-limites-red.
+
+Novo cenário SessaoDemoHttpTest#cobrancaConsultaDeveAutenticarIsolarEFiltrarComSessaoReal preparado para ensaio no CI: sessão/cookies reais, duas contas, listagem própria, precisão e404 uniforme. GET ainda não liberado em SessaoDemoConfiguration; red real e green pendentes. Sem Docker local, dependência nova ou deploy. A classificação usa o relógio de São Paulo já testado no domínio/SQL; HTTP não inventa estado pago. João pode explicar: a sessão define o dono, filtros só selecionam seus registros e o cursor continua a leitura sem expor outras contas.
 ## 10. Observabilidade e SLOs de aprendizado
 
 

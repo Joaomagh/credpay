@@ -486,6 +486,54 @@ class SessaoDemoHttpTest {
         }
     }
 
+    @Test
+    void cobrancaConsultaDeveAutenticarIsolarEFiltrarComSessaoReal() throws Exception {
+        var senhaA = registrarConta("consulta-cobranca-a");
+        var senhaB = registrarConta("consulta-cobranca-b");
+        try (var a = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
+             var b = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
+             var anonimo = HttpClient.newHttpClient()) {
+            assertThat(get(anonimo, "/cobrancas").statusCode()).isEqualTo(401);
+            assertThat(get(anonimo, "/cobrancas/" + UUID.randomUUID()).statusCode()).isEqualTo(401);
+            assertThat(post(a, "/auth/login", formulario("consulta-cobranca-a", senhaA), csrf(a))).isEqualTo(204);
+            assertThat(post(b, "/auth/login", formulario("consulta-cobranca-b", senhaB), csrf(b))).isEqualTo(204);
+            var token = csrf(a);
+            var cliente = cadastrarCliente(a, "{\"nome\":\"Cliente Consulta\"}", token);
+            assertThat(cliente.statusCode()).isEqualTo(201);
+            var clienteId = json.readTree(cliente.body()).path("id").asText();
+            var criacao = cobrar(a, UUID.randomUUID(), clienteId, "12345678901234567.89", token);
+            assertThat(criacao.statusCode()).isEqualTo(201);
+            var id = json.readTree(criacao.body()).path("id").asText();
+            var detalhe = get(a, "/cobrancas/" + id);
+            assertThat(detalhe.statusCode()).isEqualTo(200);
+            assertThat(detalhe.headers().firstValue("Cache-Control")).contains("no-store");
+            var dados = json.readTree(detalhe.body());
+            assertThat(dados.path("clienteNome").asText()).isEqualTo("Cliente Consulta");
+            assertThat(dados.has("contaId")).isFalse();
+            assertThat(dados.path("recebimento").isNull()).isTrue();
+            assertThat(detalhe.body().contains("\"valor\":12345678901234567.89")).isTrue();
+            var alheia = get(b, "/cobrancas/" + id);
+            var ausente = get(b, "/cobrancas/" + UUID.randomUUID());
+            assertThat(alheia.statusCode()).isEqualTo(404);
+            assertThat(ausente.statusCode()).isEqualTo(404);
+            assertThat(json.readTree(alheia.body()).path("detail").asText())
+                    .isEqualTo(json.readTree(ausente.body()).path("detail").asText());
+            var lista = get(a, "/cobrancas?limite=1");
+            assertThat(lista.statusCode()).isEqualTo(200);
+            assertThat(json.readTree(lista.body()).path("itens").size()).isEqualTo(1);
+            assertThat(json.readTree(lista.body()).path("itens").get(0).path("id").asText()).isEqualTo(id);
+            var outraLista = get(b, "/cobrancas");
+            assertThat(outraLista.statusCode()).isEqualTo(200);
+            assertThat(json.readTree(outraLista.body()).path("itens").size()).isZero();
+            var pagas = get(a, "/cobrancas?situacao=PAGA");
+            assertThat(pagas.statusCode()).isEqualTo(200);
+            assertThat(json.readTree(pagas.body()).path("itens").size()).isZero();
+            assertThat(get(a, "/cobrancas?limite=21").statusCode()).isEqualTo(400);
+            var pedido = requisicao("/cobrancas").header("X-CredPay-Conta", UUID.randomUUID().toString()).build();
+            assertThat(a.send(pedido, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(401);
+        }
+    }
+
     private HttpResponse<String> cobrar(HttpClient cliente, UUID chave, String clienteId, String valor, String csrf)
             throws Exception {
         var corpo = "{\"clienteId\":\"%s\",\"descricao\":\"Serviço mensal\",\"valor\":%s,\"moeda\":\"BRL\",\"vencimento\":\"2026-11-28\"}"

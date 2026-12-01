@@ -15,6 +15,27 @@ import org.springframework.mock.web.MockHttpServletResponse;
 
 class LimitesDemoTest {
 
+    @ParameterizedTest
+    @CsvSource({"/cobrancas", "/cobrancas/11111111-1111-4111-8111-111111111111"})
+    void consultasDeCobrancasCompartilhamOrcamentoDaConta(String caminho) throws Exception {
+        var limites = new LimitesDemo(Clock.fixed(Instant.parse("2026-11-28T12:00:43Z"), ZoneOffset.UTC));
+        var contaId = java.util.UUID.randomUUID();
+        var conta = new ContaDemoPrincipal(contaId, "conta-ensaio", "hash-ficticio");
+        var autenticacao = new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                conta, "", conta.getAuthorities());
+        for (int tentativa = 0; tentativa < 45; tentativa++) {
+            assertThat(limites.consumir(LimitesDemo.Operacao.CONSULTA, contaId.toString())).isZero();
+        }
+        var pedido = new MockHttpServletRequest("GET", caminho);
+        pedido.setUserPrincipal(autenticacao);
+        var resposta = new MockHttpServletResponse();
+        var proximo = new MockFilterChain();
+        limites.depoisDaAutorizacao(pedido, resposta, proximo);
+        assertThat(resposta.getStatus()).isEqualTo(429);
+        assertThat(resposta.getHeader("Retry-After")).isEqualTo("17");
+        assertThat(proximo.getRequest()).isNull();
+    }
+
     @Test
     void cadastroDeveLimitarCincoPorIpAntesDeCsrf() throws Exception {
         var limites = new LimitesDemo(Clock.fixed(Instant.parse("2026-11-28T12:00:43Z"), ZoneOffset.UTC));

@@ -13,8 +13,8 @@
 
 ## Agora
 
-- [ ] C03 em feat/consulta-cobrancas: classificação e serviço red/green50 locais; red SQL15/6 observado no run46179466386 (adapter ausente/tabela inexistente), depois V17/adapter locais com verify50/0 e Checkstyle0. Nenhum endpoint novo disponível.
-- Próxima ação única: comprovar green SQL real dos15 cenários no CI, depois HTTP/Angular/Worker. C04 gravará o recebimento manual. A imagem local do operador ainda é anterior.
+- [ ] C03 em feat/consulta-cobrancas: classificação/serviço e V17/adapter comprovados; ensaio SQL green no run46179940718/head61c3e62. Contrato MVC18 casos red por rotas ausentes, green afetado106/0 e Checkstyle0, incluindo limites compartilhados45/conta/min e300 globais. Rotas GET ainda não liberadas na cadeia de segurança.
+- Próxima ação única: observar red HTTP com sessão real no CI, liberar GET na segurança e comprovar green; depois Angular/Worker. C04 gravará o recebimento manual. A imagem local do operador ainda é anterior.
 
 ## Próximo
 

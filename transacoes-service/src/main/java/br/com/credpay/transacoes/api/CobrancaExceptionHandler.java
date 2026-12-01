@@ -1,6 +1,7 @@
 package br.com.credpay.transacoes.api;
 
 import br.com.credpay.transacoes.application.ClienteNaoEncontradoException;
+import br.com.credpay.transacoes.application.CobrancaNaoEncontradaException;
 import br.com.credpay.transacoes.application.ConflitoIdempotenciaException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -23,6 +24,11 @@ class CobrancaExceptionHandler extends CorpoJsonLimitadoAdvice {
 
     @ExceptionHandler(ClienteNaoEncontradoException.class)
     ProblemDetail clienteNaoEncontrado(ClienteNaoEncontradoException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler(CobrancaNaoEncontradaException.class)
+    ProblemDetail cobrancaNaoEncontrada(CobrancaNaoEncontradaException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 

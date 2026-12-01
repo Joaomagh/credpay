@@ -30,4 +30,4 @@ Data de recebimento futura é recusada; retroativa é permitida como declaraçã
 
 ## Ordem de prova
 
-Domínio red/green → aplicação/idempotência red/green → SQL/constraints/concorrência reais no CI → contrato HTTP/segurança → Angular e Worker → jornada de duas contas com reinício. C07 foi integrado na PR250; C02 é a única frente de implementação.
+Domínio red/green → aplicação/idempotência red/green → SQL/constraints/concorrência reais no CI → contrato HTTP/segurança → Angular e Worker → jornada de duas contas com reinício. C07 foi integrado na PR250; C02 está integrado; C03 é a única frente de implementação.
