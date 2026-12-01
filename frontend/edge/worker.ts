@@ -7,15 +7,17 @@ export interface PublicDemoEnv {
 const transactionPath = /^\/transacoes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const clientPath = /^\/clientes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const billingPath = /^\/cobrancas\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const billingShellPath = /^\/financeiro\/cobrancas\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const googleStart = '/auth/externo/google';
 const googleReturn = '/auth/retorno/google';
 const routes = new Map([
   ['/auth/csrf', 'GET'], ['/auth/sessao', 'GET'], ['/auth/login', 'POST'],
   ['/auth/logout', 'POST'], ['/auth/registro', 'POST'], ['/transacoes', 'POST'], ['/auth/metodos', 'GET'],
-  ['/cobrancas', 'POST'], [googleStart, 'GET'], [googleReturn, 'GET']
+  [googleStart, 'GET'], [googleReturn, 'GET']
 ]);
-const shell = new Set(['/', '/entrar', '/criar-conta', '/nova', '/consultar', '/cadastros/clientes', '/financeiro/cobrancas/nova']);
+const shell = new Set(['/', '/entrar', '/criar-conta', '/nova', '/consultar', '/cadastros/clientes',
+  '/financeiro/cobrancas/nova', '/financeiro/cobrancas']);
 const publicAsset = /^\/[a-z0-9_/-]+\.(?:js|css|svg|ico|png|webp|woff2)$/i;
 const requestHeaders = ['Accept', 'Content-Type', 'Idempotency-Key', 'X-CSRF-TOKEN', 'X-CredPay-Conta'];
 const responseHeaders = ['Content-Type', 'Retry-After', 'Location'];
@@ -122,7 +124,7 @@ function apiResponse(upstream: Response, bytes: Uint8Array<ArrayBuffer>): Respon
   return new Response(bytes.length ? bytes.buffer : null, { status: upstream.status, headers: result });
 }
 
-function validQuery(url: URL): boolean {
+function validQuery(url: URL, method: string): boolean {
   if (url.href.includes('#')) return false;
   const params = url.searchParams;
   if (new Set(params.keys()).size !== [...params.keys()].length) return false;
@@ -130,6 +132,13 @@ function validQuery(url: URL): boolean {
     return [...params.keys()].every(key => key === 'limite' || key === 'apos')
       && (!params.has('limite') || /^(?:[1-9]|1[0-9]|20)$/.test(params.get('limite')!))
       && (!params.has('apos') || uuid.test(params.get('apos')!));
+  }
+  if (url.pathname === '/cobrancas') {
+    if (method === 'POST') return !url.href.includes('?');
+    return [...params.keys()].every(key => key === 'limite' || key === 'apos' || key === 'situacao')
+      && (!params.has('limite') || /^(?:[1-9]|1[0-9]|20)$/.test(params.get('limite')!))
+      && (!params.has('apos') || uuid.test(params.get('apos')!))
+      && (!params.has('situacao') || /^(?:ABERTA|VENCIDA|PAGA)$/.test(params.get('situacao')!));
   }
   if (url.pathname === googleReturn) {
     const allowed = new Set(['code', 'state', 'error', 'scope', 'authuser', 'prompt']);
@@ -193,7 +202,8 @@ async function proxy(request: Request, origin: string, path: string, originToken
       return encoding === null || encoding === 'identity'
         ? redirectResponse(upstream, path, origin, url.origin) : failure(502);
     }
-    const bytes = await boundedBody(upstream.body, 32768, controller.signal);
+    const responseLimit = path === '/cobrancas' && request.method === 'GET' ? 65536 : 32768;
+    const bytes = await boundedBody(upstream.body, responseLimit, controller.signal);
     return apiResponse(upstream, bytes);
   } catch (error) {
     if (controller.signal.aborted) return failure(504);
@@ -202,9 +212,9 @@ async function proxy(request: Request, origin: string, path: string, originToken
 }
 
 async function assetResponse(request: Request, env: PublicDemoEnv, url: URL): Promise<Response> {
-  if (url.pathname.includes('//') || (!shell.has(url.pathname) && !publicAsset.test(url.pathname))) return failure(404);
+  const isShell = shell.has(url.pathname) || billingShellPath.test(url.pathname);
+  if (url.pathname.includes('//') || (!isShell && !publicAsset.test(url.pathname))) return failure(404);
   if (request.method !== 'GET' && request.method !== 'HEAD') return failure(405, { Allow: 'GET, HEAD' });
-  const isShell = shell.has(url.pathname);
   const target = new URL(isShell ? '/index.html' : url.pathname, url.origin);
   try {
     const asset = await env.ASSETS.fetch(new Request(target, { method: request.method }));
@@ -219,11 +229,12 @@ export default {
   async fetch(request: Request, env: PublicDemoEnv): Promise<Response> {
     const url = new URL(request.url);
     if (url.protocol !== 'https:') return failure(400);
-    const method = routes.get(url.pathname) ?? (transactionPath.test(url.pathname) || clientPath.test(url.pathname) ? 'GET'
-      : url.pathname === '/clientes' ? (request.method === 'POST' ? 'POST' : 'GET') : undefined);
+    const collection = url.pathname === '/clientes' || url.pathname === '/cobrancas';
+    const method = routes.get(url.pathname) ?? (transactionPath.test(url.pathname) || clientPath.test(url.pathname)
+      || billingPath.test(url.pathname) ? 'GET' : collection ? (request.method === 'POST' ? 'POST' : 'GET') : undefined);
     if (method) {
-      if (!validQuery(url)) return failure(400);
-      if (request.method !== method) return failure(405, { Allow: method });
+      if (!validQuery(url,request.method)) return failure(400);
+      if (request.method !== method) return failure(405, { Allow: collection ? 'GET, POST' : method });
       const origin = request.headers.get('Origin');
       const callback = url.pathname === googleReturn;
       if ((origin !== null && origin !== url.origin && !(callback && origin === 'https://accounts.google.com'))

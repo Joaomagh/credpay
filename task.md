@@ -13,8 +13,8 @@
 
 ## Agora
 
-- [ ] C03 em feat/consulta-cobrancas: classificação/serviço e V17/adapter comprovados; ensaio SQL green no run46179940718/head61c3e62. Contrato MVC18 casos red por rotas ausentes, green afetado106/0 e Checkstyle0, incluindo limites compartilhados45/conta/min e300 globais. Red HTTP real461? confirmado no run46553422847: consulta200/403, criação verde; GETs autenticados adicionados, green real pendente.
-- Próxima ação única: comprovar green HTTP real após a liberação autenticada dos GETs; depois Angular/Worker. C04 gravará o recebimento manual. A imagem local do operador ainda é anterior.
+- [ ] C03 em feat/consulta-cobrancas: SQL green46179940718; HTTP real red46553422847, green46553822345/head e981ae8:2/0 falhas/erros/skips. Verify Java afetado106/0, Checkstyle0. Angular213+2 Node, Worker124 contratos+8 runtime, build436,21kB locais; lista/detalhe/filtros e navegação red/green. QA visual isolada desktop/mobile/claro/escuro/teclado/reload sem overflow; não prova persistência. E2E de contas ampliado mantém8 cenários e aguarda CI.
+- Próxima ação única: revisar diff e executar gates/jornada real na PR de C03. C04 gravará o recebimento manual. A imagem local do operador ainda é anterior.
 
 ## Próximo
 

@@ -12,7 +12,8 @@
             <div><dt>Valor</dt><dd class="confirmed-amount">R$ {{displayAmount(bill.valor)}}</dd></div>
             <div><dt>Vencimento</dt><dd>{{bill.vencimento.split('-').reverse().join('/')}}</dd></div></dl>
           <button class="button primary wide" type="button" (click)="another()">Preparar outra cobrança</button>
-          <a class="button secondary wide back-link" routerLink="/cadastros/clientes">Voltar para clientes</a>
+          <a class="button secondary wide back-link" [routerLink]="['/financeiro/cobrancas',bill.id]">Ver cobrança</a>
+          <a class="button secondary wide back-link" routerLink="/financeiro/cobrancas">Voltar para cobranças</a>
         </div>
       } @else {
         <form (ngSubmit)="submit()" novalidate [attr.aria-busy]="busy()">

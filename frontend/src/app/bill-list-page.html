@@ -1,0 +1,48 @@
+@if (permitted()) {
+  <div class="page-heading billing-heading">
+    <div><p class="eyebrow">Financeiro</p><h1>Cobranças<span>.</span></h1></div>
+    <a class="button primary" routerLink="/financeiro/cobrancas/nova"><span aria-hidden="true">＋</span> Nova cobrança</a>
+  </div>
+  <p class="page-description">Consulte valores em aberto, vencimentos e o histórico de cada cobrança.</p>
+  <section class="card billing-directory" [attr.aria-busy]="loading()" aria-label="Cobranças da sua conta">
+    <div class="directory-toolbar">
+      <div class="status-filters" role="group" aria-label="Situação das cobranças">
+        @for (filter of filters; track filter.value) {
+          <button type="button" [attr.aria-pressed]="status()===filter.value" [disabled]="loading()"
+            (click)="choose(filter.value)">{{filter.label}}</button>
+        }
+      </div>
+      <button class="button secondary refresh" type="button" (click)="load()" [disabled]="loading()">Atualizar lista</button>
+    </div>
+    <p class="filter-note">{{status()==='ABERTA' ? 'Em aberto inclui cobranças que já passaram do vencimento.'
+      : status()==='VENCIDA' ? 'Cobranças em aberto com vencimento anterior a hoje, no horário de São Paulo.'
+      : 'Recebimentos informados manualmente na sua conta.'}}</p>
+    @if (loading()) { <p class="loading-state" role="status">Carregando cobranças…</p> }
+    @if (error()) { <p class="error-message" role="alert">{{error()}}</p> }
+    @if (items().length) {
+      <ul class="billing-list" aria-label="Resultado da consulta">
+        @for (bill of items(); track bill.id) {
+          <li>
+            <div class="bill-customer"><strong>{{bill.clienteNome}}</strong><span>{{bill.descricao}}</span></div>
+            <div class="bill-due"><span class="field-caption">Vencimento</span><time [attr.datetime]="bill.vencimento">{{bill.vencimento.split('-').reverse().join('/')}}</time></div>
+            <div class="bill-value"><span class="field-caption">Valor</span><strong>R$ {{displayAmount(bill.valor)}}</strong></div>
+            <span class="bill-status" [class.overdue]="bill.situacao==='VENCIDA'">{{labels[bill.situacao]}}</span>
+            <a class="button secondary detail-link" [routerLink]="['/financeiro/cobrancas',bill.id]"
+              [attr.aria-label]="'Ver cobrança de ' + bill.clienteNome">Ver cobrança <span aria-hidden="true">↗</span></a>
+          </li>
+        }
+      </ul>
+    } @else if (!loading() && !error()) {
+      <div class="billing-empty"><span class="empty-mark" aria-hidden="true">✓</span><h2>{{emptyTitle()}}</h2>
+        <p>{{status()==='ABERTA' ? 'Registre o valor combinado com seu cliente para acompanhar por aqui.'
+          : status()==='VENCIDA' ? 'Nenhuma cobrança desta conta está em atraso nesta consulta.'
+          : 'As cobranças com recebimento registrado aparecem nesta lista.'}}</p>
+      </div>
+    }
+    <div class="billing-pagination">
+      <p class="helper">Até 20 cobranças por página.</p>
+      <div><button class="button secondary" type="button" (click)="load()" [disabled]="loading() || !cursor()">Primeira página</button>
+        <button class="button secondary" type="button" (click)="load(next())" [disabled]="loading() || !next()">Próxima página</button></div>
+    </div>
+  </section>
+} @else { <p role="status">Confirme a sessão para continuar.</p> }

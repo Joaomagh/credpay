@@ -22,12 +22,44 @@ describe('Acesso à criação de cobranças',()=>{
     http.verify();
   });
 
-  it('oferece nova cobrança na navegação do produto',()=>{
+  it('oferece acompanhamento de cobranças na navegação do produto',()=>{
     TestBed.configureTestingModule({providers:[provideHttpClient(),provideHttpClientTesting(),provideRouter(consoleRoutes),
       {provide:AUTH_REQUIRED,useValue:true}]});
     const fixture=TestBed.createComponent(App); fixture.detectChanges();
-    const link=(fixture.nativeElement as HTMLElement).querySelector('nav a[href="/financeiro/cobrancas/nova"]');
-    expect(link?.textContent).toContain('Nova cobrança');
+    const link=(fixture.nativeElement as HTMLElement).querySelector('nav a[href="/financeiro/cobrancas"]');
+    expect(link?.textContent).toContain('Cobranças');
+  });
+
+  it('abre lista autenticada pelo endereço próprio',async()=>{
+    TestBed.configureTestingModule({providers:[provideHttpClient(),provideHttpClientTesting(),provideRouter(consoleRoutes),
+      {provide:AUTH_REQUIRED,useValue:true},{provide:SessionApi,useValue:{current:()=>of(account)}}]});
+    const harness=await RouterTestingHarness.create('/financeiro/cobrancas');
+    const http=TestBed.inject(HttpTestingController);
+    http.expectOne(request=>request.url==='/cobrancas').flush('{"itens":[],"proximo":null}');
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Cobranças');
+    http.verify();
+  });
+
+  it('abre detalhe autenticado pelo endereço próprio',async()=>{
+    TestBed.configureTestingModule({providers:[provideHttpClient(),provideHttpClientTesting(),provideRouter(consoleRoutes),
+      {provide:AUTH_REQUIRED,useValue:true},{provide:SessionApi,useValue:{current:()=>of(account)}}]});
+    const id='44444444-4444-4444-8444-444444444444';
+    const harness=await RouterTestingHarness.create('/financeiro/cobrancas/'+id);
+    const http=TestBed.inject(HttpTestingController);
+    http.expectOne('/cobrancas/'+id).flush(null,{status:404,statusText:'Not Found'});
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Detalhe da cobrança');
+    http.verify();
+  });
+
+  it.each(['/financeiro/cobrancas','/financeiro/cobrancas/44444444-4444-4444-8444-444444444444'])
+  ('não libera consulta financeira anônima em %s',async path=>{
+    TestBed.configureTestingModule({providers:[provideHttpClient(),provideHttpClientTesting(),provideRouter(consoleRoutes),
+      {provide:AUTH_REQUIRED,useValue:false}]});
+    const harness=await RouterTestingHarness.create(path);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Nova transação');
+    TestBed.inject(HttpTestingController).expectNone(request=>request.url.startsWith('/cobrancas'));
   });
 
   it('não libera criação de cobranças no perfil legado anônimo',async()=>{

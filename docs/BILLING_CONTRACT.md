@@ -22,6 +22,8 @@ A criação compartilha a cota existente de12 operações por conta/minuto e120 
 
 Padrões: situacao=ABERTA e limite20. A lista retorna itens/proximo; cada item e a consulta individual acrescentam clienteNome/situacao e recebimento nulo ou com data/instante/origemMANUAL, sem proprietário/autor técnico exposto. Nome e recebimento vêm de join restrito à conta, sem uma consulta por item. PAGA depende de registro integral próprio em recebimentos; C03 prepara o lado de leitura/constraints e C04 adiciona a escrita autenticada. Não popular dados nem inventar quitação para habilitar o filtro.
 
+Consultas compartilham a cota de45 leituras/conta/minuto e300 globais/minuto por instância. A tela usa `/financeiro/cobrancas` e `/financeiro/cobrancas/{id}`, com nomes de clientes e valores decimais exatos; UUIDs ficam nos contratos/endereço. O Worker permite os GETs e os shells específicos, com filtros estritos sem repetição. Somente a resposta da lista GET admite64KiB para até20 registros com texto Unicode; detalhe e outras respostas mantêm32KiB e entrada8KiB. POST/cobrancas continua recusando qualquer query.
+
 ## Recebimento C04
 
 `POST /cobrancas/{id}/recebimento`, sessão/CSRF, somente `dataRecebimento` (data ISO). Registro integral único: valor vem da cobrança, autor da sessão, instante de registro do Clock. Não aceitar valor parcial, autor escolhido ou alteração do histórico por replay. Mesmo pedido devolve registro original; data divergente retorna409. Conta alheia não lê nem registra. Constraint única por cobrança e testes concorrentes comprovam ausência de duplicação.
