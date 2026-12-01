@@ -1,6 +1,6 @@
 # Contrato — cobranças e recebimentos
 
-Refinamento de C02–C04 dentro do recorte aprovado em CREDPAY_PLAN.md. C02 integrado na PR252/main45abfb5; consulta C03 em implementação e escrita de recebimento C04 planejada. Estado comprovado em DELIVERY_STATUS.md; este contrato não comprova publicação.
+Contrato C02–C04 dentro do recorte aprovado em CREDPAY_PLAN.md. C02 integrado na PR252/main45abfb5 e C03 na PR253/main39f2916; recebimento C04 em validação na PR254. Estado comprovado em DELIVERY_STATUS.md; este contrato não comprova publicação.
 
 ## Criação C02
 

@@ -1,6 +1,6 @@
-# Estado da entrega — 30/11/2026
+# Estado da entrega — 01/12/2026
 
-Este quadro é um checkpoint, não um aceite de publicação. Evidências detalhadas em spec§9.176–9.177 e prioridades em BACKLOG.md.
+Este quadro é um checkpoint, não um aceite de publicação. Evidências recentes em spec§9.189–9.193 e prioridades em BACKLOG.md.
 
 | Item | Estado comprovado | Próximo passo | Depende de João |
 | --- | --- | --- | --- |
@@ -14,9 +14,9 @@ Este quadro é um checkpoint, não um aceite de publicação. Evidências detalh
 | Consultas C03 | Integrado na PR253/main39f2916;860 Java/0 e8 jornadas de contas+6 legadas, todos os gates; Sonar97%/0 apontamentos/0% duplicação | Preservar regressões e atualizar imagem local pelo operador | Sim para atualizar o container local |
 | Recebimento manual C04 | SQL21/0, HTTP/reinício green46563147616; MVC22, verify147/0 e Angular240+2 Node locais, Worker134+10 runtime; revisão visual isolada passou | PR/gates completos e jornada Angular/API/banco com resposta perdida/reload | Não para implementar/verificar no CI |
 | Publicação gratuita | Compose aprovado; sem hospedagem ou domínio próprio; teto zero | Endereços gratuitos, HTTPS, retenção, recuperação e ensaio no destino | Sim, contas/destino e etapas pessoais de configuração |
-| Banco e segurança da base | Candidata não promovida; pendências históricas preservadas | Restore em volume novo, inventários e triagem conforme MVP_CLOSURE_RUNBOOK.md | Eventuais acessos aos serviços |
+| Banco e segurança da base | Experimento PR244 integrado, candidata não promovida. Revalidação46567476985 falhou antes do scan: pin libxml2r3 não resolvido | Revisar pin disponível/r5, repetir builds/scans nativos e restore em volumes novos | Não para código/CI; sim para migração operacional no destino |
 | Credencial de pull do CI | Token Docker Hub expirado; fallback anônimo previsto passou com as imagens públicas | Renovar a credencial antes de depender de pull autenticado | Sim, configuração pessoal sem segredo no chat |
-| Demonstração C05 | Ainda sem jornada completa de cobranças | Percorrer Angular/API/banco; depois obter feedback real | Sim para feedback e aceite pessoal |
+| Demonstração C05 | Roteiro COBRANCAS_DEMO.md preparado e analisado sem executar Docker | Fechar gates C04, atualizar a imagem local e percorrer o produto; obter feedback real | Sim para ensaio pessoal e feedback |
 | Provedor C06 | Posterior ao primeiro recorte | Retomar com baseline e necessidade concreta | Sim para ampliar escopo externo |
 
 Publicar o código na PR não publica a aplicação. Testes do emissor fictício não comprovam login no Google real. Não há movimentação financeira, piloto ou adoção real comprovados.

@@ -41,6 +41,8 @@ Na jornada de cobranças, confira conta sem clientes, seleção paginada, precis
 
 Na consulta, confira lista vazia por filtro, vencida incluída em abertas, pagas fora de abertas/vencidas, cursor/ordem, filtro reiniciado, reload do detalhe,404 uniforme e429 acionável. Revise o maior valor aceito e nomes/descrições longos nos dois temas sem rolagem horizontal. O Worker limita a lista financeira a64KiB e mantém32KiB no detalhe/outras respostas; testes precisam contar bytes UTF-8 com todos os campos do contrato. Limite ampliado não autoriza query em POST ou escrita sem sessão/CSRF.
 
+Em E2E que compara corpo de resposta durante navegação, inicie a leitura ao receber a resposta e aguarde-a junto da ação com Promise.all. Não adie o acesso ao corpo até depois do clique nem substitua uma falha de leitura por nova requisição. Preserve verificações de HTTP/conteúdo e tela; diagnóstico público usa somente rótulos estáticos, sem mensagem bruta, dados ou cookies. Um verde isolado após instrumentação não prova correção de intermitência.
+
 ## Regressões do legado quando afetadas
 
 Preserve relação POST/GET: criação retorna recibo original PENDENTE, consulta mostra estado atual. Dinheiro usa representação decimal exata, sem Number. Falha ambígua e reload preservam chave/payload; retry não cria intenção nova automaticamente. Revalide a sessão e descarte respostas de outra conta. Use `frontend/e2e/console.spec.ts` e `contas.spec.ts`; não reduza assertions, retries ou deadlines para passar. Os cenários antigos continuam importantes mesmo fora da navegação principal.

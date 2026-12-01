@@ -16,7 +16,7 @@ A base também conserva o simulador de transações assíncronas com RabbitMQ: c
 
 **Acesso:** Google por OpenID Connect/PKCE ou cadastro próprio com e-mail e senha, com sessão no backend e conta individual vazia. A entrada segue direto para Clientes; temas claro/escuro e cadastro responsivo fazem parte da interface. João confirmou Google real local e cliente preservado após sair/entrar. A publicação e a configuração do destino continuam pendentes. [Preparar Google](docs/GOOGLE_SETUP.md) · [Cadastro próprio e limites](docs/EMAIL_REGISTRATION.md).
 
-**Próxima evolução:** registro integral manual de recebimento, preservando data, autor/instante e repetição segura. A consulta já distingue valores em aberto, pagos ou vencidos; a escrita do recebimento é o incremento seguinte. Uma nutricionista é o possível primeiro caso de uso, sem restringir o produto a essa profissão ou declarar uso real. [Escopo e critérios do MVP](CREDPAY_PLAN.md#primeiro-mvp-de-cobranças) · [Backlog de cobranças](docs/BACKLOG.md#evolução-do-produto--gestão-de-cobranças-26112026)
+**Em validação:** registro integral manual de recebimento na PR254, preservando data, autor/instante e repetição segura. A consulta já distingue valores em aberto, pagos ou vencidos. Uma nutricionista é o possível primeiro caso de uso, sem restringir o produto a essa profissão ou declarar uso real. [Escopo e critérios do MVP](CREDPAY_PLAN.md#primeiro-mvp-de-cobranças) · [Backlog de cobranças](docs/BACKLOG.md#evolução-do-produto--gestão-de-cobranças-26112026) · [Roteiro da jornada](docs/COBRANCAS_DEMO.md)
 
 Os dados das demonstrações são fictícios. A aprovação de uma transação no simulador não comprova um recebimento. Integração com provedor será uma etapa posterior, começando em ambiente de testes.
 
