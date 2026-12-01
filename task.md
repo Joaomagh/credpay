@@ -16,7 +16,7 @@
 ## Agora
 
 - [ ] C04 em feat/recebimento-manual: SQL21/0 com concorrência/rollback, MVC22 e verify147/0 locais. HTTP/reinício green46563147616 no head1d012aa após red real403. Interface por TDD:240 Angular+2 Node,134 contratos Worker+10 runtime; build444,22KB. Revisão visual isolada em390px e desktop, claro/escuro, corrigiu contraste de erro. Não comprova banco real.
-- Próxima ação única: diagnosticar acesso ao corpo E2E. Captura na resposta5beecf3/run46673558175 não resolveu (6/8 contas; corpo indisponível desktop/mobile). Agora observar a requisição nova iniciada pelo clique, conferir XHR/fetch sem navegação de documento e ler somente a resposta dessa requisição; classificador distingue subtipo Chromium. Sem waits arbitrários, nova consulta, retries ou alteração de deadlines. Roteiro de produto preparado, sem ensaio pessoal.
+- Próxima ação única: provar observação transparente do GET após76949dd/run46675505908 confirmar No data found no protocolo Chromium, mesmo com requisição nova XHR/fetch (7/8 contas). Helper observa a própria chamada interceptada com route.fetch uma vez, sem redirect/retry, lê bytes reais e repassa sem alteração; preserva corpo/status/metadados/ausência e acrescenta estado vazio visível. Sem consulta de fallback, mock, espera arbitrária ou aumento de deadline. Roteiro de produto preparado, sem ensaio pessoal.
 
 ## Próximo
 

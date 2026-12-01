@@ -25,6 +25,34 @@ async function sair(page: Page): Promise<void> {
   await expect(page.getByRole('heading', {name: 'Entre na sua conta'})).toBeVisible();
 }
 
+async function observarFiltro(page: Page, situacao: 'ABERTA'|'VENCIDA', acao: ()=>Promise<void>) {
+  const origin=new URL(page.url()).origin;
+  const matches=(url: URL)=>url.origin===origin && url.pathname==='/cobrancas'
+    && url.searchParams.get('situacao')===situacao;
+  const leituras: {itens:{id:string}[]}[]=[];
+  // Observar o mesmo GET evita depender do buffer de corpos do protocolo Chromium.
+  await page.route(matches,async route=>{
+    expect(route.request().method()).toBe('GET');
+    expect(route.request().isNavigationRequest()).toBe(false);
+    expect(['xhr','fetch']).toContain(route.request().resourceType());
+    const response=await route.fetch({maxRedirects:0,maxRetries:0,timeout:8000});
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('application/json');
+    expect(response.headers()['cache-control']).toContain('no-store');
+    const body=await response.body();
+    leituras.push(JSON.parse(body.toString('utf8')) as {itens:{id:string}[]});
+    await route.fulfill({response,body});
+  },{times:1});
+  const recebida=page.waitForResponse(response=>matches(new URL(response.url())));
+  const [response]=await Promise.all([recebida,acao()]);
+  expect(response.status()).toBe(200);
+  expect(response.request().method()).toBe('GET');
+  expect(response.headers()['content-type']).toContain('application/json');
+  expect(response.headers()['cache-control']).toContain('no-store');
+  expect(leituras).toHaveLength(1);
+  return leituras[0]!;
+}
+
 test('cadastro por e-mail cria conta vazia e recupera clientes após reentrada', async ({page}, testInfo) => {
   if (!senhaA) throw new Error('A senha descartável do ensaio não foi preparada.');
   const email = 'cadastro-' + testInfo.project.name + '-' + crypto.randomUUID() + '@example.com';
@@ -246,54 +274,20 @@ test('cobrança preserva pedido após resposta perdida e isola a recuperação p
     expect(requests.length).toBe(2);
   });
   await test.step('cobrança recebida aparece em pagas e sai de abertas e vencidas',async()=>{
-    const abertas=page.waitForRequest(request=>request.method()==='GET'
-      && new URL(request.url()).pathname==='/cobrancas'
-      && new URL(request.url()).searchParams.get('situacao')==='ABERTA').then(async request=>{
-      expect(request.isNavigationRequest()).toBe(false);
-      expect(['xhr','fetch']).toContain(request.resourceType());
-      const response=await request.response();
-      if (!response) throw new Error('A consulta de abertas terminou sem resposta.');
-      expect(response.status()).toBe(200);
-      expect(response.request().method()).toBe('GET');
-      expect(response.headers()['content-type']).toContain('application/json');
-      return await test.step('ler JSON da consulta de abertas após recebimento',async()=>{
-      try { return await response.json() as {itens:{id:string}[]}; }
-      catch (error) {
-        const message=error instanceof Error ? error.message : '';
-        const category=error instanceof SyntaxError || /Unexpected token|Unexpected end of JSON/.test(message)
-          ? 'JSON inválido na resposta de abertas'
-          : /No resource with given identifier/.test(message) ? 'Recurso de abertas ausente no protocolo Chromium'
-            : /No data found/.test(message) ? 'Dados de abertas ausentes no protocolo Chromium'
-              : /evicted/.test(message) ? 'Corpo de abertas removido do buffer Chromium'
-                : /Response body is unavailable/.test(message) ? 'Adaptador sem corpo da resposta de abertas'
-            : /closed|TargetClosed/.test(message) ? 'Página encerrada durante leitura de abertas'
-              : /[Tt]imeout/.test(message) ? 'Timeout durante leitura de abertas'
-                : 'Falha de leitura de abertas ainda não classificada';
-        await test.step(category,async()=>{throw error;});
-        throw error;
-      }
-      });
-    });
-    const [abertasDados]=await Promise.all([abertas,
-      page.getByRole('link',{name:'Voltar para cobranças',exact:false}).click()]);
+    const abertasDados=await observarFiltro(page,'ABERTA',()=>
+      page.getByRole('link',{name:'Voltar para cobranças',exact:false}).click());
     await test.step('confirmar ausência da cobrança recebida na resposta de abertas',async()=>{
       expect(abertasDados.itens.some(item=>item.id===cobrancaId)).toBe(false);
     });
     await expect(page.getByText(nome,{exact:true})).toHaveCount(0);
+    await expect(page.getByRole('heading',{name:'Nenhuma cobrança em aberto',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Pagas',exact:true}).click();
     await expect(page.getByRole('list',{name:'Resultado da consulta',exact:true})).toContainText(nome);
-    const vencidas=page.waitForRequest(request=>request.method()==='GET'
-      && new URL(request.url()).pathname==='/cobrancas'
-      && new URL(request.url()).searchParams.get('situacao')==='VENCIDA').then(async request=>{
-      const response=await request.response();
-      if (!response) throw new Error('A consulta de vencidas terminou sem resposta.');
-      expect(response.status()).toBe(200);
-      return await response.json() as {itens:{id:string}[]};
-    });
-    const [vencidasDados]=await Promise.all([vencidas,
-      page.getByRole('button',{name:'Vencidas',exact:true}).click()]);
+    const vencidasDados=await observarFiltro(page,'VENCIDA',()=>
+      page.getByRole('button',{name:'Vencidas',exact:true}).click());
     expect(vencidasDados.itens.some(item=>item.id===cobrancaId)).toBe(false);
     await expect(page.getByText(nome,{exact:true})).toHaveCount(0);
+    await expect(page.getByRole('heading',{name:'Nenhuma cobrança vencida',exact:true})).toBeVisible();
     expect(await page.locator('body').evaluate(body=>body.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
   });
   await test.step('outra conta não recupera cliente nem pedido anterior',async()=>{

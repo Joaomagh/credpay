@@ -41,7 +41,7 @@ Na jornada de cobranças, confira conta sem clientes, seleção paginada, precis
 
 Na consulta, confira lista vazia por filtro, vencida incluída em abertas, pagas fora de abertas/vencidas, cursor/ordem, filtro reiniciado, reload do detalhe,404 uniforme e429 acionável. Revise o maior valor aceito e nomes/descrições longos nos dois temas sem rolagem horizontal. O Worker limita a lista financeira a64KiB e mantém32KiB no detalhe/outras respostas; testes precisam contar bytes UTF-8 com todos os campos do contrato. Limite ampliado não autoriza query em POST ou escrita sem sessão/CSRF.
 
-Em E2E que compara corpo de resposta durante navegação, inicie a leitura ao receber a resposta e aguarde-a junto da ação com Promise.all. Não adie o acesso ao corpo até depois do clique nem substitua uma falha de leitura por nova requisição. Preserve verificações de HTTP/conteúdo e tela; diagnóstico público usa somente rótulos estáticos, sem mensagem bruta, dados ou cookies. Um verde isolado após instrumentação não prova correção de intermitência.
+Em E2E que compara corpo de resposta durante navegação, não substitua falha de leitura por uma consulta de fallback. Se o protocolo do navegador não disponibilizar o corpo, uma instrumentação explícita pode observar a própria chamada interceptada com route.fetch, uma vez/sem retry, e repassar os bytes reais com route.fulfill, sem fabricar ou modificar dados. Preserve HTTP/conteúdo, contagem de chamadas e tela; registre essa fronteira de teste. Diagnóstico público usa somente rótulos estáticos, sem mensagem bruta, dados ou cookies. Um verde isolado após instrumentação não prova correção de intermitência.
 
 ## Regressões do legado quando afetadas
 
