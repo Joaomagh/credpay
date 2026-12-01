@@ -16,7 +16,7 @@
 ## Agora
 
 - [ ] C04 em feat/recebimento-manual: SQL21/0 com concorrência/rollback, MVC22 e verify147/0 locais. HTTP/reinício green46563147616 no head1d012aa após red real403. Interface por TDD:240 Angular+2 Node,134 contratos Worker+10 runtime; build444,22KB. Revisão visual isolada em390px e desktop, claro/escuro, corrigiu contraste de erro. Não comprova banco real.
-- Próxima ação única: fechar diagnóstico E2E desktop da PR254.019104d reproduziu falha de leitura JSON (7/8 contas);096bd57/run46669508136 passou8/8 após instrumentação, sem prova causal. Experimento: retirar somente await de subpasso de metadados, mantendo asserções e classificador sanitizado, para observar a leitura antes dessa oportunidade de conclusão. Não declarar correção por um verde isolado. Roteiro de produto preparado em docs/COBRANCAS_DEMO.md; ainda não executado pelo operador.
+- Próxima ação única: provar captura imediata da resposta financeira após red controlado a045990/run46671322302: GET/JSON200, exceção classificada Corpo de abertas indisponível no navegador, antes da comparação;7/8 contas, mobile passou. Corpo passa a ser lido na resolução de waitForResponse em paralelo ao clique, preservando metadados, conteúdo, tela, prazos e ausência de retries. Não adicionar espera arbitrária ou nova consulta que esconda a resposta original. Roteiro docs/COBRANCAS_DEMO.md preparado, sem ensaio pessoal.
 
 ## Próximo
 

@@ -247,12 +247,11 @@ test('cobrança preserva pedido após resposta perdida e isola a recuperação p
   });
   await test.step('cobrança recebida aparece em pagas e sai de abertas e vencidas',async()=>{
     const abertas=page.waitForResponse(response=>new URL(response.url()).pathname==='/cobrancas'
-      && new URL(response.url()).searchParams.get('situacao')==='ABERTA');
-    await page.getByRole('link',{name:'Voltar para cobranças',exact:false}).click();
-    const response=await abertas; expect(response.status()).toBe(200);
-    expect(response.request().method()).toBe('GET');
-    expect(response.headers()['content-type']).toContain('application/json');
-    const abertasDados=await test.step('ler JSON da consulta de abertas após recebimento',async()=>{
+      && new URL(response.url()).searchParams.get('situacao')==='ABERTA').then(async response=>{
+      expect(response.status()).toBe(200);
+      expect(response.request().method()).toBe('GET');
+      expect(response.headers()['content-type']).toContain('application/json');
+      return await test.step('ler JSON da consulta de abertas após recebimento',async()=>{
       try { return await response.json() as {itens:{id:string}[]}; }
       catch (error) {
         const message=error instanceof Error ? error.message : '';
@@ -266,7 +265,10 @@ test('cobrança preserva pedido após resposta perdida e isola a recuperação p
         await test.step(category,async()=>{throw error;});
         throw error;
       }
+      });
     });
+    const [abertasDados]=await Promise.all([abertas,
+      page.getByRole('link',{name:'Voltar para cobranças',exact:false}).click()]);
     await test.step('confirmar ausência da cobrança recebida na resposta de abertas',async()=>{
       expect(abertasDados.itens.some(item=>item.id===cobrancaId)).toBe(false);
     });
@@ -274,10 +276,13 @@ test('cobrança preserva pedido após resposta perdida e isola a recuperação p
     await page.getByRole('button',{name:'Pagas',exact:true}).click();
     await expect(page.getByRole('list',{name:'Resultado da consulta',exact:true})).toContainText(nome);
     const vencidas=page.waitForResponse(response=>new URL(response.url()).pathname==='/cobrancas'
-      && new URL(response.url()).searchParams.get('situacao')==='VENCIDA');
-    await page.getByRole('button',{name:'Vencidas',exact:true}).click();
-    const resultado=await vencidas; expect(resultado.status()).toBe(200);
-    expect(((await resultado.json()) as {itens:{id:string}[]}).itens.some(item=>item.id===cobrancaId)).toBe(false);
+      && new URL(response.url()).searchParams.get('situacao')==='VENCIDA').then(async response=>{
+      expect(response.status()).toBe(200);
+      return await response.json() as {itens:{id:string}[]};
+    });
+    const [vencidasDados]=await Promise.all([vencidas,
+      page.getByRole('button',{name:'Vencidas',exact:true}).click()]);
+    expect(vencidasDados.itens.some(item=>item.id===cobrancaId)).toBe(false);
     await expect(page.getByText(nome,{exact:true})).toHaveCount(0);
     expect(await page.locator('body').evaluate(body=>body.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
   });
