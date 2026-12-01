@@ -84,7 +84,7 @@ class SessaoDemoConfiguration {
                         .requestMatchers(HttpMethod.GET, "/auth/csrf", "/auth/metodos", "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/registro").anonymous()
                         .requestMatchers(HttpMethod.GET, "/auth/sessao", "/transacoes/{id}",
-                                "/clientes", "/clientes/{id}").authenticated()
+                                "/clientes", "/clientes/{id}", "/cobrancas", "/cobrancas/{id}").authenticated()
                         .requestMatchers(HttpMethod.POST, "/transacoes", "/clientes", "/cobrancas").authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(erros -> erros.authenticationEntryPoint(

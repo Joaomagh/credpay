@@ -13,8 +13,8 @@
 
 ## Agora
 
-- [ ] C03 em feat/consulta-cobrancas: classificação/serviço e V17/adapter comprovados; ensaio SQL green no run46179940718/head61c3e62. Contrato MVC18 casos red por rotas ausentes, green afetado106/0 e Checkstyle0, incluindo limites compartilhados45/conta/min e300 globais. Rotas GET ainda não liberadas na cadeia de segurança.
-- Próxima ação única: observar red HTTP com sessão real no CI, liberar GET na segurança e comprovar green; depois Angular/Worker. C04 gravará o recebimento manual. A imagem local do operador ainda é anterior.
+- [ ] C03 em feat/consulta-cobrancas: classificação/serviço e V17/adapter comprovados; ensaio SQL green no run46179940718/head61c3e62. Contrato MVC18 casos red por rotas ausentes, green afetado106/0 e Checkstyle0, incluindo limites compartilhados45/conta/min e300 globais. Red HTTP real461? confirmado no run46553422847: consulta200/403, criação verde; GETs autenticados adicionados, green real pendente.
+- Próxima ação única: comprovar green HTTP real após a liberação autenticada dos GETs; depois Angular/Worker. C04 gravará o recebimento manual. A imagem local do operador ainda é anterior.
 
 ## Próximo
 

@@ -38,7 +38,6 @@ import org.springframework.test.web.servlet.MockMvc;
 class ConsultaCobrancaControllerTest {
     private static final UUID CONTA = UUID.fromString("11111111-1111-4111-8111-111111111111");
     private static final UUID CLIENTE = UUID.fromString("22222222-2222-4222-8222-222222222222");
-    private static final UUID CHAVE = UUID.fromString("33333333-3333-4333-8333-333333333333");
     private static final UUID ID = UUID.fromString("44444444-4444-4444-8444-444444444444");
     @Autowired private MockMvc mvc;
     @MockitoBean private Cobrancas cobrancas;
@@ -77,7 +76,9 @@ class ConsultaCobrancaControllerTest {
             "limite=", "situacao=paga", "situacao=", "situacao=OUTRA", "apos=1-1-1-1-1",
             "contaId=qualquer", "limite=1&limite=2", "situacao=PAGA&situacao=ABERTA"})
     void rejeitaParametrosAmbiguosOuForaDoContrato(String query) throws Exception {
-        mvc.perform(get("/cobrancas?" + query).principal(autenticacao())).andExpect(status().isBadRequest());
+        mvc.perform(get("/cobrancas?" + query).principal(autenticacao())).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(
+                        "Use somente situacao (ABERTA, VENCIDA ou PAGA), limite de 1 a 20 e apos UUID, sem repetição."));
         verifyNoInteractions(cobrancas);
     }
 
