@@ -1,5 +1,22 @@
 # Demonstração pública do CredPay — opções e recorte
 
+## Custo zero reafirmado — 01/12/2026
+
+João perguntou se há alternativa equivalente à Oracle sem cartão e reafirmou que não pode pagar. Não há autorização para contratar plano, cadastrar pagamento, ativar upgrade ou criar recursos. A recomendação anterior de Oracle não é uma escolha de destino comprovada.
+
+| Caminho | Condição financeira conferida | Adequação ainda não comprovada |
+| --- | --- | --- |
+| Oracle Always Free + Compose | Exige cartão e pode reservar limite temporariamente na validação. A FAQ informa que não há upgrade automático para pago sem aprovação | Capacidade regional, conta pessoal, HTTPS, operação e segurança. Favorece a pilha completa, mas não atende a uma exigência de dispensar cartão |
+| Render Free + Neon Free | Render documenta suspensão dos serviços/builds ao exceder franquias sem forma de pagamento. Neon declara Free sem cartão e sem prazo de expiração | Hipótese para a API de cobranças, não substituto equivalente do Compose completo. Medir memória, SSL/JDBC, conexões e consumo; definir broker/segundo serviço sem remover silenciosamente o legado |
+
+Fontes oficiais consultadas em01/12: [Oracle FAQ](https://www.oracle.com/cloud/free/faq/), [Render Free](https://render.com/docs/free), [Neon Free](https://neon.com/pricing). O serviço Render dorme após15min e a retomada pode levar cerca de1min; excede o timeout atual de8s e exige comportamento de entrada testado. O PostgreSQL Free do Render expira em30dias e não serve como persistência duradoura desta proposta. Polling de outbox pode consumir a franquia Neon mesmo sem visitantes. Não gerar tráfego artificial para evitar suspensão.
+
+Próximo experimento: analisar configuração/recursos e preparar proposta revisável, sem conta externa, pagamento ou deploy. Uma publicação reduzida à API de cobranças exige decisão explícita de João sobre separar o legado, provas de inicialização sem broker no perfil próprio e testes de sessão/CSRF/HTTPS. Nada disso é presumido concluído. O perfil público atual exige TLS direto na origem; TLS terminado pela plataforma não autoriza desligar essa proteção sem contrato e revisão próprios. Os bloqueios de segurança e retenção continuam aplicáveis.
+
+Koyeb não é alternativa sem cartão: sua FAQ exige cartão, descreve reserva deUS$29 e cobrança proporcional do plano selecionado no cadastro. Não iniciar cadastro para depois cancelar como estratégia de custo zero. [Koyeb Pricing FAQ](https://www.koyeb.com/docs/faqs/pricing).
+
+O restante conserva o histórico das alternativas. Limites e elegibilidade devem ser conferidos novamente antes de publicar; nenhuma combinação foi testada no destino.
+
 ## Revisão com João — 27/11/2026
 
 João informou não ter hospedagem ou projeto Google preparados e pediu comparar infraestrutura gratuita para praticar operação. Escolheu **publicar com Docker Compose** e depois retirou k3s da fila. Confirmou também não ter domínio próprio e manter teto zero. Cloudflare Free serve Angular/proxy, GitHub Actions mantém CI/CD e uma VM Linux ainda precisa ser provisionada para os dois Java, PostgreSQL e RabbitMQ. Oracle Always Free A1 continua candidata, com disponibilidade regional e conta ainda não comprovadas. Não houve criação de recursos ou aceite de termos/gastos.

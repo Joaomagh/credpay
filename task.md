@@ -15,8 +15,9 @@
 
 ## Agora
 
-- [ ] C04 em feat/recebimento-manual: SQL21/0 com concorrência/rollback, MVC22 e verify147/0 locais. HTTP/reinício green46563147616 no head1d012aa após red real403. Interface por TDD:240 Angular+2 Node,134 contratos Worker+10 runtime; build444,22KB. Revisão visual isolada em390px e desktop, claro/escuro, corrigiu contraste de erro. Não comprova banco real.
-- Próxima ação única: provar observação transparente do GET após76949dd/run46675505908 confirmar No data found no protocolo Chromium, mesmo com requisição nova XHR/fetch (7/8 contas). Helper observa a própria chamada interceptada com route.fetch uma vez, sem redirect/retry, lê bytes reais e repassa sem alteração; preserva corpo/status/metadados/ausência e acrescenta estado vazio visível. Sem consulta de fallback, mock, espera arbitrária ou aumento de deadline. Roteiro de produto preparado, sem ensaio pessoal.
+- C04 integrado na PR254/main155ae3f após todos os gates no head ec0a334. Duas execuções Compose independentes46677807878/46678125124 passaram8 jornadas de contas+6 legadas cada, sem retries; Sonar97,4%/0 apontamentos novos/0% duplicação. Fronteira do ensaio HTTP em spec§9.194–9.195.
+- [ ] C05: fechar documentação da jornada e orientação de atualização local; distinguir testes técnicos de aceite pessoal/feedback. Atualizar recomendação de publicação após João reafirmar teto zero e perguntar por alternativa sem cartão.
+- Próxima ação: revisar o pin libxml2 da candidata PostgreSQL e repetir build/scan nativos, sem promover a imagem ou tocar nos volumes locais.
 
 ## Próximo
 
@@ -25,7 +26,7 @@
 
 ## Publicação e pendências preservadas
 
-- Teto zero e sem domínio próprio. Cloudflare/Compose; k3s retirado da fila por João. Oracle Always Free é candidata recomendada, ainda sem cadastro/provisionamento; validação pessoal por cartão e eventual autorização temporária não foram realizadas. Endereços/TLS/retencão/recuperação ainda exigem prova no destino.
+- Teto zero e sem domínio próprio. Cloudflare/Compose; k3s retirado da fila por João. Oracle é alternativa para Compose completo; Render+Neon sem cartão está em avaliação após a restrição reafirmada em01/12. Sem destino aprovado, cadastro, provisionamento ou contratação; não mudar a arquitetura para caber no gratuito sem direção. Endereços/TLS/retenção/recuperação ainda exigem prova no destino.
 - Candidata PostgreSQL PR244 não promovida. Checkpoint486d203 em feat/postgres-alpine-restore preservado; restore de volume novo e inventários/revisão seguem em docs/MVP_CLOSURE_RUNBOOK.md. Nenhum acesso Docker local pelo agente ou remoção de volumes.
 - Seis riscos históricos Sonar PR243 seguem sem triagem individual completa por limite do plano. Gate novo verde não encerra os IDs antigos nem aceita vulnerabilidades da base.
 - Token Docker Hub expirado observado no CI252; fallback anônimo previsto baixou imagens públicas e os testes passaram. Renovação pessoal da credencial permanece pendente, sem segredos no chat.

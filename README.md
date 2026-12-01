@@ -16,7 +16,7 @@ A base também conserva o simulador de transações assíncronas com RabbitMQ: c
 
 **Acesso:** Google por OpenID Connect/PKCE ou cadastro próprio com e-mail e senha, com sessão no backend e conta individual vazia. A entrada segue direto para Clientes; temas claro/escuro e cadastro responsivo fazem parte da interface. João confirmou Google real local e cliente preservado após sair/entrar. A publicação e a configuração do destino continuam pendentes. [Preparar Google](docs/GOOGLE_SETUP.md) · [Cadastro próprio e limites](docs/EMAIL_REGISTRATION.md).
 
-**Em validação:** registro integral manual de recebimento na PR254, preservando data, autor/instante e repetição segura. A consulta já distingue valores em aberto, pagos ou vencidos. Uma nutricionista é o possível primeiro caso de uso, sem restringir o produto a essa profissão ou declarar uso real. [Escopo e critérios do MVP](CREDPAY_PLAN.md#primeiro-mvp-de-cobranças) · [Backlog de cobranças](docs/BACKLOG.md#evolução-do-produto--gestão-de-cobranças-26112026) · [Roteiro da jornada](docs/COBRANCAS_DEMO.md)
+**Recebimento manual integrado:** informar a data e confirmar o valor integral muda a cobrança para Paga. Repetir a mesma data preserva o histórico; outra data não o sobrescreve. Isso registra uma declaração do usuário, sem confirmação bancária. Uma nutricionista é o possível primeiro caso de uso, sem restringir o produto a essa profissão ou declarar uso real. [Escopo e critérios do MVP](CREDPAY_PLAN.md#primeiro-mvp-de-cobranças) · [Backlog de cobranças](docs/BACKLOG.md#evolução-do-produto--gestão-de-cobranças-26112026) · [Roteiro da jornada](docs/COBRANCAS_DEMO.md)
 
 Os dados das demonstrações são fictícios. A aprovação de uma transação no simulador não comprova um recebimento. Integração com provedor será uma etapa posterior, começando em ambiente de testes.
 
@@ -28,7 +28,7 @@ Responsável pela direção do projeto, pelas decisões de arquitetura e escopo 
 
 - **Clientes** — no modo de contas, cadastrar um nome, consultar o cadastro e percorrer a lista de 20 clientes por página. Outra conta não acessa esses cadastros. A página `/cadastros/clientes` tem endereço separado da API `/clientes`. [Guia de clientes](frontend/README.md#clientes-no-perfil-de-contas)
 - **Nova cobrança** — selecionar um cliente, definir descrição, valor BRL e vencimento. Mesmo pedido/chave preserva o registro original; alteração retorna conflito. Recuperação na aba fica separada por conta, sem exibir IDs técnicos. Não efetua débito ou envio automático ao cliente. [Guia de cobranças](frontend/README.md#nova-cobrança)
-- **Acompanhamento de cobranças** — lista paginada por situação, cliente identificado pelo nome e detalhe com valor exato/vencimento. Em aberto inclui vencidas; registro de recebimento manual será acrescentado no próximo incremento. [Guia de consulta](frontend/README.md#consulta-de-cobranças)
+- **Acompanhamento e recebimento** — lista paginada por situação, cliente identificado pelo nome e detalhe com valor exato/vencimento. Em aberto inclui vencidas. Registrar recebimento integral mostra Paga, data informada e instante do registro; o item sai de abertas/vencidas. [Guia de consulta](frontend/README.md#consulta-de-cobranças)
 - **Nova transação** — enviar um valor pelo console Angular, receber o estado `PENDENTE` e acompanhar o pedido pelo mesmo UUID.
 - **Consulta** — ver o estado atualizado, inclusive `APROVADA` ou `REJEITADA`, e retomar a consulta com o identificador.
 - **Reenvio seguro** — repetir o mesmo pedido com a mesma `Idempotency-Key` preserva a resposta original. Reutilizar a chave para outro pedido retorna conflito.
@@ -39,8 +39,9 @@ Responsável pela direção do projeto, pelas decisões de arquitetura e escopo 
 
 ```mermaid
 flowchart LR
-    UI["Aplicação Angular"] -->|"POST e GET /transacoes e /clientes"| T["Serviço de Transações"]
-    T <-->|"Clientes, transações, histórico e outbox"| DBT[("PostgreSQL de Transações")]
+    UI["Aplicação Angular"] -->|"Sessão, clientes, cobranças e recebimentos"| T["API Java / Serviço de Transações"]
+    T <-->|"Contas, clientes, cobranças, recebimentos e legado"| DBT[("PostgreSQL de Transações")]
+    UI -->|"Transações fictícias: legado"| T
     T -->|"TransacaoCriada"| MQ["RabbitMQ"]
     MQ -->|"TransacaoCriada"| P["Serviço de Processamento"]
     P <-->|"Decisões e outbox"| DBP[("PostgreSQL de Processamento")]
@@ -48,7 +49,9 @@ flowchart LR
     MQ -->|"TransacaoProcessada"| T
 ```
 
-O `POST /transacoes` responde `201 Created` depois de registrar a transação como pendente. O processador aplica a regra de limite em segundo plano e o resultado volta por evento. O `GET /transacoes/{id}` retorna o estado atual. Cada serviço grava seus dados e a intenção de publicar o evento no mesmo commit local, usando **Transactional Outbox**. Como o RabbitMQ pode reentregar mensagens, os consumidores preservam o resultado de uma execução equivalente.
+O fluxo de cobranças grava cliente, cobrança e recebimento no PostgreSQL da API. A conta vem da sessão; constraints e transações impedem acesso cruzado e recebimento duplicado. A situação deriva do vencimento no relógio de São Paulo e da existência do recebimento integral. Esse fluxo não depende de uma aprovação do simulador.
+
+No legado, `POST /transacoes` responde `201 Created` com estado pendente. O processador aplica a regra de limite em segundo plano e devolve o resultado por evento; `GET /transacoes/{id}` consulta o estado. Cada serviço grava dados e intenção de publicar no mesmo commit local, usando **Transactional Outbox**. Os consumidores preservam o resultado diante de reentregas.
 
 | Camada | Implementação |
 | --- | --- |
@@ -63,7 +66,7 @@ O `POST /transacoes` responde `201 Created` depois de registrar a transação co
 
 1. **Backend.** Siga o [quickstart de Docker Compose](infra/compose/README.md) para construir as imagens, preparar a infraestrutura, ativar os consumidores e rodar a demo. No Windows, o roteiro usa JDK 21, PowerShell 7.3+ e Docker com engine Linux acessível.
 2. **Interface.** Com o backend ativo, siga o [guia do Angular](frontend/README.md) para instalar as dependências pelo lockfile e iniciar o servidor local. A interface abre em [127.0.0.1:4200](http://127.0.0.1:4200).
-3. **Teste a jornada.** Crie uma transação, acompanhe pelo UUID e consulte o resultado. O [roteiro de demonstração](docs/DEMO.md) inclui aprovação, rejeição, replay e pontos para explicar em entrevista.
+3. **Teste o produto.** Siga o [roteiro de cobranças](docs/COBRANCAS_DEMO.md): entre, cadastre um cliente, crie uma cobrança e registre o recebimento integral. O roteiro distingue atualização do ambiente existente, evidência automatizada e aceite pessoal. Para o legado assíncrono, o [roteiro anterior](docs/DEMO.md) conserva aprovação, rejeição e recuperação.
 
 Para verificar os módulos Java, execute `./mvnw.cmd --batch-mode --no-transfer-progress verify` no PowerShell, dentro de cada serviço. Em Linux ou macOS, use `./mvnw`. As suítes de integração precisam de Docker com engine Linux para iniciar PostgreSQL e RabbitMQ descartáveis.
 

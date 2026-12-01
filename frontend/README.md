@@ -1,6 +1,6 @@
 # CredPay — Aplicação Angular
 
-A entrada padrão exige sessão e prioriza **Clientes**, com cadastro, lista e consulta da própria conta. **Continuar com Google** cria a conta no primeiro acesso ou recupera a existente e encaminha diretamente à área útil. Cadastro próprio com e-mail/senha também está disponível. Escuro é o tema inicial; o controle do cabeçalho alterna para claro e preserva a escolha no navegador. C02 acrescenta **Nova cobrança**; C03 está integrado e acrescenta acompanhamento financeiro, com evidências em [DELIVERY_STATUS.md](../docs/DELIVERY_STATUS.md). C04 acrescenta recebimento manual integral como candidata; os gates e a integração são registrados no quadro de entrega. **Nova transação** e **Consultar** continuam como legado, fora da navegação principal autenticada.
+A entrada padrão exige sessão e prioriza **Clientes**, com cadastro, lista e consulta da própria conta. **Continuar com Google** cria a conta no primeiro acesso ou recupera a existente e encaminha diretamente à área útil. Cadastro próprio com e-mail/senha também está disponível. Escuro é o tema inicial; o controle do cabeçalho alterna para claro e preserva a escolha no navegador. C02 acrescenta **Nova cobrança**; C03 está integrado e acrescenta acompanhamento financeiro, com evidências em [DELIVERY_STATUS.md](../docs/DELIVERY_STATUS.md). C04 está integrado na PR254/main155ae3f e acrescenta recebimento manual integral; evidências no quadro de entrega. **Nova transação** e **Consultar** continuam como legado, fora da navegação principal autenticada.
 
 ## Executar no PowerShell
 
@@ -18,7 +18,7 @@ Prepare o backend com sessão e, para Google, siga [GOOGLE_SETUP.md](../docs/GOO
 
 ## Entrada no perfil de contas
 
-Com o serviço de transações no perfil `sessao-demo` e uma conta fictícia provisionada, inicie o Angular a partir da pasta `frontend`:
+Com o serviço de transações atualizado no perfil `sessao-demo`, crie uma conta com e-mail/senha pela interface. Para manter Google como principal, use `google-login` e o roteiro de configuração. Inicie o Angular a partir da pasta `frontend`:
 
 ```powershell
 npm.cmd start -- --configuration contas
@@ -40,7 +40,7 @@ Com backend C03/V17, o menu **Cobranças** abre `/financeiro/cobrancas`. Filtros
 
 Criação confirmada oferece o detalhe sem repetir POST; o pedido original preservado continua sendo o recibo de criação, mesmo quando a consulta mostrar situação posterior. Reload consulta o registro persistido. Troca de filtro limpa a lista anterior e começa pelo primeiro cursor; troca de conta remove o conteúdo e respostas de gerações anteriores são descartadas. Erros e429 permitem nova consulta explícita, sem polling automático.
 
-### Recebimento manual — candidata C04
+### Recebimento manual — C04 integrado
 
 No detalhe ainda não pago, informe a data em que recebeu e confirme o valor integral antes de **Registrar recebimento**. A API usa o valor da cobrança e o autor da sessão; a interface não pede valor ou identidade novamente. Registro manual não movimenta dinheiro nem confirma banco. A data não pode ser futura pelo relógio de São Paulo do servidor.
 
