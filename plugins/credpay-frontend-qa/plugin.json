@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "credpay-frontend-qa",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Experiência de produto e revisão responsiva do CredPay Angular, com acesso, clientes, cobranças e temas."
 }

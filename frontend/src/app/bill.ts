@@ -55,18 +55,23 @@ export function billDraft(value: unknown): BillDraft {
 export function billReceipt(value: unknown, expected: BillDraft): Bill {
   const data = value as Partial<Bill> | null;
   const invalid = () => new Error('Não foi possível confirmar os dados da cobrança.');
-  if (!data || typeof data.id !== 'string' || !UUID.test(data.id) || typeof data.criadaEm !== 'string'
-      || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?Z$/.test(data.criadaEm)) {
+  if (!data || typeof data.id !== 'string' || !UUID.test(data.id) || typeof data.criadaEm !== 'string') {
     throw invalid();
   }
-  const instant = new Date(data.criadaEm);
-  if (!Number.isFinite(instant.getTime()) || instant.toISOString().slice(0,19) !== data.criadaEm.slice(0,19)) {
-    throw invalid();
-  }
-  billDate(data.criadaEm.slice(0,10));
+  billInstant(data.criadaEm);
   const draft = billDraft(data);
   if (draft.clienteId !== expected.clienteId || draft.descricao !== expected.descricao
       || draft.valor !== expected.valor || draft.vencimento !== expected.vencimento
       || data.descricao !== draft.descricao) throw invalid();
   return {...draft,id:data.id,criadaEm:data.criadaEm};
+}
+
+export function billInstant(value: string): string {
+  const instant = new Date(value);
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?Z$/.test(value)
+      || !Number.isFinite(instant.getTime()) || instant.toISOString().slice(0,19) !== value.slice(0,19)) {
+    throw new Error('Não foi possível confirmar o instante da cobrança.');
+  }
+  billDate(value.slice(0,10));
+  return value;
 }

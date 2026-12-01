@@ -1,0 +1,7 @@
+package br.com.credpay.transacoes.application;
+
+import br.com.credpay.transacoes.domain.Cobranca;
+import br.com.credpay.transacoes.domain.Recebimento;
+
+public record CobrancaLeitura(Cobranca cobranca, String clienteNome, Recebimento recebimento) {
+}

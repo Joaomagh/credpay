@@ -1,17 +1,22 @@
 package br.com.credpay.transacoes.application;
 
 import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import br.com.credpay.transacoes.domain.Cobranca;
 import br.com.credpay.transacoes.domain.PedidoCobranca;
+import br.com.credpay.transacoes.domain.SituacaoCobranca;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class CobrancasService implements Cobrancas {
+    private static final ZoneId FUSO_NEGOCIO = ZoneId.of("America/Sao_Paulo");
     private final CobrancaRepository repository;
     private final ClienteRepository clientes;
     private final Clock relogio;
@@ -39,5 +44,41 @@ class CobrancasService implements Cobrancas {
         var cobranca = new Cobranca(UUID.randomUUID(), contaId, pedido, relogio.instant().truncatedTo(ChronoUnit.MICROS));
         repository.inserir(chave, cobranca);
         return cobranca;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Resultado buscar(UUID contaId, UUID cobrancaId) {
+        if (contaId == null || cobrancaId == null) {
+            throw new IllegalArgumentException("conta e cobrança devem ser informadas");
+        }
+        var referencia = Clock.fixed(relogio.instant(), ZoneOffset.UTC);
+        return repository.buscarPorId(contaId, cobrancaId).map(leitura -> resultado(leitura, referencia))
+                .orElseThrow(CobrancaNaoEncontradaException::new);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Pagina listar(UUID contaId, int limite, UUID apos, SituacaoCobranca situacao) {
+        if (contaId == null || situacao == null || limite < 1 || limite > 20) {
+            throw new IllegalArgumentException("informe conta, situação e limite de 1 a 20");
+        }
+        var referencia = Clock.fixed(relogio.instant(), ZoneOffset.UTC);
+        var hoje = LocalDate.ofInstant(referencia.instant(), FUSO_NEGOCIO);
+        var encontrados = repository.listar(contaId, limite + 1, apos, situacao, hoje);
+        var itens = encontrados.subList(0, Math.min(limite, encontrados.size()));
+        var proximo = encontrados.size() > limite ? itens.getLast().cobranca().id() : null;
+        return new Pagina(itens.stream().map(leitura -> resultado(leitura, referencia)).toList(), proximo);
+    }
+
+    private Resultado resultado(CobrancaLeitura leitura, Clock referencia) {
+        var cobranca = leitura.cobranca();
+        var pedido = cobranca.pedido();
+        var recebimento = leitura.recebimento();
+        var historico = recebimento == null ? null : new RecebimentoResultado(
+                recebimento.dataRecebimento(), recebimento.registradoEm(), "MANUAL");
+        return new Resultado(cobranca.id(), pedido.clienteId(), leitura.clienteNome(), pedido.descricao(),
+                pedido.valor(), pedido.moeda(), pedido.vencimento(), cobranca.criadaEm(),
+                SituacaoCobranca.classificar(pedido.vencimento(), recebimento != null, referencia), historico);
     }
 }

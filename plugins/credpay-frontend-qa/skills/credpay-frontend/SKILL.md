@@ -16,6 +16,7 @@ CredPay organiza clientes, cobranças e recebimentos de profissionais e pequenos
 - O simulador permanece compatível em rotas anteriores e configuração `legado`; ele não é a navegação principal do produto. Preserve seus avisos e semântica nos fluxos próprios. Não rebatize aprovação fictícia como recebimento.
 - A interface principal usa linguagem de negócio, sem badges Demo, detalhes da stack ou avisos repetidos de dados fictícios. Documentação mantém os limites reais de publicação, uso e pagamentos. Remover copy antiga não autoriza dados reais nem equivale a implantar produção.
 - C02 usa /financeiro/cobrancas/nova para a tela e POST/cobrancas na API. Cliente da própria conta por nome, descrição, valor BRL exato e vencimento civil; não usar Number para dinheiro. Preservar chave/pedido antes do envio na aba segregada por conta. Falha ambígua/reload repetem o mesmo pedido, nunca criam nova chave automaticamente. Comparar recibo com pedido e descartar respostas de sessão anterior. Não apresentar criação como pagamento recebido; C03/C04 ainda exigem seus aceites.
+- C03 usa /financeiro/cobrancas para lista e /financeiro/cobrancas/{id} para detalhe, com GETs próprios. Menu Cobranças reúne acompanhamento e ação Nova cobrança. Em aberto inclui vencidas; atraso vem do servidor/relógio de São Paulo. Troca de filtro reinicia cursor e retira a lista anterior; troca de rota cancela o detalhe anterior. Valores continuam exatos, sem métricas inventadas ou UUIDs no conteúdo. Recibo de criação preservado e consulta atual têm finalidades distintas. Recebimento lido exige origem MANUAL/data informada/instante separados; escrita permanece sujeita a C04.
 
 ## Critérios visuais
 
@@ -35,6 +36,8 @@ Comportamento novo começa por teste red conforme AGENTS. Reutilize testes/compo
 5. Relate o que passou, falhou e ficou pendente. Não transforme inspeção visual em prova de persistência ou testes fictícios em aceite do Google real. Atualize task/spec/backlog conforme o incremento.
 
 Na jornada de cobranças, confira conta sem clientes, seleção paginada, precisão/duas casas, data inválida, envio duplo, armazenamento indisponível, resposta perdida após commit, reenvio/reload sem duplicar, confirmação e outra cobrança explícita. Teste isolamento da recuperação ao trocar de conta. Fixtures visuais isoladas não comprovam backend real; E2E de CI deve preservar o repórter sem dados sensíveis e a quantidade esperada de cenários.
+
+Na consulta, confira lista vazia por filtro, vencida incluída em abertas, pagas fora de abertas/vencidas, cursor/ordem, filtro reiniciado, reload do detalhe,404 uniforme e429 acionável. Revise o maior valor aceito e nomes/descrições longos nos dois temas sem rolagem horizontal. O Worker limita a lista financeira a64KiB e mantém32KiB no detalhe/outras respostas; testes precisam contar bytes UTF-8 com todos os campos do contrato. Limite ampliado não autoriza query em POST ou escrita sem sessão/CSRF.
 
 ## Regressões do legado quando afetadas
 

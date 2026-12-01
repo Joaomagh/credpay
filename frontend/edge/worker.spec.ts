@@ -9,6 +9,82 @@ const env: PublicDemoEnv = { API_ORIGIN: apiOrigin, API_ORIGIN_TOKEN: originToke
 
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); vi.useRealTimers(); });
 
+it.each(['/cobrancas','/cobrancas?situacao=ABERTA&limite=20','/cobrancas?situacao=VENCIDA',
+  '/cobrancas?situacao=PAGA&limite=1&apos=11111111-1111-4111-8111-111111111111',
+  '/cobrancas/11111111-1111-4111-8111-111111111111'])('encaminha consulta financeira %s sem alterar corpo', async path => {
+  const body='{"valor":12345678901234567.89}';
+  const upstream=transport(new Response(body));
+  const response=await worker.fetch(request(path,'GET',undefined,{'Cookie':'JSESSIONID=fixture','X-CredPay-Conta':'conta-ensaio'}),env);
+  expect(response.status).toBe(200);
+  expect(await response.text()).toBe(body);
+  expect(response.headers.get('Cache-Control')).toBe('no-store');
+  const forwarded=upstream.mock.calls[0][0] as Request;
+  expect(forwarded.url).toBe(apiOrigin+path);
+  expect(forwarded.headers.get('Cookie')).toBe('JSESSIONID=fixture');
+  expect(forwarded.headers.get('X-CredPay-Conta')).toBe('conta-ensaio');
+});
+
+it.each(['/cobrancas?limite=0','/cobrancas?limite=21','/cobrancas?limite=01','/cobrancas?limite=1&limite=2',
+  '/cobrancas?situacao=paga','/cobrancas?situacao=','/cobrancas?situacao=PAGA&situacao=ABERTA',
+  '/cobrancas?apos=1-1-1-1-1','/cobrancas?contaId=outra',
+  '/cobrancas/11111111-1111-4111-8111-111111111111?limite=1'])('recusa query financeira inválida %s', async path => {
+  const upstream=transport();
+  expect((await worker.fetch(request(path),env)).status).toBe(400);
+  expect(upstream).not.toHaveBeenCalled();
+});
+
+it.each(['/financeiro/cobrancas','/financeiro/cobrancas/11111111-1111-4111-8111-111111111111'])
+('serve lista/detalhe pelo shell sem consultar API: %s', async path => {
+  const upstream=transport();
+  assets.fetch.mockResolvedValue(new Response('shell'));
+  const response=await worker.fetch(request(path),env);
+  expect(response.status).toBe(200);
+  expect(await response.text()).toBe('shell');
+  expect((assets.fetch.mock.calls[0][0] as Request).url).toBe(publicOrigin+'/index.html');
+  expect(upstream).not.toHaveBeenCalled();
+});
+
+it.each(['/clientes','/cobrancas'])('informa ambos os métodos da coleção em %s', async path => {
+  const upstream=transport();
+  const response=await worker.fetch(request(path,'DELETE'),env);
+  expect(response.status).toBe(405);
+  expect(response.headers.get('Allow')).toBe('GET, POST');
+  expect(upstream).not.toHaveBeenCalled();
+});
+
+it('aceita vinte cobranças com descrições e nomes Unicode no limite do domínio', async () => {
+  const items=Array.from({length:20},()=>'{"id":"'+crypto.randomUUID()+'","clienteNome":"'+'😀'.repeat(120)
+    +'","descricao":"'+'😀'.repeat(240)+'","valor":12345678901234567.89,'
+    +'"clienteId":"22222222-2222-4222-8222-222222222222","moeda":"BRL","vencimento":"2026-11-28",'
+    +'"criadaEm":"2026-11-28T12:00:00.123456Z","situacao":"PAGA","recebimento":'
+    +'{"dataRecebimento":"2026-11-28","registradoEm":"2026-11-28T18:00:00.123456Z","origem":"MANUAL"}}');
+  const body='{"itens":['+items.join(',')+'],"proximo":null}';
+  expect(new TextEncoder().encode(body).length).toBeGreaterThan(32768);
+  expect(new TextEncoder().encode(body).length).toBeLessThan(65536);
+  transport(new Response(body));
+  const response=await worker.fetch(request('/cobrancas'),env);
+  expect(response.status).toBe(200);
+  expect(await response.text()).toBe(body);
+});
+
+it.each([[65536,200],[65537,502]])('limita lista financeira a 64KiB: %s bytes', async (size,status) => {
+  transport(new Response('x'.repeat(size)));
+  expect((await worker.fetch(request('/cobrancas'),env)).status).toBe(status);
+});
+
+it('mantém limite de detalhe financeiro em 32KiB', async () => {
+  transport(new Response('x'.repeat(32769)));
+  expect((await worker.fetch(request('/cobrancas/11111111-1111-4111-8111-111111111111'),env)).status).toBe(502);
+});
+
+it('não aceita filtros de consulta na criação de cobrança', async () => {
+  const upstream=transport(new Response(null,{status:201}));
+  const response=await worker.fetch(request('/cobrancas?situacao=ABERTA','POST','{}',
+    {'Content-Type':'application/json'}),env);
+  expect(response.status).toBe(400);
+  expect(upstream).not.toHaveBeenCalled();
+});
+
 it('encaminha cobrança sem alterar decimal, sessão ou chave e preserva Location relativo', async () => {
   const location = '/cobrancas/11111111-1111-4111-8111-111111111111';
   const upstream = transport(Response.json({id: location.split('/').at(-1)}, {status: 201, headers: {Location: location}}));

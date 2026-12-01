@@ -9,15 +9,20 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Comparator;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import br.com.credpay.transacoes.domain.Cliente;
 import br.com.credpay.transacoes.domain.Cobranca;
 import br.com.credpay.transacoes.domain.PedidoCobranca;
+import br.com.credpay.transacoes.domain.Recebimento;
+import br.com.credpay.transacoes.domain.SituacaoCobranca;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -121,8 +126,130 @@ class CobrancasServiceTest {
 
     private record Chave(UUID conta, UUID chave) { }
 
-    private static class Memoria implements CobrancaRepository {
+    @Test
+    void buscar_deveApresentarNomeValorExatoESituacaoSemRecebimento() {
+        var criada = service.criar(CONTA, CHAVE, pedido(CLIENTE));
+        var resultado = service.buscar(CONTA, criada.id());
+        assertThat(resultado.id()).isEqualTo(criada.id());
+        assertThat(resultado.clienteId()).isEqualTo(CLIENTE);
+        assertThat(resultado.clienteNome()).isEqualTo("Cliente A");
+        assertThat(resultado.valor()).isEqualByComparingTo("250.00");
+        assertThat(resultado.situacao()).isEqualTo(SituacaoCobranca.ABERTA);
+        assertThat(resultado.recebimento()).isNull();
+    }
+
+    @Test
+    void buscar_deveRecusarIdAusenteOuDaOutraContaComMesmoErro() {
+        var criada = service.criar(CONTA, CHAVE, pedido(CLIENTE));
+        assertThatThrownBy(() -> service.buscar(OUTRA, criada.id()))
+                .isInstanceOf(CobrancaNaoEncontradaException.class).hasMessage("cobrança não encontrada");
+        assertThatThrownBy(() -> service.buscar(OUTRA, UUID.randomUUID()))
+                .isInstanceOf(CobrancaNaoEncontradaException.class).hasMessage("cobrança não encontrada");
+    }
+
+    @Test
+    void listarAbertas_deveIncluirVencidasEExcluirRecebidasOuAlheias() {
+        var vencida = criarEm(LocalDate.of(2026, 11, 26));
+        var hoje = criarEm(LocalDate.of(2026, 11, 27));
+        var futura = criarEm(LocalDate.of(2026, 11, 28));
+        var paga = criarEm(LocalDate.of(2026, 11, 26));
+        receberNaFixture(paga);
+        service.criar(OUTRA, UUID.randomUUID(), pedido(CLIENTE_B));
+        var pagina = service.listar(CONTA, 20, null, SituacaoCobranca.ABERTA);
+        assertThat(pagina.itens()).extracting(Cobrancas.Resultado::id)
+                .containsExactlyInAnyOrder(vencida.id(), hoje.id(), futura.id());
+        assertThat(pagina.itens()).allSatisfy(item -> assertThat(item.clienteNome()).isEqualTo("Cliente A"));
+        assertThat(pagina.proximo()).isNull();
+    }
+
+    @Test
+    void listarVencidas_deveExcluirHojeEFuturasMesmoRecebimentoAnterior() {
+        var vencida = criarEm(LocalDate.of(2026, 11, 26));
+        criarEm(LocalDate.of(2026, 11, 27));
+        criarEm(LocalDate.of(2026, 11, 28));
+        receberNaFixture(criarEm(LocalDate.of(2026, 11, 25)));
+        var pagina = service.listar(CONTA, 20, null, SituacaoCobranca.VENCIDA);
+        assertThat(pagina.itens()).extracting(Cobrancas.Resultado::id).containsExactly(vencida.id());
+        assertThat(pagina.itens().getFirst().situacao()).isEqualTo(SituacaoCobranca.VENCIDA);
+    }
+
+    @Test
+    void listarPagas_deveUsarRegistroManualEPreservarHistorico() {
+        var paga = criarEm(LocalDate.of(2026, 11, 26));
+        receberNaFixture(paga);
+        criarEm(LocalDate.of(2026, 11, 25));
+        var resultado = service.listar(CONTA, 20, null, SituacaoCobranca.PAGA).itens().getFirst();
+        assertThat(resultado.id()).isEqualTo(paga.id());
+        assertThat(resultado.situacao()).isEqualTo(SituacaoCobranca.PAGA);
+        assertThat(resultado.recebimento()).isEqualTo(new Cobrancas.RecebimentoResultado(
+                LocalDate.of(2026, 11, 27), RELOGIO.instant(), "MANUAL"));
+        assertThat(service.buscar(CONTA, paga.id())).isEqualTo(resultado);
+    }
+
+    @Test
+    void listar_devePaginarPorIdSemDuplicarEExporListaImutavel() {
+        var a = service.criar(CONTA, UUID.randomUUID(), pedido(CLIENTE));
+        var b = service.criar(CONTA, UUID.randomUUID(), pedido(CLIENTE));
+        var ordenados = List.of(a.id(), b.id()).stream().sorted(Comparator.comparing(UUID::toString)).toList();
+        var primeira = service.listar(CONTA, 1, null, SituacaoCobranca.ABERTA);
+        assertThat(primeira.itens()).extracting(Cobrancas.Resultado::id).containsExactly(ordenados.getFirst());
+        assertThat(primeira.proximo()).isEqualTo(ordenados.getFirst());
+        var segunda = service.listar(CONTA, 1, primeira.proximo(), SituacaoCobranca.ABERTA);
+        assertThat(segunda.itens()).extracting(Cobrancas.Resultado::id).containsExactly(ordenados.getLast());
+        assertThat(segunda.proximo()).isNull();
+        assertThatThrownBy(() -> primeira.itens().clear()).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 21})
+    void listar_deveRecusarLimiteForaDeUmAVinte(int limite) {
+        assertThatThrownBy(() -> service.listar(CONTA, limite, null, SituacaoCobranca.ABERTA))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void consultas_devemExigirContaIdEFiltro() {
+        assertThatThrownBy(() -> service.buscar(null, UUID.randomUUID())).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.buscar(CONTA, null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.listar(null, 20, null, SituacaoCobranca.ABERTA))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.listar(CONTA, 20, null, null)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void consulta_deveManterDataDeReferenciaSeRelogioVirarDuranteLeitura() {
+        criarEm(LocalDate.of(2026, 11, 27));
+        criarEm(LocalDate.of(2026, 11, 27));
+        var chamadas = new AtomicInteger();
+        var viraDuranteConsulta = new Clock() {
+            @Override
+            public ZoneId getZone() { return ZoneOffset.UTC; }
+            @Override
+            public Clock withZone(ZoneId zone) { return Clock.fixed(instant(), zone); }
+            @Override
+            public Instant instant() {
+                return chamadas.getAndIncrement() == 0 ? Instant.parse("2026-11-28T02:59:59Z")
+                        : Instant.parse("2026-11-28T03:00:00Z");
+            }
+        };
+        var consulta = new CobrancasService(repository, clientes, viraDuranteConsulta);
+        assertThat(consulta.listar(CONTA, 20, null, SituacaoCobranca.ABERTA).itens())
+                .hasSize(2).allSatisfy(item -> assertThat(item.situacao()).isEqualTo(SituacaoCobranca.ABERTA));
+    }
+
+    private Cobranca criarEm(LocalDate vencimento) {
+        return service.criar(CONTA, UUID.randomUUID(), new PedidoCobranca(CLIENTE, "Serviço mensal",
+                new BigDecimal("250.00"), "BRL", vencimento));
+    }
+
+    private void receberNaFixture(Cobranca cobranca) {
+        repository.recebimentos.put(cobranca.id(), new Recebimento(CONTA,
+                LocalDate.of(2026, 11, 27), RELOGIO.instant()));
+    }
+
+    private class Memoria implements CobrancaRepository {
         private final Map<Chave, Cobranca> dados = new HashMap<>();
+        private final Map<UUID, Recebimento> recebimentos = new HashMap<>();
         @Override
         public void bloquearChave(UUID contaId, UUID chave) { }
         @Override
@@ -132,6 +259,28 @@ class CobrancasServiceTest {
         @Override
         public void inserir(UUID chave, Cobranca cobranca) {
             dados.put(new Chave(cobranca.contaId(), chave), cobranca);
+        }
+
+        @Override
+        public Optional<CobrancaLeitura> buscarPorId(UUID contaId, UUID cobrancaId) {
+            return dados.values().stream().filter(c -> c.contaId().equals(contaId) && c.id().equals(cobrancaId))
+                    .findFirst().map(this::leitura);
+        }
+
+        @Override
+        public List<CobrancaLeitura> listar(UUID contaId, int limite, UUID apos, SituacaoCobranca situacao, LocalDate hoje) {
+            return dados.values().stream().filter(c -> c.contaId().equals(contaId))
+                    .filter(c -> apos == null || c.id().toString().compareTo(apos.toString()) > 0)
+                    .filter(c -> switch (situacao) {
+                        case ABERTA -> !recebimentos.containsKey(c.id());
+                        case VENCIDA -> !recebimentos.containsKey(c.id()) && c.pedido().vencimento().isBefore(hoje);
+                        case PAGA -> recebimentos.containsKey(c.id());
+                    }).sorted(Comparator.comparing(c -> c.id().toString())).limit(limite).map(this::leitura).toList();
+        }
+
+        private CobrancaLeitura leitura(Cobranca cobranca) {
+            return new CobrancaLeitura(cobranca, cadastro.get(cobranca.pedido().clienteId()).nome(),
+                    recebimentos.get(cobranca.id()));
         }
     }
 }

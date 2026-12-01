@@ -1,6 +1,6 @@
 # Contrato — cobranças e recebimentos
 
-Refinamento de C02–C04 dentro do recorte aprovado em CREDPAY_PLAN.md. C02 tem implementação HTTP/Angular na branch em validação; consulta C03 e recebimento C04 seguem planejados. Estado comprovado em DELIVERY_STATUS.md; este contrato não comprova publicação.
+Refinamento de C02–C04 dentro do recorte aprovado em CREDPAY_PLAN.md. C02 integrado na PR252/main45abfb5; consulta C03 em implementação e escrita de recebimento C04 planejada. Estado comprovado em DELIVERY_STATUS.md; este contrato não comprova publicação.
 
 ## Criação C02
 
@@ -20,6 +20,10 @@ A criação compartilha a cota existente de12 operações por conta/minuto e120 
 
 `GET /cobrancas/{id}` e lista paginada `GET /cobrancas`, somente da conta autenticada; UUID desconhecido/de outra conta retorna404. Filtros previstos: `situacao=ABERTA|VENCIDA|PAGA`, `limite`1–20, `apos` UUID, sem parâmetros extras/repetidos. Ordenar por UUID para cursor estável. `ABERTA` inclui vencidas. A data atual usa Clock e `America/Sao_Paulo`: antes de hoje sem recebimento é vencida; no dia do vencimento está aberta. Recebida é paga independentemente do vencimento. Não atualizar diariamente uma coluna para representar atraso.
 
+Padrões: situacao=ABERTA e limite20. A lista retorna itens/proximo; cada item e a consulta individual acrescentam clienteNome/situacao e recebimento nulo ou com data/instante/origemMANUAL, sem proprietário/autor técnico exposto. Nome e recebimento vêm de join restrito à conta, sem uma consulta por item. PAGA depende de registro integral próprio em recebimentos; C03 prepara o lado de leitura/constraints e C04 adiciona a escrita autenticada. Não popular dados nem inventar quitação para habilitar o filtro.
+
+Consultas compartilham a cota de45 leituras/conta/minuto e300 globais/minuto por instância. A tela usa `/financeiro/cobrancas` e `/financeiro/cobrancas/{id}`, com nomes de clientes e valores decimais exatos; UUIDs ficam nos contratos/endereço. O Worker permite os GETs e os shells específicos, com filtros estritos sem repetição. Somente a resposta da lista GET admite64KiB para até20 registros com texto Unicode; detalhe e outras respostas mantêm32KiB e entrada8KiB. POST/cobrancas continua recusando qualquer query.
+
 ## Recebimento C04
 
 `POST /cobrancas/{id}/recebimento`, sessão/CSRF, somente `dataRecebimento` (data ISO). Registro integral único: valor vem da cobrança, autor da sessão, instante de registro do Clock. Não aceitar valor parcial, autor escolhido ou alteração do histórico por replay. Mesmo pedido devolve registro original; data divergente retorna409. Conta alheia não lê nem registra. Constraint única por cobrança e testes concorrentes comprovam ausência de duplicação.
@@ -28,4 +32,4 @@ Data de recebimento futura é recusada; retroativa é permitida como declaraçã
 
 ## Ordem de prova
 
-Domínio red/green → aplicação/idempotência red/green → SQL/constraints/concorrência reais no CI → contrato HTTP/segurança → Angular e Worker → jornada de duas contas com reinício. C07 foi integrado na PR250; C02 é a única frente de implementação.
+Domínio red/green → aplicação/idempotência red/green → SQL/constraints/concorrência reais no CI → contrato HTTP/segurança → Angular e Worker → jornada de duas contas com reinício. C07 foi integrado na PR250; C02 está integrado; C03 é a única frente de implementação.

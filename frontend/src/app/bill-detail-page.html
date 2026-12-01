@@ -1,0 +1,36 @@
+@if (permitted()) {
+  <a class="back-link" routerLink="/financeiro/cobrancas"><span aria-hidden="true">←</span> Voltar para cobranças</a>
+  <div class="page-heading"><div><p class="eyebrow">Financeiro</p><h1>Detalhe da cobrança<span>.</span></h1></div></div>
+  <p class="page-description">O combinado com seu cliente, organizado em um só lugar.</p>
+  @if (loading()) { <p role="status">Consultando cobrança…</p> }
+  @if (error()) {
+    <section class="card detail-error"><p class="error-message" role="alert">{{error()}}</p>
+      <button class="button secondary" type="button" (click)="load()">Tentar novamente</button></section>
+  }
+  @if (bill(); as bill) {
+    <div class="detail-layout">
+      <section class="card bill-info">
+        <div class="section-line"><p class="eyebrow">Cobrança</p>
+          <span class="bill-status" [class.overdue]="bill.situacao==='VENCIDA'">{{labels[bill.situacao]}}</span></div>
+        <h2 class="customer-name">{{bill.clienteNome}}</h2>
+        <p class="bill-description">{{bill.descricao}}</p>
+        <p class="amount-caption">Valor combinado</p><p class="detail-amount">R$ {{displayAmount(bill.valor)}}</p>
+        <dl class="bill-facts"><div><dt>Vencimento</dt><dd><time [attr.datetime]="bill.vencimento">{{bill.vencimento.split('-').reverse().join('/')}}</time></dd></div>
+          <div><dt>Registrada em</dt><dd>{{registeredAt(bill.criadaEm)}} <span class="timezone">(São Paulo)</span></dd></div></dl>
+      </section>
+      <section class="card receipt-info">
+        @if (bill.recebimento; as receipt) {
+          <span class="receipt-mark" aria-hidden="true">✓</span><h2>Recebimento informado manualmente</h2>
+          <dl class="receipt-facts"><div><dt>Data do recebimento</dt><dd>{{receipt.dataRecebimento.split('-').reverse().join('/')}}</dd></div>
+            <div><dt>Registrado em</dt><dd>{{registeredAt(receipt.registradoEm)}} <span class="timezone">(São Paulo)</span></dd></div>
+            <div><dt>Valor integral</dt><dd>R$ {{displayAmount(bill.valor)}}</dd></div></dl>
+          <p class="receipt-note">Este registro foi informado na sua conta e não confirma movimentação bancária.</p>
+        } @else {
+          <span class="receipt-mark" aria-hidden="true">◷</span><h2>Aguardando recebimento</h2>
+          <p class="receipt-note">Esta cobrança ainda não tem um recebimento registrado.</p>
+          @if (bill.situacao==='VENCIDA') { <p class="overdue-note">A data de vencimento já passou. Confira o combinado com seu cliente.</p> }
+        }
+      </section>
+    </div>
+  }
+} @else { <p role="status">Confirme a sessão para continuar.</p> }

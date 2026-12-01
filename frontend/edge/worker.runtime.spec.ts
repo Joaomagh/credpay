@@ -5,6 +5,21 @@ import worker, { PublicDemoEnv } from './worker';
 const origin = 'https://console.example.invalid';
 afterEach(() => vi.unstubAllGlobals());
 
+it.each(['/financeiro/cobrancas','/financeiro/cobrancas/11111111-1111-4111-8111-111111111111'])
+('serve a jornada financeira com assets reais: %s', async path => {
+  const response=await exports.default.fetch(origin+path);
+  expect(response.status).toBe(200);
+  expect(response.headers.get('Cache-Control')).toBe('no-store');
+  expect(await response.text()).toContain('<cp-app');
+});
+
+it.each(['/cobrancas','/cobrancas/11111111-1111-4111-8111-111111111111'])
+('recusa consulta financeira sem origem configurada: %s', async path => {
+  const response=await exports.default.fetch(origin+path);
+  expect(response.status).toBe(503);
+  expect(response.headers.get('Cache-Control')).toBe('no-store');
+});
+
 it('serve o shell da aplicação pelo binding real de assets', async () => {
   const response = await exports.default.fetch(origin + '/nova');
   expect(response.status).toBe(200);

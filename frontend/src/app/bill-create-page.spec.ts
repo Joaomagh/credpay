@@ -86,6 +86,8 @@ describe('Criar cobrança por cliente',()=>{
     request.flush(receipt(),{status:201,statusText:'Created'});
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Cobrança criada');
+    expect(fixture.nativeElement.querySelector('a[href="/financeiro/cobrancas/44444444-4444-4444-8444-444444444444"]'))
+      .not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Cliente Exemplo');
     expect(fixture.nativeElement.textContent).not.toContain('44444444-4444-4444-8444-444444444444');
     fixture.componentInstance.submit();
