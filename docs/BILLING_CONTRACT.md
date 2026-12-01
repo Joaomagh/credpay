@@ -1,6 +1,6 @@
 # Contrato — cobranças e recebimentos
 
-Contrato C02–C04 dentro do recorte aprovado em CREDPAY_PLAN.md. C02 integrado na PR252/main45abfb5 e C03 na PR253/main39f2916; recebimento C04 em validação na PR254. Estado comprovado em DELIVERY_STATUS.md; este contrato não comprova publicação.
+Contrato C02–C04 dentro do recorte aprovado em CREDPAY_PLAN.md. C02 integrado na PR252/main45abfb5, C03 na PR253/main39f2916 e C04 na PR254/main155ae3f. Estado comprovado em DELIVERY_STATUS.md; este contrato não comprova publicação.
 
 ## Criação C02
 
@@ -38,4 +38,4 @@ POST exige CSRF e compartilha12 escritas/conta/min e120 globais/min por instânc
 
 ## Ordem de prova
 
-Domínio red/green → aplicação/idempotência red/green → SQL/constraints/concorrência reais no CI → contrato HTTP/segurança → Angular e Worker → jornada de duas contas com reinício. C03 integrado na PR253/main39f2916; C04 é a única frente de implementação.
+Domínio red/green → aplicação/idempotência red/green → SQL/constraints/concorrência reais no CI → contrato HTTP/segurança → Angular e Worker → jornada de duas contas com reinício. C03 integrado na PR253/main39f2916 e C04 na PR254/main155ae3f. A etapa seguinte é o ensaio pessoal e a preparação da publicação.

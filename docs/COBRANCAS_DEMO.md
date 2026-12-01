@@ -77,7 +77,7 @@ Registrar data, SHA completo, ambiente, ações concluídas, resultado esperado/
 
 | Aceite | Estado a registrar |
 | --- | --- |
-| Jornada técnica Angular/API/PostgreSQL e isolamento | Link do CI e SHA exato; ainda exige gates finais de C04 |
+| Jornada técnica Angular/API/PostgreSQL e isolamento | C04 integrado na PR254/main155ae3f; head revisado ec0a334 passou os gates e duas execuções Compose independentes:46677807878/46678125124,8 jornadas de contas+6 legadas cada |
 | Reinício da aplicação preserva recebimento | Link do teste real, separado do reload do navegador |
 | Ensaio pessoal no novo container | Pendente até João atualizar e percorrer esta revisão |
 | Segunda identidade Google real | Pendente; emissor de teste e conta local não substituem esse aceite |
