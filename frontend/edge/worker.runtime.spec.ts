@@ -5,6 +5,20 @@ import worker, { PublicDemoEnv } from './worker';
 const origin = 'https://console.example.invalid';
 afterEach(() => vi.unstubAllGlobals());
 
+it('reconhece recebimento no runtime e recusa configuração de origem ausente', async () => {
+  const response=await exports.default.fetch(new Request(origin+'/cobrancas/11111111-1111-4111-8111-111111111111/recebimento',{
+    method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{"dataRecebimento":"2026-11-03"}'
+  }));
+  expect(response.status).toBe(503);
+});
+
+it('recusa recebimento sem Origin no runtime real', async () => {
+  const response=await exports.default.fetch(new Request(origin+'/cobrancas/11111111-1111-4111-8111-111111111111/recebimento',{
+    method:'POST',headers:{'Content-Type':'application/json'},body:'{"dataRecebimento":"2026-11-03"}'
+  }));
+  expect(response.status).toBe(403);
+});
+
 it.each(['/financeiro/cobrancas','/financeiro/cobrancas/11111111-1111-4111-8111-111111111111'])
 ('serve a jornada financeira com assets reais: %s', async path => {
   const response=await exports.default.fetch(origin+path);

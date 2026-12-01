@@ -9,6 +9,7 @@ import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -89,7 +90,8 @@ class LimitesDemoTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"POST, /transacoes, CRIACAO, 120", "GET, /transacoes/123, CONSULTA, 300"})
+    @CsvSource({"POST, /transacoes, CRIACAO, 120", "GET, /transacoes/123, CONSULTA, 300",
+            "POST, /cobrancas/11111111-1111-4111-8111-111111111111/recebimento, CRIACAO, 120"})
     void deveRecusarIdentidadeAusenteSemAvancarOuConsumirCota(String metodo, String caminho,
                                                             LimitesDemo.Operacao operacao, int cota) throws Exception {
         var relogio = Clock.fixed(Instant.parse("2026-11-04T12:00:43Z"), ZoneOffset.UTC);
@@ -119,8 +121,9 @@ class LimitesDemoTest {
         assertThat(limites.consumir(LimitesDemo.Operacao.TOKEN, "nova-origem")).isZero();
     }
 
-    @Test
-    void cobrancaCompartilhaLimiteDeCriacaoDaConta() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"/cobrancas", "/cobrancas/11111111-1111-4111-8111-111111111111/recebimento"})
+    void cobrancaCompartilhaLimiteDeCriacaoDaConta(String caminho) throws Exception {
         var limites = new LimitesDemo(Clock.fixed(Instant.parse("2026-11-28T12:00:43Z"), ZoneOffset.UTC));
         var contaId = java.util.UUID.randomUUID();
         var conta = new ContaDemoPrincipal(contaId, "conta-ensaio", "hash-ficticio");
@@ -129,7 +132,7 @@ class LimitesDemoTest {
         for (int tentativa = 0; tentativa < 12; tentativa++) {
             assertThat(limites.consumir(LimitesDemo.Operacao.CRIACAO, contaId.toString())).isZero();
         }
-        var pedido = new MockHttpServletRequest("POST", "/cobrancas");
+        var pedido = new MockHttpServletRequest("POST", caminho);
         pedido.setUserPrincipal(autenticacao);
         var resposta = new MockHttpServletResponse();
         var proximo = new MockFilterChain();

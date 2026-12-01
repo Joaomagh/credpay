@@ -25,6 +25,34 @@ async function sair(page: Page): Promise<void> {
   await expect(page.getByRole('heading', {name: 'Entre na sua conta'})).toBeVisible();
 }
 
+async function observarFiltro(page: Page, situacao: 'ABERTA'|'VENCIDA', acao: ()=>Promise<void>) {
+  const origin=new URL(page.url()).origin;
+  const matches=(url: URL)=>url.origin===origin && url.pathname==='/cobrancas'
+    && url.searchParams.get('situacao')===situacao;
+  const leituras: {itens:{id:string}[]}[]=[];
+  // Observar o mesmo GET evita depender do buffer de corpos do protocolo Chromium.
+  await page.route(matches,async route=>{
+    expect(route.request().method()).toBe('GET');
+    expect(route.request().isNavigationRequest()).toBe(false);
+    expect(['xhr','fetch']).toContain(route.request().resourceType());
+    const response=await route.fetch({maxRedirects:0,maxRetries:0,timeout:8000});
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('application/json');
+    expect(response.headers()['cache-control']).toContain('no-store');
+    const body=await response.body();
+    leituras.push(JSON.parse(body.toString('utf8')) as {itens:{id:string}[]});
+    await route.fulfill({response,body});
+  },{times:1});
+  const recebida=page.waitForResponse(response=>matches(new URL(response.url())));
+  const [response]=await Promise.all([recebida,acao()]);
+  expect(response.status()).toBe(200);
+  expect(response.request().method()).toBe('GET');
+  expect(response.headers()['content-type']).toContain('application/json');
+  expect(response.headers()['cache-control']).toContain('no-store');
+  expect(leituras).toHaveLength(1);
+  return leituras[0]!;
+}
+
 test('cadastro por e-mail cria conta vazia e recupera clientes após reentrada', async ({page}, testInfo) => {
   if (!senhaA) throw new Error('A senha descartável do ensaio não foi preparada.');
   const email = 'cadastro-' + testInfo.project.name + '-' + crypto.randomUUID() + '@example.com';
@@ -116,17 +144,34 @@ test('duas contas isolam cadastro e consulta de clientes', async ({page}, testIn
 test('cobrança preserva pedido após resposta perdida e isola a recuperação por conta', async ({page},testInfo)=>{
   if (!senhaA || !senhaB) throw new Error('As contas descartáveis do ensaio não foram preparadas.');
   const nome='Cliente Cobrança '+testInfo.project.name;
+  const email='cobranca-'+testInfo.project.name+'-'+crypto.randomUUID()+'@example.com';
   const vencimento=new Date(Date.now()-48*60*60*1000).toISOString().slice(0,10);
   let cobrancaId='';
+  let instanteOriginal='';
+  const recebimentos: (string|null)[]=[];
   const requests: {key:string|undefined,body:string|null}[]=[];
   page.on('request',request=>{
     if (request.method()==='POST' && new URL(request.url()).pathname==='/cobrancas') {
       requests.push({key:request.headers()['idempotency-key'],body:request.postData()});
     }
+    if (request.method()==='POST' && new URL(request.url()).pathname.endsWith('/recebimento')) {
+      recebimentos.push(request.postData());
+    }
+  });
+  await test.step('cadastrar conta própria para a jornada financeira',async()=>{
+    await page.goto('/entrar');
+    await page.getByRole('link',{name:'Criar conta com e-mail',exact:true}).click();
+    await page.getByLabel('E-mail',{exact:true}).fill(email);
+    await page.getByLabel('Senha',{exact:true}).fill(senhaA);
+    await page.getByLabel('Confirme a senha',{exact:true}).fill(senhaA);
+    const cadastro=page.waitForResponse(response=>new URL(response.url()).pathname==='/auth/registro');
+    await page.getByRole('button',{name:'Criar minha conta',exact:true}).click();
+    expect((await cadastro).status()).toBe(202);
+    await page.getByRole('link',{name:'Ir para entrar',exact:true}).click();
+    await entrar(page,email,senhaA);
+    await expect(page.getByRole('heading',{name:'Nenhum cliente cadastrado.'})).toBeVisible();
   });
   await test.step('cadastrar cliente e abrir nova cobrança',async()=>{
-    await page.goto('/entrar');
-    await entrar(page,'conta-ci-a',senhaA);
     await page.getByLabel('Nome do cliente',{exact:true}).fill(nome);
     const created=page.waitForResponse(response=>response.request().method()==='POST'
       && new URL(response.url()).pathname==='/clientes');
@@ -189,11 +234,73 @@ test('cobrança preserva pedido após resposta perdida e isola a recuperação p
     expect(requests.length).toBe(2);
     expect(await page.locator('body').evaluate(body=>body.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
   });
+  await test.step('registrar recebimento e perder somente a resposta após commit',async()=>{
+    await page.getByRole('button',{name:'Em aberto',exact:true}).click();
+    const lista=page.getByRole('list',{name:'Resultado da consulta',exact:true});
+    await expect(lista).toContainText(nome);
+    await lista.getByRole('link',{name:'Ver cobrança de '+nome,exact:true}).click();
+    await page.getByLabel('Data do recebimento',{exact:true}).fill(vencimento);
+    await page.getByRole('checkbox',{name:'Confirmo que recebi o valor integral de R$ 250,10',exact:true}).check();
+    const caminho='**/cobrancas/'+cobrancaId+'/recebimento';
+    await page.route(caminho,async route=>{
+      const response=await route.fetch();
+      expect(response.status()).toBe(200);
+      const dados=await response.json() as {recebimento:{registradoEm:string}};
+      instanteOriginal=dados.recebimento.registradoEm;
+      await route.abort('failed');
+    });
+    await page.getByRole('button',{name:'Registrar recebimento',exact:true}).click();
+    await expect(page.getByRole('alert')).toContainText('Não foi possível confirmar o recebimento.');
+    expect(recebimentos.length).toBe(1);
+    await page.unroute(caminho);
+  });
+  await test.step('repetir recebimento preserva a data e o instante, reload não grava novamente',async()=>{
+    const replay=page.waitForResponse(response=>response.request().method()==='POST'
+      && new URL(response.url()).pathname==='/cobrancas/'+cobrancaId+'/recebimento');
+    await page.getByRole('button',{name:'Tentar registrar novamente',exact:true}).click();
+    const response=await replay;
+    expect(response.status()).toBe(200);
+    const dados=await response.json() as {situacao:string,recebimento:{dataRecebimento:string,registradoEm:string}};
+    expect(dados.situacao).toBe('PAGA');
+    expect(dados.recebimento.dataRecebimento===vencimento).toBe(true);
+    expect(dados.recebimento.registradoEm===instanteOriginal).toBe(true);
+    expect(recebimentos.length).toBe(2);
+    expect(recebimentos[0]===recebimentos[1]).toBe(true);
+    await expect(page.getByRole('heading',{name:'Recebimento informado manualmente',exact:true})).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading',{name:'Recebimento informado manualmente',exact:true})).toBeVisible();
+    await expect(page.getByRole('button',{name:'Registrar recebimento',exact:true})).toHaveCount(0);
+    expect(recebimentos.length).toBe(2);
+    expect(requests.length).toBe(2);
+  });
+  await test.step('cobrança recebida aparece em pagas e sai de abertas e vencidas',async()=>{
+    const abertasDados=await observarFiltro(page,'ABERTA',()=>
+      page.getByRole('link',{name:'Voltar para cobranças',exact:false}).click());
+    await test.step('confirmar ausência da cobrança recebida na resposta de abertas',async()=>{
+      expect(abertasDados.itens.some(item=>item.id===cobrancaId)).toBe(false);
+    });
+    await expect(page.getByText(nome,{exact:true})).toHaveCount(0);
+    await expect(page.getByRole('heading',{name:'Nenhuma cobrança em aberto',exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'Pagas',exact:true}).click();
+    await expect(page.getByRole('list',{name:'Resultado da consulta',exact:true})).toContainText(nome);
+    const vencidasDados=await observarFiltro(page,'VENCIDA',()=>
+      page.getByRole('button',{name:'Vencidas',exact:true}).click());
+    expect(vencidasDados.itens.some(item=>item.id===cobrancaId)).toBe(false);
+    await expect(page.getByText(nome,{exact:true})).toHaveCount(0);
+    await expect(page.getByRole('heading',{name:'Nenhuma cobrança vencida',exact:true})).toBeVisible();
+    expect(await page.locator('body').evaluate(body=>body.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+  });
   await test.step('outra conta não recupera cliente nem pedido anterior',async()=>{
     await sair(page); await entrar(page,'conta-ci-b',senhaB);
     await page.getByRole('link',{name:'Cobranças',exact:true}).click();
     await expect(page.getByRole('heading',{name:'Nenhuma cobrança em aberto',exact:true})).toBeVisible();
     expect((await page.request.get('/cobrancas/'+cobrancaId)).status()).toBe(404);
+    const alheia=page.waitForResponse(response=>new URL(response.url()).pathname==='/cobrancas/'+cobrancaId);
+    await page.goto('/financeiro/cobrancas/'+cobrancaId);
+    expect((await alheia).status()).toBe(404);
+    await expect(page.getByRole('alert')).toContainText('Cobrança não encontrada.');
+    await expect(page.getByLabel('Data do recebimento',{exact:true})).toHaveCount(0);
+    await page.getByRole('link',{name:'Cobranças',exact:true}).click();
     await page.getByRole('link',{name:'Nova cobrança',exact:true}).click();
     await expect(page.getByRole('heading',{name:'Nova cobrança.',exact:true})).toBeVisible();
     await expect(page.getByRole('option',{name:nome,exact:true})).toHaveCount(0);

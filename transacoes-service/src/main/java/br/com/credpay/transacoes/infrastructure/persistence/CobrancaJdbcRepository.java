@@ -71,6 +71,16 @@ class CobrancaJdbcRepository implements CobrancaRepository {
     }
 
     @Override
+    public void inserirRecebimento(UUID contaId, UUID cobrancaId, Recebimento recebimento) {
+        jdbc.update("""
+                INSERT INTO recebimentos (cobranca_id, conta_id, autor_conta_id, data_recebimento, registrado_em)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT (cobranca_id) DO NOTHING
+                """, cobrancaId, contaId, recebimento.autorContaId(), recebimento.dataRecebimento(),
+                OffsetDateTime.ofInstant(recebimento.registradoEm(), ZoneOffset.UTC));
+    }
+
+    @Override
     public List<CobrancaLeitura> listar(UUID contaId, int limite, UUID apos, SituacaoCobranca situacao, LocalDate hoje) {
         return jdbc.query(LEITURA_SELECT + """
                 WHERE b.conta_id = ? AND (

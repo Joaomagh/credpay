@@ -1,6 +1,6 @@
 # Contrato — cobranças e recebimentos
 
-Refinamento de C02–C04 dentro do recorte aprovado em CREDPAY_PLAN.md. C02 integrado na PR252/main45abfb5; consulta C03 em implementação e escrita de recebimento C04 planejada. Estado comprovado em DELIVERY_STATUS.md; este contrato não comprova publicação.
+Contrato C02–C04 dentro do recorte aprovado em CREDPAY_PLAN.md. C02 integrado na PR252/main45abfb5 e C03 na PR253/main39f2916; recebimento C04 em validação na PR254. Estado comprovado em DELIVERY_STATUS.md; este contrato não comprova publicação.
 
 ## Criação C02
 
@@ -30,6 +30,12 @@ Consultas compartilham a cota de45 leituras/conta/minuto e300 globais/minuto por
 
 Data de recebimento futura é recusada; retroativa é permitida como declaração do usuário. A apresentação deve dizer que o recebimento foi informado manualmente, sem confirmação bancária. Correção, estorno, juros e parcelamento exigem regra própria antes de piloto real. O histórico distingue vencimento, data informada e instante do registro.
 
+Resposta200/no-store contém a mesma representação da consulta da cobrança, agora PAGA/com recebimento. O instante é normalizado a microssegundos; mesmo pedido recupera data/instante originais. Se já existe recebimento, comparar a data antes da validação de futuro para que um relógio retrocedido não invalide replay; data diferente continua409. Pedido malformado/UUID/data lexical/campos extras/query retorna400, regra de data futura422, ausente/alheia404 uniforme. Não criar rota GET de recebimento separada nem chave de idempotência adicional: a própria cobrança identifica o registro único.
+
+A escrita usa Read Committed e `INSERT ... ON CONFLICT (cobranca_id) DO NOTHING`, seguido de outro SELECT restrito ao dono para devolver/comparar o registro persistido. Não sobrescrever com UPDATE ou deduzir a ausência do recebimento de uma leitura antiga. A escolha deriva das garantias documentadas de [snapshot por comando e conflitos concorrentes](https://www.postgresql.org/docs/17/transaction-iso.html#XACT-READ-COMMITTED) e [INSERT/ON CONFLICT](https://www.postgresql.org/docs/17/sql-insert.html); teste SQL real precisa provar espera/commit e rollback, além da memória. V17 já contém unicidade/FK/constraints; nenhuma migration adicional é presumida.
+
+POST exige CSRF e compartilha12 escritas/conta/min e120 globais/min por instância. Corpo limitado a8KiB; Worker admite somente o POST específico, sem query, resposta32KiB. No detalhe, data explícita e confirmação do valor integral. Durante tentativa pendente, reenvio mantém a data selecionada; reload faz consulta, sem POST automático. A unicidade no banco impede duplicação mesmo se a aba for perdida; não prometer preservar formulário após fechar/recarregar. Erro definitivo de validação permite corrigir a data; conflito exige conferir o registro existente, sem sobrescrever histórico.
+
 ## Ordem de prova
 
-Domínio red/green → aplicação/idempotência red/green → SQL/constraints/concorrência reais no CI → contrato HTTP/segurança → Angular e Worker → jornada de duas contas com reinício. C07 foi integrado na PR250; C02 está integrado; C03 é a única frente de implementação.
+Domínio red/green → aplicação/idempotência red/green → SQL/constraints/concorrência reais no CI → contrato HTTP/segurança → Angular e Worker → jornada de duas contas com reinício. C03 integrado na PR253/main39f2916; C04 é a única frente de implementação.

@@ -1,6 +1,6 @@
 # CredPay — Aplicação Angular
 
-A entrada padrão exige sessão e prioriza **Clientes**, com cadastro, lista e consulta da própria conta. **Continuar com Google** cria a conta no primeiro acesso ou recupera a existente e encaminha diretamente à área útil. Cadastro próprio com e-mail/senha também está disponível. Escuro é o tema inicial; o controle do cabeçalho alterna para claro e preserva a escolha no navegador. C02 acrescenta **Nova cobrança**; C03 acrescenta acompanhamento financeiro, ainda sujeito aos gates/integração registrados em [DELIVERY_STATUS.md](../docs/DELIVERY_STATUS.md). Registro manual de recebimento permanece em C04. **Nova transação** e **Consultar** continuam como legado, fora da navegação principal autenticada.
+A entrada padrão exige sessão e prioriza **Clientes**, com cadastro, lista e consulta da própria conta. **Continuar com Google** cria a conta no primeiro acesso ou recupera a existente e encaminha diretamente à área útil. Cadastro próprio com e-mail/senha também está disponível. Escuro é o tema inicial; o controle do cabeçalho alterna para claro e preserva a escolha no navegador. C02 acrescenta **Nova cobrança**; C03 está integrado e acrescenta acompanhamento financeiro, com evidências em [DELIVERY_STATUS.md](../docs/DELIVERY_STATUS.md). C04 acrescenta recebimento manual integral como candidata; os gates e a integração são registrados no quadro de entrega. **Nova transação** e **Consultar** continuam como legado, fora da navegação principal autenticada.
 
 ## Executar no PowerShell
 
@@ -36,9 +36,15 @@ O pedido é salvo nesta aba antes do POST, com chave idempotente e dados imutáv
 
 ## Consulta de cobranças
 
-Com backend C03/V17, o menu **Cobranças** abre `/financeiro/cobrancas`. Filtros Em aberto (inclui vencidas), Vencidas e Pagas consultam somente a conta autenticada, até20 itens por página. Situação é calculada no servidor pelo relógio de São Paulo; a tela não inventa pagamento ou saldo. **Ver cobrança** abre detalhe com nome, descrição, valor exato, vencimento e instante de criação. Recebimento existente exibe data informada e instante do registro separadamente, com origem manual; C04 adicionará a escrita.
+Com backend C03/V17, o menu **Cobranças** abre `/financeiro/cobrancas`. Filtros Em aberto (inclui vencidas), Vencidas e Pagas consultam somente a conta autenticada, até20 itens por página. Situação é calculada no servidor pelo relógio de São Paulo; a tela não inventa pagamento ou saldo. **Ver cobrança** abre detalhe com nome, descrição, valor exato, vencimento e instante de criação. Recebimento existente exibe data informada e instante do registro separadamente, com origem manual.
 
 Criação confirmada oferece o detalhe sem repetir POST; o pedido original preservado continua sendo o recibo de criação, mesmo quando a consulta mostrar situação posterior. Reload consulta o registro persistido. Troca de filtro limpa a lista anterior e começa pelo primeiro cursor; troca de conta remove o conteúdo e respostas de gerações anteriores são descartadas. Erros e429 permitem nova consulta explícita, sem polling automático.
+
+### Recebimento manual — candidata C04
+
+No detalhe ainda não pago, informe a data em que recebeu e confirme o valor integral antes de **Registrar recebimento**. A API usa o valor da cobrança e o autor da sessão; a interface não pede valor ou identidade novamente. Registro manual não movimenta dinheiro nem confirma banco. A data não pode ser futura pelo relógio de São Paulo do servidor.
+
+Falha de conexão mantém a data para tentativa explícita idêntica ou **Conferir cobrança**. Mesma cobrança/data retorna o registro original; data divergente409 exige consultar o histórico, sem sobrescrever.400/422 permitem corrigir a data e exigem confirmação novamente;429 orienta aguardar. Não há reenvio automático nem promessa de preservar um formulário não confirmado após fechar/recarregar a página: reload consulta o estado persistido, e a chave natural no banco impede duplicação. Sucesso mostra Paga, data informada e instante registrado; filtros são atualizados em nova consulta. Estado dos gates e integração em DELIVERY_STATUS.md.
 
 ## Clientes no perfil de contas
 

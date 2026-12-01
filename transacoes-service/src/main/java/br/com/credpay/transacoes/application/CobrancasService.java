@@ -9,10 +9,12 @@ import java.util.UUID;
 
 import br.com.credpay.transacoes.domain.Cobranca;
 import br.com.credpay.transacoes.domain.PedidoCobranca;
+import br.com.credpay.transacoes.domain.Recebimento;
 import br.com.credpay.transacoes.domain.SituacaoCobranca;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 @Service
 class CobrancasService implements Cobrancas {
@@ -55,6 +57,29 @@ class CobrancasService implements Cobrancas {
         var referencia = Clock.fixed(relogio.instant(), ZoneOffset.UTC);
         return repository.buscarPorId(contaId, cobrancaId).map(leitura -> resultado(leitura, referencia))
                 .orElseThrow(CobrancaNaoEncontradaException::new);
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Resultado registrarRecebimento(UUID contaId, UUID cobrancaId, LocalDate dataRecebimento) {
+        if (contaId == null || cobrancaId == null || dataRecebimento == null) {
+            throw new IllegalArgumentException("conta, cobrança e data de recebimento devem ser informadas");
+        }
+        var referencia = Clock.fixed(relogio.instant(), ZoneOffset.UTC);
+        var leitura = repository.buscarPorId(contaId, cobrancaId).orElseThrow(CobrancaNaoEncontradaException::new);
+        if (leitura.recebimento() != null) { return conferirRecebimento(leitura, dataRecebimento, referencia); }
+        var recebimento = new Recebimento(contaId, dataRecebimento, referencia.instant());
+        repository.inserirRecebimento(contaId, cobrancaId, recebimento);
+        var persistida = repository.buscarPorId(contaId, cobrancaId)
+                .orElseThrow(() -> new IllegalStateException("cobrança ausente após registro de recebimento"));
+        return conferirRecebimento(persistida, dataRecebimento, referencia);
+    }
+
+    private Resultado conferirRecebimento(CobrancaLeitura leitura, LocalDate solicitada, Clock referencia) {
+        var recebimento = leitura.recebimento();
+        if (recebimento == null) { throw new IllegalStateException("recebimento ausente após tentativa de registro"); }
+        if (!recebimento.dataRecebimento().equals(solicitada)) { throw new ConflitoRecebimentoException(); }
+        return resultado(leitura, referencia);
     }
 
     @Override

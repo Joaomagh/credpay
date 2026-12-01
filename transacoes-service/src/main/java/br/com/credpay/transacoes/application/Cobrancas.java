@@ -12,6 +12,7 @@ import br.com.credpay.transacoes.domain.SituacaoCobranca;
 
 public interface Cobrancas {
     Cobranca criar(UUID contaId, UUID chave, PedidoCobranca pedido);
+    Resultado registrarRecebimento(UUID contaId, UUID cobrancaId, LocalDate dataRecebimento);
     Resultado buscar(UUID contaId, UUID cobrancaId);
     Pagina listar(UUID contaId, int limite, UUID apos, SituacaoCobranca situacao);
 

@@ -10,6 +10,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 import br.com.credpay.transacoes.TransacoesServiceApplication;
@@ -34,11 +36,14 @@ class ClienteRestartIntegrationTest {
     private final ObjectMapper json = new ObjectMapper();
 
     @Test
-    void clienteECobranca_devemPreservarRegistroEReplay_aposEncerrarEReiniciarAplicacao() throws Exception {
+    void clienteCobrancaERecebimento_devemPreservarRegistroEReplay_aposReiniciarAplicacao() throws Exception {
         var usuario = "reinicio-" + UUID.randomUUID();
         var senha = UUID.randomUUID().toString();
         String clienteId;
         String cobrancaOriginal;
+        String cobrancaId;
+        String recebimentoOriginal;
+        var dataRecebimento = LocalDate.now(ZoneId.of("America/Sao_Paulo")).minusDays(1);
         var chave = UUID.randomUUID();
         try (var primeira = iniciar(); var cliente = cliente()) {
             var jdbc = primeira.getBean(JdbcTemplate.class);
@@ -56,6 +61,10 @@ class ClienteRestartIntegrationTest {
             var cobranca = cobrar(cliente, origem, chave, clienteId, "250.10");
             assertThat(cobranca.statusCode()).isEqualTo(201);
             cobrancaOriginal = cobranca.body();
+            cobrancaId = json.readTree(cobrancaOriginal).path("id").asText();
+            var recebimento = receber(cliente, origem, cobrancaId, dataRecebimento);
+            assertThat(recebimento.statusCode()).isEqualTo(200);
+            recebimentoOriginal = recebimento.body();
         }
         try (var segunda = iniciar(); var cliente = cliente()) {
             var origem = origem(segunda);
@@ -68,12 +77,29 @@ class ClienteRestartIntegrationTest {
             assertThat(replay.statusCode()).isEqualTo(201);
             assertThat(replay.body().equals(cobrancaOriginal)).isTrue();
             assertThat(cobrar(cliente, origem, chave, clienteId, "251.10").statusCode()).isEqualTo(409);
+            var recebimento = receber(cliente, origem, cobrancaId, dataRecebimento);
+            assertThat(recebimento.statusCode()).isEqualTo(200);
+            assertThat(recebimento.body().equals(recebimentoOriginal)).isTrue();
+            assertThat(receber(cliente, origem, cobrancaId, dataRecebimento.minusDays(1)).statusCode()).isEqualTo(409);
+            var atual = cliente.send(pedido(origem, "/cobrancas/" + cobrancaId).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(atual.statusCode()).isEqualTo(200);
+            assertThat(atual.body().equals(recebimentoOriginal)).isTrue();
             var jdbc = segunda.getBean(JdbcTemplate.class);
             assertThat(jdbc.queryForObject("SELECT count(*) FROM cobrancas WHERE chave = ?", Integer.class, chave))
                     .isEqualTo(1);
             assertThat(jdbc.queryForObject("SELECT id FROM cobrancas WHERE chave = ?", UUID.class, chave))
                     .isEqualTo(UUID.fromString(json.readTree(cobrancaOriginal).path("id").asText()));
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM recebimentos WHERE cobranca_id = ?",
+                    Integer.class, UUID.fromString(cobrancaId))).isEqualTo(1);
         }
+    }
+
+    private HttpResponse<String> receber(HttpClient cliente, URI origem, String id, LocalDate data) throws Exception {
+        return cliente.send(pedido(origem, "/cobrancas/" + id + "/recebimento")
+                .header("Content-Type", "application/json").header("X-CSRF-TOKEN", token(cliente, origem))
+                .POST(HttpRequest.BodyPublishers.ofString("{\"dataRecebimento\":\"" + data + "\"}")).build(),
+                HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpResponse<String> cobrar(HttpClient cliente, URI origem, UUID chave, String clienteId, String valor)

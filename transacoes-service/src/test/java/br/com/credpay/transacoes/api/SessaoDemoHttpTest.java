@@ -534,6 +534,77 @@ class SessaoDemoHttpTest {
         }
     }
 
+    @Test
+    void cobrancaRecebimentoDeveExigirSessaoCsrfPreservarReplayEIsolarContas() throws Exception {
+        var senhaA = registrarConta("recebimento-http-a");
+        var senhaB = registrarConta("recebimento-http-b");
+        var corpo = "{\"dataRecebimento\":\"2026-11-03\"}";
+        try (var a = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
+             var b = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
+             var anonimo = HttpClient.newBuilder().cookieHandler(new CookieManager()).build()) {
+            assertThat(receber(anonimo, UUID.randomUUID().toString(), corpo, csrf(anonimo)).statusCode()).isEqualTo(401);
+            assertThat(post(a, "/auth/login", formulario("recebimento-http-a", senhaA), csrf(a))).isEqualTo(204);
+            assertThat(post(b, "/auth/login", formulario("recebimento-http-b", senhaB), csrf(b))).isEqualTo(204);
+            var tokenA = csrf(a);
+            var tokenB = csrf(b);
+            var cliente = cadastrarCliente(a, "{\"nome\":\"Cliente Recebimento\"}", tokenA);
+            assertThat(cliente.statusCode()).isEqualTo(201);
+            var clienteId = json.readTree(cliente.body()).path("id").asText();
+            var criacao = cobrar(a, UUID.randomUUID(), clienteId, "250.10", tokenA);
+            assertThat(criacao.statusCode()).isEqualTo(201);
+            var id = json.readTree(criacao.body()).path("id").asText();
+            assertThat(receber(a, id, corpo, null).statusCode()).isEqualTo(403);
+            assertThat(receber(a, id, corpo, tokenB).statusCode()).isEqualTo(403);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM recebimentos WHERE cobranca_id = ?",
+                    Integer.class, UUID.fromString(id))).isZero();
+            var original = receber(a, id, corpo, tokenA);
+            assertThat(original.statusCode()).isEqualTo(200);
+            assertThat(original.headers().firstValue("Cache-Control")).contains("no-store");
+            var dados = json.readTree(original.body());
+            assertThat(dados.path("situacao").asText()).isEqualTo("PAGA");
+            assertThat(dados.path("recebimento").path("dataRecebimento").asText()).isEqualTo("2026-11-03");
+            assertThat(dados.path("recebimento").path("origem").asText()).isEqualTo("MANUAL");
+            assertThat(dados.path("recebimento").has("autorContaId")).isFalse();
+            assertThat(original.body().contains("\"valor\":250.10")).isTrue();
+            relogio.avancarMinuto();
+            var replay = receber(a, id, corpo, tokenA);
+            assertThat(replay.statusCode()).isEqualTo(200);
+            assertThat(replay.body().equals(original.body())).isTrue();
+            assertThat(receber(a, id, "{\"dataRecebimento\":\"2026-11-02\"}", tokenA).statusCode()).isEqualTo(409);
+            assertThat(receber(a, id, "{\"dataRecebimento\":\"2026-11-03\",\"valor\":1}", tokenA).statusCode()).isEqualTo(400);
+            var alheia = receber(b, id, corpo, tokenB);
+            var ausente = receber(b, UUID.randomUUID().toString(), corpo, tokenB);
+            assertThat(alheia.statusCode()).isEqualTo(404);
+            assertThat(ausente.statusCode()).isEqualTo(404);
+            assertThat(json.readTree(alheia.body()).path("detail").asText())
+                    .isEqualTo(json.readTree(ausente.body()).path("detail").asText());
+            var atual = get(a, "/cobrancas/" + id);
+            assertThat(atual.statusCode()).isEqualTo(200);
+            assertThat(atual.body().equals(original.body())).isTrue();
+            var pagas = get(a, "/cobrancas?situacao=PAGA");
+            assertThat(pagas.statusCode()).isEqualTo(200);
+            assertThat(json.readTree(pagas.body()).path("itens").size()).isEqualTo(1);
+            var abertas = get(a, "/cobrancas?situacao=ABERTA");
+            assertThat(abertas.statusCode()).isEqualTo(200);
+            assertThat(json.readTree(abertas.body()).path("itens").size()).isZero();
+            var outraCobranca = cobrar(a, UUID.randomUUID(), clienteId, "10.00", tokenA);
+            assertThat(outraCobranca.statusCode()).isEqualTo(201);
+            var outroId = json.readTree(outraCobranca.body()).path("id").asText();
+            assertThat(receber(a, outroId, "{\"dataRecebimento\":\"2026-11-05\"}", tokenA).statusCode()).isEqualTo(422);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM recebimentos WHERE cobranca_id = ?",
+                    Integer.class, UUID.fromString(outroId))).isZero();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM recebimentos WHERE cobranca_id = ?",
+                    Integer.class, UUID.fromString(id))).isEqualTo(1);
+        }
+    }
+
+    private HttpResponse<String> receber(HttpClient cliente, String id, String corpo, String csrf) throws Exception {
+        var pedido = requisicao("/cobrancas/" + id + "/recebimento").header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(corpo));
+        if (csrf != null) { pedido.header("X-CSRF-TOKEN", csrf); }
+        return cliente.send(pedido.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
     private HttpResponse<String> cobrar(HttpClient cliente, UUID chave, String clienteId, String valor, String csrf)
             throws Exception {
         var corpo = "{\"clienteId\":\"%s\",\"descricao\":\"Serviço mensal\",\"valor\":%s,\"moeda\":\"BRL\",\"vencimento\":\"2026-11-28\"}"

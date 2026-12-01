@@ -13,6 +13,7 @@
   --line:#2a3b42;
   --input-line:#536b73;
   --danger:#ffb4ac;
+  --danger-surface:#352124;
   --shadow:0 16px 48px #00000024;
   color:var(--text);
   background:var(--background);
@@ -30,6 +31,7 @@
   --line:#dce5e2;
   --input-line:#879b9f;
   --danger:#af2424;
+  --danger-surface:#fff0ef;
   --shadow:0 16px 48px #17372e0a;
   color-scheme:light;
 }
@@ -1073,7 +1075,7 @@ h1 { letter-spacing:-.04em; }
 .button.primary { background:var(--primary); color:var(--primary-ink); box-shadow:none; }
 .button.secondary { background:var(--surface-raised); color:var(--text); border:1px solid var(--line); }
 .helper { font-size:.8125rem; color:var(--muted); }
-.error-message { color:var(--danger); }
+.error-message { color:var(--danger); background:var(--danger-surface); }
 .shell-error { color:var(--danger); padding:12px 24px; margin:0; }
 footer { display:flex; justify-content:space-between; gap:16px; min-height:60px; padding:20px clamp(20px,4vw,48px); border-top:1px solid var(--line); color:var(--muted); font-size:.8125rem; background:var(--background); }
 footer > span:first-child { font-weight:600; color:var(--text); }

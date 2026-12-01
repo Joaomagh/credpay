@@ -17,16 +17,21 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Future;
+import java.util.concurrent.locks.LockSupport;
 
 import br.com.credpay.transacoes.application.Cobrancas;
 import br.com.credpay.transacoes.application.ClienteNaoEncontradoException;
 import br.com.credpay.transacoes.application.ConflitoIdempotenciaException;
 import br.com.credpay.transacoes.application.CobrancaNaoEncontradaException;
+import br.com.credpay.transacoes.application.ConflitoRecebimentoException;
 import br.com.credpay.transacoes.domain.Cobranca;
 import br.com.credpay.transacoes.domain.PedidoCobranca;
 import br.com.credpay.transacoes.domain.SituacaoCobranca;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
@@ -36,6 +41,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -255,6 +261,147 @@ class CobrancaPersistenceIntegrationTest {
         estadoSql("23514", () -> inserirRecebimento(criada.id(), conta, conta, "2026-11-27", "infinity"));
         inserirRecebimento(criada.id(), conta, conta, "2026-11-27", "2026-11-27T18:00:00Z");
         estadoSql("23505", () -> inserirRecebimento(criada.id(), conta, conta, "2026-11-27", "2026-11-27T18:00:00Z"));
+    }
+
+    @Test
+    void recebimento_devePersistirIntegralAutorInstanteEReplaySemAlterarCriacao() {
+        var chave = UUID.randomUUID();
+        var criada = service.criar(conta, chave, pedido(cliente));
+        var data = LocalDate.of(2026, 11, 26);
+        var original = service.registrarRecebimento(conta, criada.id(), data);
+        assertThat(original.situacao()).isEqualTo(SituacaoCobranca.PAGA);
+        assertThat(original.valor()).isEqualByComparingTo(criada.pedido().valor());
+        assertThat(original.recebimento()).isEqualTo(new Cobrancas.RecebimentoResultado(
+                data, Instant.parse("2026-11-27T18:00:00.123456Z"), "MANUAL"));
+        assertThat(jdbc.queryForObject("SELECT autor_conta_id FROM recebimentos WHERE cobranca_id = ?",
+                UUID.class, criada.id())).isEqualTo(conta);
+        assertThat(service.listar(conta, 20, null, SituacaoCobranca.PAGA).itens()).containsExactly(original);
+        assertThat(service.listar(conta, 20, null, SituacaoCobranca.ABERTA).itens()).isEmpty();
+        assertThat(service.listar(conta, 20, null, SituacaoCobranca.VENCIDA).itens()).isEmpty();
+        assertThat(service.listar(outra, 20, null, SituacaoCobranca.PAGA).itens()).isEmpty();
+        assertThatThrownBy(() -> service.registrarRecebimento(outra, criada.id(), data))
+                .isInstanceOf(CobrancaNaoEncontradaException.class);
+        assertThatThrownBy(() -> service.registrarRecebimento(conta, criada.id(), data.minusDays(1)))
+                .isInstanceOf(ConflitoRecebimentoException.class);
+        when(relogio.instant()).thenReturn(Instant.parse("2026-11-25T18:00:00Z"));
+        assertThat(service.registrarRecebimento(conta, criada.id(), data)).isEqualTo(original);
+        assertThat(service.criar(conta, chave, pedido(cliente))).isEqualTo(criada);
+        assertThat(contagemRecebimentos(criada.id())).isEqualTo(1);
+    }
+
+    @Test
+    void recebimento_rollbackPermiteRegistrarDepoisSemHistoricoParcial() {
+        var criada = service.criar(conta, UUID.randomUUID(), pedido(cliente));
+        var data = LocalDate.of(2026, 11, 26);
+        new TransactionTemplate(transacoes).executeWithoutResult(status -> {
+            service.registrarRecebimento(conta, criada.id(), data);
+            status.setRollbackOnly();
+        });
+        assertThat(contagemRecebimentos(criada.id())).isZero();
+        assertThat(service.buscar(conta, criada.id()).recebimento()).isNull();
+        assertThat(service.registrarRecebimento(conta, criada.id(), data).situacao()).isEqualTo(SituacaoCobranca.PAGA);
+        assertThat(contagemRecebimentos(criada.id())).isEqualTo(1);
+    }
+
+    @Test
+    void recebimento_duasChamadasConcorrentesRetornamMesmoRegistro() throws Exception {
+        var criada = service.criar(conta, UUID.randomUUID(), pedido(cliente));
+        var prontos = new CountDownLatch(2);
+        var iniciar = new CountDownLatch(1);
+        Callable<Cobrancas.Resultado> registrar = () -> {
+            prontos.countDown();
+            aguardarBarreira(iniciar);
+            return service.registrarRecebimento(conta, criada.id(), LocalDate.of(2026, 11, 26));
+        };
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var a = executor.submit(registrar);
+            var b = executor.submit(registrar);
+            try { assertThat(prontos.await(5, TimeUnit.SECONDS)).isTrue(); }
+            finally { iniciar.countDown(); }
+            assertThat(a.get(10, TimeUnit.SECONDS)).isEqualTo(b.get(10, TimeUnit.SECONDS));
+            assertThat(contagemRecebimentos(criada.id())).isEqualTo(1);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"replay", "conflito", "rollback"})
+    void recebimento_esperaTransacaoConcorrenteEReleEstadoAposDesfecho(String caso) throws Exception {
+        var criada = service.criar(conta, UUID.randomUUID(), pedido(cliente));
+        var data = LocalDate.of(2026, 11, 26);
+        var gravada = new CountDownLatch(1);
+        var liberar = new CountDownLatch(1);
+        var nomeConexao = "credpay-receipt-" + UUID.randomUUID();
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var primeira = executor.submit(() -> readCommitted().execute(status -> {
+                var resultado = service.registrarRecebimento(conta, criada.id(), data);
+                gravada.countDown();
+                aguardarBarreira(liberar);
+                if (caso.equals("rollback")) { status.setRollbackOnly(); }
+                return resultado;
+            }));
+            try {
+                if (!gravada.await(5, TimeUnit.SECONDS)) {
+                    primeira.get(1, TimeUnit.SECONDS);
+                    throw new IllegalStateException("primeira transação não chegou à barreira");
+                }
+                when(relogio.instant()).thenReturn(Instant.parse("2026-11-27T19:00:00.987654321Z"));
+                var segunda = executor.submit(() -> readCommitted().execute(status -> {
+                    jdbc.queryForObject("SELECT set_config('application_name', ?, true)", String.class, nomeConexao);
+                    return service.registrarRecebimento(conta, criada.id(), caso.equals("conflito") ? data.minusDays(1) : data);
+                }));
+                aguardarLock(nomeConexao, segunda);
+                liberar.countDown();
+                var original = primeira.get(10, TimeUnit.SECONDS);
+                if (caso.equals("conflito")) {
+                    assertThatThrownBy(() -> segunda.get(10, TimeUnit.SECONDS))
+                            .hasCauseInstanceOf(ConflitoRecebimentoException.class);
+                    assertThat(service.buscar(conta, criada.id())).isEqualTo(original);
+                } else {
+                    var finalizado = segunda.get(10, TimeUnit.SECONDS);
+                    assertThat(finalizado).isEqualTo(service.buscar(conta, criada.id()));
+                    if (caso.equals("rollback")) {
+                        assertThat(finalizado.recebimento().registradoEm()).isEqualTo(Instant.parse("2026-11-27T19:00:00.987654Z"));
+                    } else { assertThat(finalizado).isEqualTo(original); }
+                }
+                assertThat(contagemRecebimentos(criada.id())).isEqualTo(1);
+            } finally { liberar.countDown(); }
+        }
+    }
+
+    private TransactionTemplate readCommitted() {
+        var transacao = new TransactionTemplate(transacoes);
+        transacao.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+        return transacao;
+    }
+
+    private void aguardarBarreira(CountDownLatch barreira) {
+        try {
+            if (!barreira.await(10, TimeUnit.SECONDS)) { throw new IllegalStateException("barreira não liberada"); }
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("ensaio interrompido", exception);
+        }
+    }
+
+    private void aguardarLock(String nomeConexao, Future<?> chamada) throws Exception {
+        var prazo = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (System.nanoTime() < prazo && !esperandoLock(nomeConexao) && !chamada.isDone()) {
+            if (Thread.currentThread().isInterrupted()) { throw new InterruptedException("ensaio interrompido"); }
+            LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(20));
+        }
+        if (chamada.isDone()) { chamada.get(1, TimeUnit.SECONDS); }
+        assertThat(esperandoLock(nomeConexao)).isTrue();
+    }
+
+    private boolean esperandoLock(String nomeConexao) {
+        return jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE application_name = ? AND wait_event_type = 'Lock')
+                """, Boolean.class, nomeConexao);
+    }
+
+    private int contagemRecebimentos(UUID cobrancaId) {
+        return jdbc.queryForObject("SELECT count(*) FROM recebimentos WHERE conta_id = ? AND cobranca_id = ?",
+                Integer.class, conta, cobrancaId);
     }
 
     private void inserirRecebimento(UUID cobrancaId, UUID proprietaria, UUID autor, String data, String instante) {
