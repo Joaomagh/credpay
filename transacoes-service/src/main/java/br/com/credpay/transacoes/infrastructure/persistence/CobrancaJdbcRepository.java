@@ -72,7 +72,12 @@ class CobrancaJdbcRepository implements CobrancaRepository {
 
     @Override
     public void inserirRecebimento(UUID contaId, UUID cobrancaId, Recebimento recebimento) {
-        throw new UnsupportedOperationException("persistência de recebimento ainda não implementada");
+        jdbc.update("""
+                INSERT INTO recebimentos (cobranca_id, conta_id, autor_conta_id, data_recebimento, registrado_em)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT (cobranca_id) DO NOTHING
+                """, cobrancaId, contaId, recebimento.autorContaId(), recebimento.dataRecebimento(),
+                OffsetDateTime.ofInstant(recebimento.registradoEm(), ZoneOffset.UTC));
     }
 
     @Override
