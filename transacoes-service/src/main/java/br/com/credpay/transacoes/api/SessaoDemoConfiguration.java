@@ -85,7 +85,8 @@ class SessaoDemoConfiguration {
                         .requestMatchers(HttpMethod.POST, "/auth/registro").anonymous()
                         .requestMatchers(HttpMethod.GET, "/auth/sessao", "/transacoes/{id}",
                                 "/clientes", "/clientes/{id}", "/cobrancas", "/cobrancas/{id}").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/transacoes", "/clientes", "/cobrancas").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/transacoes", "/clientes", "/cobrancas",
+                                "/cobrancas/{id}/recebimento").authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(erros -> erros.authenticationEntryPoint(
                         (req, resp, erro) -> resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED)))

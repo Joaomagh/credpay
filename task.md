@@ -15,8 +15,8 @@
 
 ## Agora
 
-- [ ] C04 em feat/recebimento-manual: domínio/serviço por red/green; SQL green46560862735/head61f08b9:21/0 com concorrência/rollback. MVC22 red/green e limite compartilhado red/green; verify147/0, Checkstyle0. Rota POST ainda não liberada na segurança. Testes HTTP reais/reinício preparados, preset manual ampliado sem alterar suíte completa.
-- Próxima ação única: observar red HTTP real, liberar apenas POST autenticado e comprovar green; depois tela/Worker/jornada. Sem pagamento real ou migration adicional.
+- [ ] C04 em feat/recebimento-manual: domínio/serviço por red/green; SQL green46560862735/head61f08b9:21/0 com concorrência/rollback. MVC22 red/green e limite compartilhado red/green; verify147/0, Checkstyle0. Red HTTP real46562333895:4 testes/2 falhas por403 em vez de200; dois anteriores verdes. POST autenticado adicionado após red; green real pendente.
+- Próxima ação única: comprovar green HTTP real/reinício após a liberação autenticada do POST; depois tela/Worker/jornada. Sem pagamento real ou migration adicional.
 
 ## Próximo
 
