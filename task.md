@@ -15,8 +15,8 @@
 
 ## Agora
 
-- [ ] C04 em feat/recebimento-manual: domínio8 e serviço9 novos por red/green; verify afetado123/0, Checkstyle0. SQL red46560339858:21 testes/6 erros por adapter ausente,15 anteriores verdes. INSERT mínimo implementado após red; green SQL real pendente. Contrato refinado em docs/BILLING_CONTRACT.md.
-- Próxima ação única: comprovar green SQL real; depois HTTP, tela/Worker e jornada. Sem pagamento real ou migração adicional prevista; V17 já prepara as constraints.
+- [ ] C04 em feat/recebimento-manual: domínio/serviço por red/green; SQL green46560862735/head61f08b9:21/0 com concorrência/rollback. MVC22 red/green e limite compartilhado red/green; verify147/0, Checkstyle0. Rota POST ainda não liberada na segurança. Testes HTTP reais/reinício preparados, preset manual ampliado sem alterar suíte completa.
+- Próxima ação única: observar red HTTP real, liberar apenas POST autenticado e comprovar green; depois tela/Worker/jornada. Sem pagamento real ou migration adicional.
 
 ## Próximo
 

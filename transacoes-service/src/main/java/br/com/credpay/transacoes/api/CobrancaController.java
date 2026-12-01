@@ -77,6 +77,17 @@ class CobrancaController {
         return id;
     }
 
+    @PostMapping(path = "/cobrancas/{id}/recebimento", consumes = "application/json")
+    ResponseEntity<Cobrancas.Resultado> registrarRecebimento(@PathVariable String id,
+            @RequestBody RecebimentoPedido request,
+            @RequestHeader(name = "X-CredPay-Conta", required = false) UUID esperada,
+            Principal principal, HttpServletRequest http) {
+        var contaId = conta(principal, esperada);
+        if (http.getQueryString() != null) { throw new RequisicaoCobrancaInvalidaException(); }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(cobrancas.registrarRecebimento(contaId, uuid(id), data(request.dataRecebimento())));
+    }
+
     @PostMapping(path = "/cobrancas", consumes = "application/json")
     ResponseEntity<Resposta> criar(@RequestBody Pedido request,
             @RequestHeader("Idempotency-Key") String chave,
@@ -119,6 +130,14 @@ class CobrancaController {
         } catch (DateTimeParseException exception) {
             throw new RequisicaoCobrancaInvalidaException();
         }
+    }
+
+    record RecebimentoPedido(String dataRecebimento) {
+        @JsonAnySetter
+        void rejeitarExtra(String campo, Object valor) { throw new RequisicaoCobrancaInvalidaException(); }
+
+        @Override
+        public String toString() { return "PedidoRecebimento[redigido]"; }
     }
 
     record Pedido(String clienteId, String descricao, BigDecimal valor, String moeda, String vencimento) {

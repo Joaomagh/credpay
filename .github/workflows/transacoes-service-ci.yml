@@ -102,7 +102,7 @@ jobs:
       - name: Verify transaction service
         run: |
           if [ "$BILLING_HTTP_REHEARSAL" = true ]; then
-            ./mvnw --batch-mode --no-transfer-progress -Pcoverage -DargLine=-XX:-EnableDynamicAgentLoading '-Dtest=SessaoDemoHttpTest#cobranca*' verify
+            ./mvnw --batch-mode --no-transfer-progress -Pcoverage -DargLine=-XX:-EnableDynamicAgentLoading '-Dtest=SessaoDemoHttpTest#cobranca*,ClienteRestartIntegrationTest' verify
           elif [ "$EMAIL_REHEARSAL" = true ]; then
             ./mvnw --batch-mode --no-transfer-progress -Pcoverage -DargLine=-XX:-EnableDynamicAgentLoading '-Dtest=SessaoDemoHttpTest#cadastro*' verify
           elif [ "$BILLING_REHEARSAL" = true ]; then

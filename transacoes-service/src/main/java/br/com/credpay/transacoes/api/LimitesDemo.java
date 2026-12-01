@@ -39,6 +39,8 @@ final class LimitesDemo {
             PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/clientes");
     private static final PathPatternRequestMatcher CRIACAO_COBRANCA =
             PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/cobrancas");
+    private static final PathPatternRequestMatcher REGISTRO_RECEBIMENTO =
+            PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/cobrancas/{id}/recebimento");
     private static final PathPatternRequestMatcher LISTA_CLIENTES =
             PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/clientes");
     private static final PathPatternRequestMatcher CONSULTA_CLIENTE =
@@ -73,7 +75,8 @@ final class LimitesDemo {
             throws IOException, ServletException {
         var http = (HttpServletRequest) requisicao;
         Operacao operacao;
-        if (CRIACAO.matches(http) || CADASTRO_CLIENTE.matches(http) || CRIACAO_COBRANCA.matches(http)) {
+        if (CRIACAO.matches(http) || CADASTRO_CLIENTE.matches(http) || CRIACAO_COBRANCA.matches(http)
+                || REGISTRO_RECEBIMENTO.matches(http)) {
             operacao = Operacao.CRIACAO;
         } else if (CONSULTA.matches(http) || LISTA_CLIENTES.matches(http) || CONSULTA_CLIENTE.matches(http)
                 || LISTA_COBRANCAS.matches(http) || CONSULTA_COBRANCA.matches(http)) {
