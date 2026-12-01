@@ -250,8 +250,25 @@ test('cobrança preserva pedido após resposta perdida e isola a recuperação p
       && new URL(response.url()).searchParams.get('situacao')==='ABERTA');
     await page.getByRole('link',{name:'Voltar para cobranças',exact:false}).click();
     const response=await abertas; expect(response.status()).toBe(200);
-    const abertasDados=await test.step('ler JSON da consulta de abertas após recebimento',async()=>
-      await response.json() as {itens:{id:string}[]});
+    await test.step('conferir método e conteúdo JSON da consulta de abertas',async()=>{
+      expect(response.request().method()).toBe('GET');
+      expect(response.headers()['content-type']).toContain('application/json');
+    });
+    const abertasDados=await test.step('ler JSON da consulta de abertas após recebimento',async()=>{
+      try { return await response.json() as {itens:{id:string}[]}; }
+      catch (error) {
+        const message=error instanceof Error ? error.message : '';
+        const category=error instanceof SyntaxError || /Unexpected token|Unexpected end of JSON/.test(message)
+          ? 'JSON inválido na resposta de abertas'
+          : /No resource with given identifier|No data found|evicted|Response body is unavailable/.test(message)
+            ? 'Corpo de abertas indisponível no navegador'
+            : /closed|TargetClosed/.test(message) ? 'Página encerrada durante leitura de abertas'
+              : /[Tt]imeout/.test(message) ? 'Timeout durante leitura de abertas'
+                : 'Falha de leitura de abertas ainda não classificada';
+        await test.step(category,async()=>{throw error;});
+        throw error;
+      }
+    });
     await test.step('confirmar ausência da cobrança recebida na resposta de abertas',async()=>{
       expect(abertasDados.itens.some(item=>item.id===cobrancaId)).toBe(false);
     });

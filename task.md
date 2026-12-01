@@ -16,7 +16,7 @@
 ## Agora
 
 - [ ] C04 em feat/recebimento-manual: SQL21/0 com concorrência/rollback, MVC22 e verify147/0 locais. HTTP/reinício green46563147616 no head1d012aa após red real403. Interface por TDD:240 Angular+2 Node,134 contratos Worker+10 runtime; build444,22KB. Revisão visual isolada em390px e desktop, claro/escuro, corrigiu contraste de erro. Não comprova banco real.
-- Próxima ação única: diagnosticar falha E2E desktop da PR254 no headb49e6c5, linha253 ao ler/conferir JSON de abertas após recebimento;7/8 contas passaram, mobile financeiro passou, sem causa confirmada. Maven completo908/0 passou. Acrescentar subpassos estáticos para distinguir leitura do corpo de asserção, sem payloads/retries/deadlines alterados. Sem pagamento real ou migration adicional.
+- Próxima ação única: diagnosticar falha E2E desktop da PR254. Reproduzida em019104d/run46567716384: falha no subpasso de leitura JSON de abertas, antes da asserção;7/8 contas e6/6 legadas, mobile financeiro passou. Conferir método/content-type e classificar exceção somente por rótulos estáticos, sem payloads/retries/deadlines alterados. Maven completo908/0 passou no head anterior. Sem pagamento real ou migration adicional.
 
 ## Próximo
 
