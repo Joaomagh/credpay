@@ -18,8 +18,9 @@
         <dl class="bill-facts"><div><dt>Vencimento</dt><dd><time [attr.datetime]="bill.vencimento">{{bill.vencimento.split('-').reverse().join('/')}}</time></dd></div>
           <div><dt>Registrada em</dt><dd>{{registeredAt(bill.criadaEm)}} <span class="timezone">(São Paulo)</span></dd></div></dl>
       </section>
-      <section class="card receipt-info">
+      <section class="card receipt-info" aria-live="polite">
         @if (bill.recebimento; as receipt) {
+          @if (registered()) { <p class="receipt-success" role="status">Recebimento registrado na sua conta.</p> }
           <span class="receipt-mark" aria-hidden="true">✓</span><h2>Recebimento informado manualmente</h2>
           <dl class="receipt-facts"><div><dt>Data do recebimento</dt><dd>{{receipt.dataRecebimento.split('-').reverse().join('/')}}</dd></div>
             <div><dt>Registrado em</dt><dd>{{registeredAt(receipt.registradoEm)}} <span class="timezone">(São Paulo)</span></dd></div>
@@ -29,6 +30,30 @@
           <span class="receipt-mark" aria-hidden="true">◷</span><h2>Aguardando recebimento</h2>
           <p class="receipt-note">Esta cobrança ainda não tem um recebimento registrado.</p>
           @if (bill.situacao==='VENCIDA') { <p class="overdue-note">A data de vencimento já passou. Confira o combinado com seu cliente.</p> }
+          <form class="receipt-form" (ngSubmit)="register()" novalidate [attr.aria-busy]="saving()">
+            <div class="receipt-field">
+              <label for="receipt-date">Data do recebimento</label>
+              <input id="receipt-date" name="receiptDate" type="date" [(ngModel)]="receiptDate" required
+                min="0001-01-01" max="9999-12-31" [readOnly]="!!pendingDate()"
+                [attr.aria-invalid]="dateInvalid() ? 'true' : null" aria-describedby="receipt-help receipt-error" />
+              <p class="helper" id="receipt-help">Informe o dia em que recebeu o valor integral.</p>
+            </div>
+            <label class="receipt-confirmation" for="receipt-confirm">
+              <input id="receipt-confirm" name="confirmed" type="checkbox" [(ngModel)]="confirmed"
+                [disabled]="saving() || !!pendingDate()" [attr.aria-invalid]="confirmationInvalid() ? 'true' : null"
+                aria-describedby="receipt-error" />
+              <span>Confirmo que recebi o valor integral de R$ {{displayAmount(bill.valor)}}</span>
+            </label>
+            <p class="receipt-note manual-note">Você está informando um recebimento. Nenhum valor será movimentado pelo CredPay.</p>
+            @if (pendingDate() && !saving()) { <p class="pending-note">A nova tentativa mantém a data informada. Você também pode conferir o estado da cobrança.</p> }
+            <p class="error-message" id="receipt-error" role="alert" [hidden]="!registrationError()">{{registrationError()}}</p>
+            <button class="button primary wide" type="submit" [disabled]="saving() || needsCheck()">
+              {{saving() ? 'Registrando…' : pendingDate() ? 'Tentar registrar novamente' : 'Registrar recebimento'}}
+            </button>
+            @if (pendingDate()) {
+              <button class="button secondary wide check-receipt" type="button" (click)="load()" [disabled]="saving()">Conferir cobrança</button>
+            }
+          </form>
         }
       </section>
     </div>

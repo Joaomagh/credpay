@@ -9,6 +9,67 @@ const env: PublicDemoEnv = { API_ORIGIN: apiOrigin, API_ORIGIN_TOKEN: originToke
 
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); vi.useRealTimers(); });
 
+const receiptPath='/cobrancas/11111111-1111-4111-8111-111111111111/recebimento';
+const receiptBody='{"dataRecebimento":"2026-11-03"}';
+
+it('encaminha recebimento manual com data, sessão e CSRF sem alterar decimal da resposta', async () => {
+  const body='{"situacao":"PAGA","valor":12345678901234567.89}';
+  const upstream=transport(new Response(body));
+  const response=await worker.fetch(request(receiptPath,'POST',receiptBody,{'Content-Type':'application/json',
+    'X-CSRF-TOKEN':'csrf-ensaio','X-CredPay-Conta':'conta-ensaio',Cookie:'JSESSIONID=fixture'}),env);
+  expect(response.status).toBe(200);
+  expect(await response.text()).toBe(body);
+  const forwarded=upstream.mock.calls[0][0] as Request;
+  expect(forwarded.url).toBe(apiOrigin+receiptPath);
+  expect(await forwarded.text()).toBe(receiptBody);
+  expect(forwarded.headers.get('X-CSRF-TOKEN')).toBe('csrf-ensaio');
+  expect(forwarded.headers.get('X-CredPay-Conta')).toBe('conta-ensaio');
+  expect(forwarded.headers.get('Cookie')).toBe('JSESSIONID=fixture');
+});
+
+it.each([undefined,'https://other.example.invalid'])('recusa recebimento sem origem própria: %s', async origin => {
+  const upstream=transport();
+  const headers=new Headers({'Content-Type':'application/json'});
+  if (origin) headers.set('Origin',origin);
+  expect((await worker.fetch(new Request(publicOrigin+receiptPath,{method:'POST',body:receiptBody,headers}),env)).status).toBe(403);
+  expect(upstream).not.toHaveBeenCalled();
+});
+
+it('recusa recebimento cross-site mesmo com Origin forjada', async () => {
+  const upstream=transport();
+  expect((await worker.fetch(request(receiptPath,'POST',receiptBody,{'Content-Type':'application/json',
+    'Sec-Fetch-Site':'cross-site'}),env)).status).toBe(403);
+  expect(upstream).not.toHaveBeenCalled();
+});
+
+it('recusa query e conteúdo incompatível no recebimento', async () => {
+  const upstream=transport();
+  expect((await worker.fetch(request(receiptPath+'?dataRecebimento=2026-11-02','POST',receiptBody,
+    {'Content-Type':'application/json'}),env)).status).toBe(400);
+  expect((await worker.fetch(request(receiptPath,'POST',receiptBody,{'Content-Type':'text/plain'}),env)).status).toBe(415);
+  expect(upstream).not.toHaveBeenCalled();
+});
+
+it.each(['GET','DELETE'])('recusa método %s no recebimento', async method => {
+  const upstream=transport();
+  const response=await worker.fetch(request(receiptPath,method),env);
+  expect(response.status).toBe(405); expect(response.headers.get('Allow')).toBe('POST');
+  expect(upstream).not.toHaveBeenCalled();
+});
+
+it('mantém recebimento com entrada8KiB e resposta32KiB', async () => {
+  const upstream=transport(new Response('x'.repeat(32769)));
+  expect((await worker.fetch(request(receiptPath,'POST',' '.repeat(8193),{'Content-Type':'application/json'}),env)).status).toBe(413);
+  expect(upstream).not.toHaveBeenCalled();
+  expect((await worker.fetch(request(receiptPath,'POST',receiptBody,{'Content-Type':'application/json'}),env)).status).toBe(502);
+});
+
+it.each(['/cobrancas/1-1-1-1-1/recebimento',receiptPath+'s'])('não encaminha subrota financeira não declarada %s', async path => {
+  const upstream=transport();
+  expect((await worker.fetch(request(path,'POST',receiptBody,{'Content-Type':'application/json'}),env)).status).toBe(404);
+  expect(upstream).not.toHaveBeenCalled();
+});
+
 it.each(['/cobrancas','/cobrancas?situacao=ABERTA&limite=20','/cobrancas?situacao=VENCIDA',
   '/cobrancas?situacao=PAGA&limite=1&apos=11111111-1111-4111-8111-111111111111',
   '/cobrancas/11111111-1111-4111-8111-111111111111'])('encaminha consulta financeira %s sem alterar corpo', async path => {

@@ -19,5 +19,17 @@ dd { margin:0; line-height:1.6; overflow-wrap:anywhere; font-size:.9375rem }
 .receipt-facts { display:grid; gap:22px; margin:28px 0 }
 .receipt-note,.overdue-note { color:var(--muted); font-size:.875rem; line-height:1.8; margin:18px 0 0 }
 .overdue-note { border-top:1px solid var(--line); padding-top:20px }
+.receipt-form { margin-top:26px; padding-top:24px; border-top:1px solid var(--line) }
+.receipt-field label { display:block; font-size:.875rem; font-weight:600; margin-bottom:10px }
+.receipt-field input { width:100%; min-width:0; min-height:48px; padding:12px; border-radius:9px; border:1px solid var(--input-line); background:var(--background); color:var(--text); font:inherit }
+.receipt-field .helper { margin:10px 0 22px; line-height:1.6 }
+.receipt-confirmation { display:flex; gap:12px; align-items:flex-start; padding:14px; border:1px solid var(--line); border-radius:10px; background:var(--background); cursor:pointer; font-size:.875rem; line-height:1.6 }
+.receipt-confirmation input { width:20px; height:20px; min-width:20px; margin:2px 0; accent-color:var(--primary) }
+.receipt-confirmation span { min-width:0; overflow-wrap:anywhere }
+.manual-note,.pending-note { font-size:.8125rem; line-height:1.7; margin:18px 0 }
+.pending-note { color:var(--primary) }
+.receipt-form .error-message { margin:18px 0 }
+.check-receipt { margin-top:12px }
+.receipt-success { padding:12px 14px; margin:0 0 24px; border-radius:9px; color:var(--primary); background:var(--soft); font-size:.875rem; line-height:1.6 }
 @media(max-width:1100px) { .detail-layout { grid-template-columns:minmax(0,1fr) } }
 @media(max-width:600px) { .bill-info,.receipt-info,.detail-error { padding:22px } .bill-facts { grid-template-columns:1fr } }

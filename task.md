@@ -15,8 +15,8 @@
 
 ## Agora
 
-- [ ] C04 em feat/recebimento-manual: domínio/serviço por red/green; SQL green46560862735/head61f08b9:21/0 com concorrência/rollback. MVC22 red/green e limite compartilhado red/green; verify147/0, Checkstyle0. Red HTTP real46562333895:4 testes/2 falhas por403 em vez de200; dois anteriores verdes. POST autenticado adicionado após red; green real pendente.
-- Próxima ação única: comprovar green HTTP real/reinício após a liberação autenticada do POST; depois tela/Worker/jornada. Sem pagamento real ou migration adicional.
+- [ ] C04 em feat/recebimento-manual: SQL21/0 com concorrência/rollback, MVC22 e verify147/0 locais. HTTP/reinício green46563147616 no head1d012aa após red real403. Interface por TDD:240 Angular+2 Node,134 contratos Worker+10 runtime; build444,22KB. Revisão visual isolada em390px e desktop, claro/escuro, corrigiu contraste de erro. Não comprova banco real.
+- Próxima ação única: revisar/publicar a PR C04 e executar todos os gates, incluindo jornada real de criação/recebimento com resposta perdida e reload. Tipos/listagem E2E passaram; execução completa ainda pendente. Sem pagamento real ou migration adicional.
 
 ## Próximo
 

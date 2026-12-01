@@ -2,15 +2,46 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, defer, map, tap, throwError, timeout } from 'rxjs';
 import { LosslessNumber, isLosslessNumber, parse, stringify } from 'lossless-json';
-import { Bill, BillIntent, billDraft, billReceipt } from './bill';
+import { Bill, BillIntent, billDate, billDraft, billReceipt } from './bill';
 import { AccountSession } from './session-api';
 import { SessionContext } from './session-context';
 import { UUID } from './transaction';
+import { BillDetail, billDetail } from './bill-query';
 
 @Injectable({providedIn: 'root'})
 export class BillsApi {
   private readonly http = inject(HttpClient);
   private readonly context = inject(SessionContext);
+
+  registerReceipt(bill: BillDetail, date: string, account: AccountSession | null): Observable<BillDetail> {
+    const snapshot={...bill};
+    const revision=this.context.revision;
+    const allowed=()=>this.context.required && account!==null
+      && this.context.matches(account) && this.context.revision===revision;
+    return defer(()=>{
+      if (!allowed() || account===null) return throwError(()=>this.expired());
+      if (!UUID.test(snapshot.id)) throw new Error('Cobrança inválida.');
+      const draft=billDraft(snapshot);
+      const selected=billDate(date);
+      return this.http.post('/cobrancas/'+encodeURIComponent(snapshot.id)+'/recebimento',
+        JSON.stringify({dataRecebimento:selected}),{responseType:'text',headers:{
+          'Content-Type':'application/json','X-CredPay-Conta':account.id,'X-CSRF-TOKEN':account.csrf
+        }}).pipe(timeout(8000),map(text=>{
+        if (!allowed()) throw this.expired();
+        const current=billDetail(this.moneyResponse(text));
+        billReceipt(current,draft);
+        if (current.id!==snapshot.id.toLowerCase() || current.situacao!=='PAGA'
+            || current.recebimento?.dataRecebimento!==selected) {
+          throw new Error('Não foi possível confirmar o recebimento solicitado.');
+        }
+        return current;
+      }),tap({error:error=>{
+        if (allowed() && error instanceof HttpErrorResponse && (error.status===401 || error.status===403)) {
+          this.context.invalidate();
+        }
+      }}));
+    });
+  }
 
   create(intent: BillIntent, account: AccountSession | null): Observable<Bill> {
     const snapshot = {key:intent.key, pedido:{...intent.pedido}};
@@ -27,15 +58,19 @@ export class BillsApi {
         'X-CredPay-Conta':account.id, 'X-CSRF-TOKEN':account.csrf
       }}).pipe(timeout(8000),map(text => {
         if (!allowed()) throw this.expired();
-        const data = parse(text) as Record<string,unknown> | null;
-        if (!data || !isLosslessNumber(data['valor'])) throw new Error('Resposta da cobrança fora do contrato.');
-        return billReceipt({...data,valor:data['valor'].value},draft);
+        return billReceipt(this.moneyResponse(text),draft);
       }),tap({error:error => {
         if (allowed() && error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403)) {
           this.context.invalidate();
         }
       }}));
     });
+  }
+
+  private moneyResponse(text: string): Record<string,unknown> {
+    const data=parse(text) as Record<string,unknown> | null;
+    if (!data || !isLosslessNumber(data['valor'])) throw new Error('Resposta da cobrança fora do contrato.');
+    return {...data,valor:data['valor'].value};
   }
 
   private expired(): HttpErrorResponse { return new HttpErrorResponse({status:401,statusText:'Unauthorized'}); }
