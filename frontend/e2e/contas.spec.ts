@@ -250,10 +250,8 @@ test('cobrança preserva pedido após resposta perdida e isola a recuperação p
       && new URL(response.url()).searchParams.get('situacao')==='ABERTA');
     await page.getByRole('link',{name:'Voltar para cobranças',exact:false}).click();
     const response=await abertas; expect(response.status()).toBe(200);
-    await test.step('conferir método e conteúdo JSON da consulta de abertas',async()=>{
-      expect(response.request().method()).toBe('GET');
-      expect(response.headers()['content-type']).toContain('application/json');
-    });
+    expect(response.request().method()).toBe('GET');
+    expect(response.headers()['content-type']).toContain('application/json');
     const abertasDados=await test.step('ler JSON da consulta de abertas após recebimento',async()=>{
       try { return await response.json() as {itens:{id:string}[]}; }
       catch (error) {
