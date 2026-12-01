@@ -16,7 +16,7 @@
 ## Agora
 
 - [ ] C04 em feat/recebimento-manual: SQL21/0 com concorrência/rollback, MVC22 e verify147/0 locais. HTTP/reinício green46563147616 no head1d012aa após red real403. Interface por TDD:240 Angular+2 Node,134 contratos Worker+10 runtime; build444,22KB. Revisão visual isolada em390px e desktop, claro/escuro, corrigiu contraste de erro. Não comprova banco real.
-- Próxima ação única: provar captura imediata da resposta financeira após red controlado a045990/run46671322302: GET/JSON200, exceção classificada Corpo de abertas indisponível no navegador, antes da comparação;7/8 contas, mobile passou. Corpo passa a ser lido na resolução de waitForResponse em paralelo ao clique, preservando metadados, conteúdo, tela, prazos e ausência de retries. Não adicionar espera arbitrária ou nova consulta que esconda a resposta original. Roteiro docs/COBRANCAS_DEMO.md preparado, sem ensaio pessoal.
+- Próxima ação única: diagnosticar acesso ao corpo E2E. Captura na resposta5beecf3/run46673558175 não resolveu (6/8 contas; corpo indisponível desktop/mobile). Agora observar a requisição nova iniciada pelo clique, conferir XHR/fetch sem navegação de documento e ler somente a resposta dessa requisição; classificador distingue subtipo Chromium. Sem waits arbitrários, nova consulta, retries ou alteração de deadlines. Roteiro de produto preparado, sem ensaio pessoal.
 
 ## Próximo
 
