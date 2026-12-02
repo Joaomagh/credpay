@@ -44,6 +44,10 @@ Tipos de teste candidatos: `@cloudflare/workers-types` 5.20261116.1, MIT OR Apac
 
 Referências: [integração oficial Vitest](https://developers.cloudflare.com/workers/testing/vitest-integration/) e [primeiro teste](https://developers.cloudflare.com/workers/testing/vitest-integration/write-your-first-test/). O runtime local é uma aproximação para testes, não o ambiente público de produção.
 
+## Correção transitiva ws — 02/12/2026
+
+O audit completo do Sonar PR256/head e7bb21f recusou HIGH4 propagados de `ws`8.21.0, usado por Miniflare/Wrangler e pelo plugin de testes Workers. [Advisory do mantenedor](https://github.com/websockets/ws/security/advisories/GHSA-37g9-w4hg-h9qr): CVE-2026-140009, exaustão de memória por respostas automáticas Pong; linha8 corrigida em8.23.0. Registrar a baseline npm antes da resolução: MIT, Node>=10, SRI em dependencies-baseline.json. Proposta mínima: override exato8.23.0 na mesma major, preservando versões das ferramentas e audit de todas as dependências, inclusive dev. Rejeitar o downgrade incompatível sugerido por `audit fix --force`. A API do produto não ganha WebSocket por esta mudança; isso não dispensa teste real do runtime local do fornecedor, tipos, testes, build, audit e CI.
+
 ## F03 — Navegador real no CI (baseline anterior à resolução)
 
 Necessidade: a jornada real foi provada manualmente, mas faltava regressão automática das telas contra os dois serviços. Adicionar somente em dev @playwright/test/playwright/playwright-core1.64.1 (Apache-2.0, Node>=20), integridades do registro npm em dependencies-baseline.json antes da instalação. Reutiliza Node24.22.1. Chromium oficial correspondente à revisão desse pacote será baixado somente no runner GitHub, com PLAYWRIGHT_BROWSERS_PATH no temporário; não instalar navegador/ferramenta global no computador de João. Manifesto de browsers/revisão deve ser conferido após resolução, antes do download em CI. Sem apt/install-with-deps: usar bibliotecas do runner hospedado e falhar se faltar requisito, sem enfraquecer testes.

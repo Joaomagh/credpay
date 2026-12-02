@@ -2,6 +2,15 @@
   "consulted": "2026-10-22",
   "source": "https://registry.npmjs.org/",
   "packages": {
+    "ws": {
+      "version": "8.23.0",
+      "consulted": "2026-12-02",
+      "license": "MIT",
+      "engines": { "node": ">=10.0.0" },
+      "integrity": "sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==",
+      "url": "https://registry.npmjs.org/ws/-/ws-8.23.0.tgz",
+      "reason": "GHSA-37g9-w4hg-h9qr: patch transitivo da mesma major; preservar ferramentas Workers e audit completo"
+    },
     "@cloudflare/vitest-plugin": {
       "version": "1.8.3",
       "license": "MIT",
