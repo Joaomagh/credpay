@@ -8,6 +8,9 @@ RUN apk add --no-cache \
         libxml2=2.13.9-r5 \
         libcrypto3=3.5.10-r0 \
         libssl3=3.5.10-r0 \
+        busybox=1.37.0-r32 \
+        busybox-binsh=1.37.0-r32 \
+        ssl_client=1.37.0-r32 \
     && rm /usr/local/bin/gosu \
     && ln -s /sbin/su-exec /usr/local/bin/gosu \
     && gosu postgres true

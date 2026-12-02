@@ -3901,6 +3901,8 @@ Decisão: manter o digest oficial e pins exatos, atualizando somente os três pa
 
 Validação local do primeiro corte f8fc947:7 controles do relatório passaram, inclusive recusa de HIGH depois de preservar evidência; as mensagens HIGH1/HIGH0 são fixtures sintéticas, não scans de imagem. UTF-8 estrito dos4arquivos e git diff --check passaram; push passou pelo hook. Revisão por outro agente confirmou pins, hashes e limites sem achados acionáveis, sem executar Docker. [PR256](https://github.com/Joaomagh/credpay/pull/256) aberta como draft; nenhum run apareceu na primeira consulta após abertura. Este registro não equivale a aprovação do CI.
 
+O [run nativo46948443142](https://github.com/Joaomagh/credpay/actions/runs/46948443142), head3126145, passou build/probe mas recusou corretamente HIGH3/CRITICAL0 nas duas arquiteturas. Inventários selecionados conferidos por SHA256: artefato15641114098/AMD64 22e822a53c27e004b0e5572c69e9c7a35000b57d655106524f962fdbd941490e;15642227568/ARM64 9b7234621441327c19975dc0d7b095c2a5f6ff651657e4aac6a882a0f6453eb9. Os três achados são CVE-2026-140044 em busybox/busybox-binsh/ssl_client1.37.0-r31, correção indicada r32. Os mesmos índices oficiais arquivados contêm r32 nos dois perfis, commit b52cea3aa8201f39769a614bd1a3d422eafc8a1c; secdb oficial Alpine3.24/main confirma o fix. Atualizar estes três pins e repetir o ensaio, sem supressão/waiver. Token Docker Hub expirado continua observado; fallback anônimo executou o build. Disparo manual pela UI confirmado após ausência de runs automáticos; fechar/reabrir PR não comprovou disparo dos demais gates. Causa ainda não estabelecida, sem atribuí-la ao conector ou alterar segurança.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 

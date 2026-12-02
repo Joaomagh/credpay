@@ -17,7 +17,7 @@
 
 - C04 integrado na PR254/main155ae3f após todos os gates no head ec0a334. Duas execuções Compose independentes46677807878/46678125124 passaram8 jornadas de contas+6 legadas cada, sem retries; Sonar97,4%/0 apontamentos novos/0% duplicação. Fronteira do ensaio HTTP em spec§9.194–9.195.
 - [ ] C05: fechar documentação da jornada e orientação de atualização local; distinguir testes técnicos de aceite pessoal/feedback. Atualizar recomendação de publicação após João reafirmar teto zero e perguntar por alternativa sem cartão.
-- Em execução: atualizar os pins disponíveis da candidata PostgreSQL (libxml2r5 e OpenSSL3.5.10-r0, confirmados nas duas arquiteturas em02/12) e repetir build/probe/scan nativos. Sem promoção ou acesso Docker local pelo agente.
+- Em execução PR256: libxml2r5/OpenSSL3.5.10-r0 passaram build/probe nativos, mas scan46948443142 recusou HIGH3 nas duas arquiteturas (CVE-2026-140044/BusyBox). Fix oficial1.37.0-r32 confirmado; repetir scan com os três pacotes corrigidos e demais gates. Sem promoção ou Docker local pelo agente.
 
 ## Próximo
 
