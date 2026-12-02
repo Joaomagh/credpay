@@ -3899,6 +3899,8 @@ Objetivo: remover o bloqueio de resolução observado em46567476985 sem promover
 
 Decisão: manter o digest oficial e pins exatos, atualizando somente os três pacotes indisponíveis/substituídos no índice. Configuração operacional não exige red artificial; o red de build existente e os controles de relatório são preservados. Aceite requer build, UID/inicialização/SQL/reinício e scan nativos AMD64/ARM64, revisão dos inventários e demais gates no head final. Restauração PR247, promoção, migração local, aceite pessoal e publicação permanecem etapas próprias. O comando gh não está no PATH desta sessão; usar o conector GitHub disponível, sem instalar CLI.
 
+Validação local do primeiro corte f8fc947:7 controles do relatório passaram, inclusive recusa de HIGH depois de preservar evidência; as mensagens HIGH1/HIGH0 são fixtures sintéticas, não scans de imagem. UTF-8 estrito dos4arquivos e git diff --check passaram; push passou pelo hook. Revisão por outro agente confirmou pins, hashes e limites sem achados acionáveis, sem executar Docker. [PR256](https://github.com/Joaomagh/credpay/pull/256) aberta como draft; nenhum run apareceu na primeira consulta após abertura. Este registro não equivale a aprovação do CI.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 
