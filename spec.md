@@ -3893,6 +3893,12 @@ Documentação C05 atualiza apresentação do fluxo de negócio e estado integra
 
 João reafirmou que não pode pagar e perguntou por alternativa sem cartão. Pesquisa oficial registrada em PUBLIC_DEMO_PLAN.md: Oracle exige cartão; Render+Neon é hipótese limitada, não equivalente à pilha Compose nem destino validado. Sono de15min/retomada aproximada1min versus timeout8s, memória, polling/outbox, broker, TLS e cotas precisam de prova. Sem cadastro, upgrade, pagamento, recursos ou mudança de arquitetura autorizada por essa análise. A investigação pode avançar sem depender de dados pessoais.
 
+### 9.196 Retomada — pins operacionais da candidata PostgreSQL — 02/12/2026
+
+Objetivo: remover o bloqueio de resolução observado em46567476985 sem promover a candidata ou alterar volumes. Índices oficiais Alpine3.24/main consultados nas duas arquiteturas confirmam libxml2=2.13.9-r5, libcrypto3/libssl3=3.5.10-r0 e su-exec=0.3-r0. SHA256 x86_64:d42f1b9f5dba0de6bcf23649a1d763b8d85d3d91ab5e976c7323e65af54add86; aarch64:b78769df2cbcd750e23007426d417b93d03daf88c9d75a306afc2f80506ff0c7. Revisões/commits de origem iguais nos dois índices: libxml2 ec25eb188b4f924b346a39bbb40c15c5d384459f, OpenSSL cfb6d6707229d0229667025f983ba271d3c02bec. Metadados em .local/security/postgres-pin-review, sem instalação de pacotes. Uma falha DNS na primeira consulta x86_64 foi resolvida pela repetição da mesma URL; não houve troca de fonte ou redução de verificação.
+
+Decisão: manter o digest oficial e pins exatos, atualizando somente os três pacotes indisponíveis/substituídos no índice. Configuração operacional não exige red artificial; o red de build existente e os controles de relatório são preservados. Aceite requer build, UID/inicialização/SQL/reinício e scan nativos AMD64/ARM64, revisão dos inventários e demais gates no head final. Restauração PR247, promoção, migração local, aceite pessoal e publicação permanecem etapas próprias. O comando gh não está no PATH desta sessão; usar o conector GitHub disponível, sem instalar CLI.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 
