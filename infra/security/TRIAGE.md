@@ -1,5 +1,13 @@
 # Triagem de dependências e imagens
 
+## Revalidação para fechamento — 02/12/2026
+
+A candidata derivada PostgreSQL17.12/Alpine3.24 na PR256/head58175ed passou build/probe/scan46949258338 em AMD64/ARM64 com zero achados nas cinco severidades, artefatos conferidos por hash (spec§9.196). Isso não promove o banco. No inventário geral46949996173/head e7bb21f, apps/JARs e base UBI10 não têm achados; Bookworm ativo17.11 conserva CRITICAL4/HIGH136. Alpine oficial17.11 com gosu tem CRITICAL1/HIGH58 e é outro alvo, não a candidata corrigida.
+
+RabbitMQ4.3.7/OTP27.3.4.19 agora registra HIGH7/CRITICAL0 nas duas arquiteturas: CVE-2026-140044 em BusyBox/binsh/ssl_client e CVE-2026-107494/124709 em libcrypto3/libssl3. Correção disponível no relatório não significa instalada; triagem/remediação e novos testes/scans são obrigatórios antes de publicação. Não há aceite residual ou supressão.
+
+O audit integral do frontend bloqueou Sonar46949996265 por GHSA-37g9-w4hg-h9qr/CVE-2026-140009 em ws8.21.0 transitivo de ferramentas Workers. Baseline oficial da correção8.23.0 e override da mesma major em avaliação, com audit red local e regressões previstas em spec§9.197. Não usar downgrade forçado nem excluir dependências dev do audit. Os seis riscos históricos Sonar PR243 continuam com seus limites próprios.
+
 ## Candidata isolada em avaliação — 17/11/2026
 
 A [PR #243](https://github.com/Joaomagh/credpay/pull/243) integrou o teste do proxy no runtime local Workers após7checks/gate verdes; o bot Sonar indicou6 novos riscos de dependência ainda não triados. Isso não altera o bloqueio da imagem PostgreSQL. Próximo experimento: [PostgreSQL17.12/Alpine3.24 derivado](postgres-candidate/README.md), com `su-exec`0.3-r0 substituindo o binário Go `gosu` no filesystem final. Base oficial fixada por digest; o CI nativo deve executar inicialização, escrita, reinício em volume próprio e scan completo. Até revisar resultados em AMD64/ARM64, a candidata não é baseline aprovada, não toca volumes Bookworm e não autoriza URL pública. Nenhum achado foi suprimido ou aceito.
