@@ -1,0 +1,107 @@
+package br.com.credpay.transacoes.api;
+
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.UUID;
+
+import br.com.credpay.transacoes.application.BuscarTransacao;
+import br.com.credpay.transacoes.application.CriarTransacao;
+import tools.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/**
+ * No perfil público de plataforma o simulador legado continua no código, mas fica inacessível pelo servidor:
+ * esconder a navegação não basta.
+ */
+@WebMvcTest(value = TransacaoController.class, properties = "CREDPAY_ORIGIN_TOKEN=" + PerfilPlataformaSecurityTest.ORIGEM)
+@Import({SessaoDemoConfiguration.class, SessaoDemoController.class})
+@ActiveProfiles("public-platform")
+@AutoConfigureMockMvc(print = MockMvcPrint.NONE)
+class PerfilPlataformaSecurityTest {
+
+    static final String ORIGEM = "origem-ficticia-de-teste-com-mais-de-43-caracteres_0123456789";
+    private static final UUID CONTA = UUID.fromString("0774a5ae-25d6-4b23-9980-70bdd6b44ab0");
+    private static final Instant AGORA = Instant.parse("2026-12-04T12:00:00Z");
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private ObjectMapper json;
+
+    @MockitoBean
+    private CriarTransacao criarTransacao;
+
+    @MockitoBean
+    private BuscarTransacao buscarTransacao;
+
+    @MockitoBean
+    private JdbcTemplate jdbc;
+
+    @MockitoBean(name = "clock")
+    private Clock relogio;
+
+    @BeforeEach
+    void relogioFixo() {
+        when(relogio.instant()).thenReturn(AGORA);
+    }
+
+    @Test
+    void sessaoValidaPeloProxyDeveFuncionarNasRotasDeConta() throws Exception {
+        mvc.perform(viaProxy(get("/auth/sessao")).session(sessao())).andExpect(status().isOk());
+    }
+
+    @Test
+    void simuladorLegadoDeveSerRecusadoMesmoComSessaoECsrf() throws Exception {
+        var sessao = sessao();
+        var csrf = csrf(sessao);
+        mvc.perform(viaProxy(post("/transacoes")).session(sessao).header("X-CSRF-TOKEN", csrf)
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"valor\":\"10.00\",\"moeda\":\"BRL\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(viaProxy(get("/transacoes/" + UUID.randomUUID())).session(sessao))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(criarTransacao, buscarTransacao);
+    }
+
+    private MockHttpServletRequestBuilder viaProxy(MockHttpServletRequestBuilder pedido) {
+        return pedido.header("X-CredPay-Origin", ORIGEM).header("X-Forwarded-Proto", "https");
+    }
+
+    private MockHttpSession sessao() {
+        var conta = new ContaDemoPrincipal(CONTA, "cliente-conta", "hash-ficticio");
+        var autenticacao = UsernamePasswordAuthenticationToken.authenticated(conta, null, conta.getAuthorities());
+        var sessao = new MockHttpSession();
+        sessao.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                new SecurityContextImpl(autenticacao));
+        sessao.setAttribute("credpay.public.loginAt", AGORA);
+        return sessao;
+    }
+
+    private String csrf(MockHttpSession sessao) throws Exception {
+        var resposta = mvc.perform(viaProxy(get("/auth/csrf")).session(sessao)).andExpect(status().isOk()).andReturn();
+        return json.readTree(resposta.getResponse().getContentAsString()).path("token").asText();
+    }
+}

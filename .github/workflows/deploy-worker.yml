@@ -1,0 +1,91 @@
+name: Deploy Worker
+
+# Publica o Angular (perfil de contas) e o proxy no Cloudflare Workers Free a cada push na main. O código só chega
+# à main por PR com o workflow Frontend Angular verde; o job usa o próprio commit do push (nunca código de fork).
+# Requer segredos do repositório: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID e CREDPAY_ORIGIN_TOKEN, além da
+# variável CREDPAY_API_ORIGIN (URL do Render). Sem eles o job termina sem publicar. Guia: docs/DEPLOY.md
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/deploy-worker.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy public Worker
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check deployment configuration
+        id: config
+        working-directory: .
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CREDPAY_ORIGIN_TOKEN: ${{ secrets.CREDPAY_ORIGIN_TOKEN }}
+          CREDPAY_API_ORIGIN: ${{ vars.CREDPAY_API_ORIGIN }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ -n "$CREDPAY_ORIGIN_TOKEN" ] \
+              && [ -n "$CREDPAY_API_ORIGIN" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo 'Deployment secrets or CREDPAY_API_ORIGIN are not configured; nothing was published.' | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Check out the tested commit
+        if: ${{ steps.config.outputs.ready == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install verified Node runtime in temporary directory
+        if: ${{ steps.config.outputs.ready == 'true' }}
+        shell: bash
+        working-directory: .
+        run: |
+          directory="$RUNNER_TEMP/credpay-frontend-node"
+          mkdir -p "$directory"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 \
+            https://nodejs.org/dist/v24.22.1/node-v24.22.1-linux-x64.tar.xz \
+            --output "$directory/node.tar.xz"
+          printf '%s  %s\n' 6c172a9ab6718f7b801fb5a7bd486af2ee5e32758086a04b84fcce2aa77095e6 \
+            "$directory/node.tar.xz" | sha256sum --check --status
+          tar -xJf "$directory/node.tar.xz" -C "$directory"
+          echo "$directory/node-v24.22.1-linux-x64/bin" >> "$GITHUB_PATH"
+
+      - name: Resolve exactly the lockfile without install scripts
+        if: ${{ steps.config.outputs.ready == 'true' }}
+        run: |
+          test "$(node --version)" = v24.22.1
+          npm ci --ignore-scripts --no-fund
+
+      - name: Build accounts bundle
+        if: ${{ steps.config.outputs.ready == 'true' }}
+        run: npm run build -- --configuration production,contas
+
+      - name: Deploy Worker and origin secret
+        if: ${{ steps.config.outputs.ready == 'true' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CREDPAY_ORIGIN_TOKEN: ${{ secrets.CREDPAY_ORIGIN_TOKEN }}
+          CREDPAY_API_ORIGIN: ${{ vars.CREDPAY_API_ORIGIN }}
+        run: |
+          npx --no-install wrangler deploy --config wrangler.jsonc --var "API_ORIGIN:$CREDPAY_API_ORIGIN" \
+            --message "${GITHUB_SHA::12}"
+          printf '%s' "$CREDPAY_ORIGIN_TOKEN" | npx --no-install wrangler secret put API_ORIGIN_TOKEN --config wrangler.jsonc

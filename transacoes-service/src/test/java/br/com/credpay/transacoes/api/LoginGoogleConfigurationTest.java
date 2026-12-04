@@ -61,6 +61,19 @@ class LoginGoogleConfigurationTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    @Test
+    void configurar_perfilDePlataformaDeveExigirRetornoHttps() {
+        var local = ambiente("http://localhost:4200/auth/retorno/google", false);
+        local.setActiveProfiles("public-platform", "sessao-demo", "google-login");
+        assertThatThrownBy(() -> configuracao.registrosGoogle(local))
+                .isInstanceOf(IllegalStateException.class).hasMessage("Configuração Google inválida");
+
+        var publico = ambiente("https://credpay.example.workers.dev/auth/retorno/google", false);
+        publico.setActiveProfiles("public-platform", "sessao-demo", "google-login");
+        assertThat(configuracao.registrosGoogle(publico).findByRegistrationId("google").getRedirectUri())
+                .isEqualTo("https://credpay.example.workers.dev/auth/retorno/google");
+    }
+
     private MockEnvironment ambiente(String retorno, boolean publico) {
         var ambiente = new MockEnvironment().withProperty("CREDPAY_GOOGLE_CLIENT_ID", "cliente-ficticio")
                 .withProperty("CREDPAY_GOOGLE_CLIENT_SECRET", "segredo-ficticio-nao-real")

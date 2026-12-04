@@ -1,0 +1,38 @@
+name: Keep demo API awake
+
+# Decisão de João em 04/12/2026: evitar a espera de 1–2 min do primeiro visitante da demo pública.
+# Uma leitura sem banco (GET /auth/metodos) pela URL pública a cada ~10 min mantém o Render Free acordado;
+# o Neon continua podendo suspender, porque essa rota não abre conexão. Uma instância Free cabe nas
+# 750 h/mês do Render. Para desligar, apague a variável CREDPAY_PUBLIC_URL ou desative este workflow.
+# Limites: o agendamento do GitHub pode atrasar e é pausado após 60 dias sem atividade no repositório.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-api-awake
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    name: Read public login methods
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Request a read-only endpoint through the public Worker
+        env:
+          CREDPAY_PUBLIC_URL: ${{ vars.CREDPAY_PUBLIC_URL }}
+        run: |
+          if [ -z "$CREDPAY_PUBLIC_URL" ]; then
+            echo 'CREDPAY_PUBLIC_URL is not configured; nothing was requested.'
+            exit 0
+          fi
+          case "$CREDPAY_PUBLIC_URL" in https://*) ;; *) echo 'CREDPAY_PUBLIC_URL must be https' >&2; exit 1;; esac
+          code=$(curl -s -o /dev/null -m 150 --retry 2 --retry-delay 20 -w '%{http_code}' \
+            -H 'Accept: application/json' "${CREDPAY_PUBLIC_URL%/}/auth/metodos" || true)
+          echo "HTTP $code"
+          # 502/503/504 enquanto a plataforma acorda não é falha do workflow; a próxima execução confere de novo.
+          case "$code" in 200|502|503|504) ;; *) echo "Unexpected status $code" >&2; exit 1;; esac

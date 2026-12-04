@@ -1,0 +1,36 @@
+# Blueprint do Render: somente a API de cobranças no plano Free (sem cartão).
+# Banco: Neon Free (PostgreSQL gerenciado). Frontend e proxy: Cloudflare Workers (frontend/wrangler.jsonc).
+# Segredos (sync: false) são preenchidos por João no painel do Render; nunca no Git ou no chat.
+# Guia passo a passo: docs/DEPLOY.md
+services:
+  - type: web
+    name: credpay-api
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./infra/render/transacoes.Dockerfile
+    dockerContext: .
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - transacoes-service/src/main/**
+        - transacoes-service/pom.xml
+        - infra/render/**
+    envVars:
+      # public-platform sozinho libera e-mail/senha; acrescente ",google-login" depois de configurar o Google.
+      - key: SPRING_PROFILES_ACTIVE
+        value: public-platform
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: CREDPAY_ORIGIN_TOKEN
+        sync: false
+      - key: CREDPAY_GOOGLE_CLIENT_ID
+        sync: false
+      - key: CREDPAY_GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: CREDPAY_GOOGLE_REDIRECT_URI
+        sync: false

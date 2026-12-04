@@ -1,0 +1,120 @@
+name: Render Image CI
+
+# Constrói a imagem pública da API (infra/render/transacoes.Dockerfile) e a executa com os limites do Render Free
+# (512 MB, 0,1 CPU), somente com PostgreSQL e sem RabbitMQ. Mede início e memória; não publica nada.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "transacoes-service/src/main/**"
+      - "transacoes-service/pom.xml"
+      - "infra/render/**"
+      - "render.yaml"
+      - ".github/workflows/render-image-ci.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "transacoes-service/src/main/**"
+      - "transacoes-service/pom.xml"
+      - "infra/render/**"
+      - "render.yaml"
+      - ".github/workflows/render-image-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-image-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Build and smoke Render image under Free limits
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build public API image
+        run: docker build -f infra/render/transacoes.Dockerfile -t credpay-api:render .
+
+      - name: Start PostgreSQL without broker
+        run: |
+          db_secret=$(openssl rand -hex 24)
+          echo "::add-mask::$db_secret"
+          echo "CI_DB_SECRET=$db_secret" >> "$GITHUB_ENV"
+          docker network create credpay-render
+          docker run -d --name pg --network credpay-render \
+            -e POSTGRES_DB=credpay -e POSTGRES_USER=credpay -e POSTGRES_PASSWORD="$db_secret" \
+            postgres@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994
+          for _ in $(seq 1 60); do
+            docker exec pg pg_isready -U credpay -d credpay >/dev/null 2>&1 && exit 0
+            sleep 1
+          done
+          echo 'PostgreSQL did not become ready' >&2
+          exit 1
+
+      # JAVA_TOOL_OPTIONS=-Xshare:on faz a JVM recusar o início se o arquivo CDS da imagem não puder ser usado.
+      - name: Start API with Render Free limits and measure readiness
+        run: |
+          token=$(openssl rand -base64 48 | tr '+/' '-_' | tr -d '=\n')
+          echo "::add-mask::$token"
+          echo "CREDPAY_ORIGIN_TOKEN=$token" >> "$GITHUB_ENV"
+          docker run -d --name api --network credpay-render --memory=512m --memory-swap=512m --cpus=0.1 \
+            -p 127.0.0.1:10000:10000 -e PORT=10000 \
+            -e SPRING_DATASOURCE_URL=jdbc:postgresql://pg:5432/credpay \
+            -e SPRING_DATASOURCE_USERNAME=credpay -e SPRING_DATASOURCE_PASSWORD="$CI_DB_SECRET" \
+            -e CREDPAY_ORIGIN_TOKEN="$token" -e JAVA_TOOL_OPTIONS=-Xshare:on \
+            credpay-api:render
+          start=$(date +%s)
+          for _ in $(seq 1 480); do
+            code=$(curl -s -m 30 -o /dev/null -w '%{http_code}' -H "X-CredPay-Origin: $token" \
+              -H 'X-Forwarded-Proto: https' http://127.0.0.1:10000/auth/csrf || true)
+            if [ "$code" = 200 ]; then
+              echo "READY_SECONDS=$(( $(date +%s) - start ))" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' api)" != true ]; then
+              docker logs api 2>&1 | tail -80
+              echo 'API container stopped before readiness' >&2
+              exit 1
+            fi
+            sleep 1
+          done
+          echo "Last HTTP status from /auth/csrf: ${code:-none}" >&2
+          docker logs api 2>&1 | tail -80
+          echo 'API did not become ready in 480 s with 0.1 CPU' >&2
+          exit 1
+
+      - name: Verify proxy boundary, secure cookie and closed legacy simulator
+        run: |
+          base=http://127.0.0.1:10000
+          proxy=(-H "X-CredPay-Origin: $CREDPAY_ORIGIN_TOKEN" -H 'X-Forwarded-Proto: https')
+          expect() { [ "$2" = "$3" ] || { echo "$1: expected $3, got $2" >&2; exit 1; }; }
+          expect 'without origin token' "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' $base/auth/csrf)" 403
+          expect 'without https at edge' "$(curl -s -o /dev/null -w '%{http_code}' -H "X-CredPay-Origin: $CREDPAY_ORIGIN_TOKEN" $base/auth/csrf)" 403
+          expect 'plain http declared' "$(curl -s -o /dev/null -w '%{http_code}' -H "X-CredPay-Origin: $CREDPAY_ORIGIN_TOKEN" -H 'X-Forwarded-Proto: http' $base/auth/csrf)" 403
+          headers=$(curl -s -D - -o /dev/null "${proxy[@]}" $base/auth/csrf)
+          echo "$headers" | grep -i '^set-cookie: JSESSIONID=' | grep -q 'Secure' || { echo 'session cookie is not Secure' >&2; exit 1; }
+          echo "$headers" | grep -i '^set-cookie: JSESSIONID=' | grep -q 'HttpOnly' || { echo 'session cookie is not HttpOnly' >&2; exit 1; }
+          expect 'login methods' "$(curl -s -o /dev/null -w '%{http_code}' "${proxy[@]}" $base/auth/metodos)" 200
+          expect 'legacy simulator anonymous' "$(curl -s -o /dev/null -w '%{http_code}' "${proxy[@]}" $base/transacoes/00000000-0000-0000-0000-000000000001)" 401
+          case "$(curl -s -o /dev/null -w '%{http_code}' "${proxy[@]}" $base/actuator/health)" in 401|403|404) ;; *) echo 'management exposed on public port' >&2; exit 1;; esac
+          if docker logs api 2>&1 | grep -qF "$CREDPAY_ORIGIN_TOKEN"; then echo 'origin token leaked to logs' >&2; exit 1; fi
+          if docker logs api 2>&1 | grep -qi 'amqp\|rabbit.*refused'; then echo 'unexpected broker connection attempt' >&2; exit 1; fi
+
+      - name: Record memory after smoke
+        if: always()
+        run: |
+          docker stats --no-stream --format 'MEMORY={{.MemUsage}} CPU={{.CPUPerc}}' api | tee -a "$GITHUB_STEP_SUMMARY" || true
+          docker logs api 2>&1 | grep -E 'Started TransacoesServiceApplication|Successfully applied|ERROR' | tail -10 || true
+
+      - name: Clean up
+        if: always()
+        run: |
+          docker rm -f api pg >/dev/null 2>&1 || true
+          docker network rm credpay-render >/dev/null 2>&1 || true

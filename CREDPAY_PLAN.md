@@ -74,6 +74,68 @@ O projeto estará pronto para portfólio quando João conseguir:
 
 João considerou uma interface Angular com design explorado no Google Stitch e depois pediu priorizar o backlog, preservando somente o briefing. `docs/FRONTEND_BRIEF.md` guarda o recorte futuro: criar transação, acompanhar estado e consultar por ID usando contratos existentes. Frontend não é critério para encerrar esta v1; a preparação inicial não criou dependências, tela externa ou aplicação. João retomou explicitamente a implementação em22/10, após a primeira demo Compose local: frontend/ inicia a etapa Angular em paralelo ao acompanhamento dos aceites pessoais restantes, com uma única frente de implementação. Isso não torna frontend requisito retroativo nem declara encerrada a v1 backend.
 
+## 1.1 Proposta de fechamento para recrutadores — 03/12/2026
+
+**Estado: M0 aprovado por João em04/12/2026** ("Aprovar recorte"): perfil público somente de cobranças em Cloudflare Workers + Render Free + Neon Free, legado preservado no repositório/CI. Contas, segredos e aceite do destino continuam com João; guia em docs/DEPLOY.md. Texto original da proposta abaixo.
+
+**Proposta original (03/12):** João pediu interromper a sequência de fechamento técnico e elaborar um plano detalhado para entregar o MVP completo aos recrutadores. A execução da restauração PR247 fica pausada, com seu teste local preservado. A PR256 foi integrada em main c27d9e3 após11checks verdes no head f335851.
+
+### Resultado e escopo fechado
+
+Entregar URL HTTPS em que um visitante cria sua própria conta vazia, cadastra cliente, cria cobrança, consulta abertas/vencidas/pagas, registra recebimento integral manual e consulta histórico. Desktop/celular, isolamento, persistência, repetição segura, mensagens claras e apresentação profissional fazem parte da entrega. Google permanece principal e e-mail/senha continua alternativa. A indicação Paga é manual, sem confirmação bancária. Usar dados de negócio fictícios.
+
+O código de C01–C04/C07–C09 já foi integrado. Falta comprovar a versão atual no ambiente pessoal e no destino público, concluir controles operacionais desse destino e preparar a apresentação. CI não substitui esses aceites. Confirmação de e-mail/recuperação própria não existem; comunicar o limite e manter uso real fora deste recorte.
+
+### Decisão de publicação recomendada
+
+Propor um perfil público somente de cobranças: Angular/Worker, um aplicativo Spring Boot e PostgreSQL gerenciado. Manter simulador, RabbitMQ, segundo serviço, Compose completo, contratos e testes existentes no repositório. Cobranças não chama RabbitMQ; isso permite testar uma implantação com menos componentes. A escolha anterior de publicar toda a pilha Compose permanece vigente até João aprovar este recorte.
+
+Render Free + Neon Free é o primeiro candidato a uma prova delimitada, com Cloudflare já preparado para frontend/proxy. Condições oficiais reconferidas em03/12: [Render](https://render.com/docs/free) documenta suspensão após15min sem tráfego, retomada aproximada1min, armazenamento efêmero e suspensão de serviços/builds sem forma de pagamento ao exceder determinadas franquias; [Neon](https://neon.com/pricing) informa Free sem cartão e sem prazo de expiração. Isso não comprova elegibilidade da conta, compatibilidade, capacidade ou custo operacional da aplicação. Se pedir cartão/plano pago, interromper esse destino. Não criar tráfego artificial para evitar suspensão.
+
+Banco público começa vazio, com migrations reais. Não transportar dados pessoais/volumes locais para a nuvem. Assim, restauração Bookworm→Alpine e promoção da candidata local podem continuar separadamente da URL gerenciada; backup/restauração do banco efetivamente publicado continuam obrigatórios. Não alegar auditoria do sistema operacional do serviço gerenciado ou aceitar seus riscos automaticamente.
+
+### Entregas e critérios de saída
+
+| Ordem | Entrega / atividades | Critério de saída | Responsável / dependência |
+| --- | --- | --- | --- |
+| M0 | Aprovar recorte público e congelar escopo; classificar pendências como bloqueio do produto, da publicação ou evolução | Uma arquitetura de publicação escolhida e uma lista fechada de aceites; nenhuma contratação/deploy presumidos | João decide; engenharia registra |
+| M1 | Atualizar aplicativo/frontend do checkout integrado conforme COBRANCAS_DEMO.md; percorrer jornada desktop/celular com dados fictícios, duas identidades e reinício; registrar bugs observados | João completa cliente→cobrança vencida→recebimento→histórico; dados permanecem após reentrada/reinício e outra conta não acessa; problemas de jornada corrigidos com TDD | Operações Docker por João; investigação/correção pela engenharia |
+| M2 | Provar perfil público sem legado ativo e viabilidade do candidato de hospedagem | Inicialização e jornada reais sem broker; /transacoes recusada no backend e proxy; sem outbox/polling/consumidores do legado; health exige banco; memória, JDBC/TLS, migrações, cold start e cotas medidos | Engenharia após M0; contas/termos por João; qualquer recurso ou deploy de ensaio exige configuração revisável e autorização específica |
+| M3 | Fechar autenticação/operação do destino: Google, cookie Secure, CSRF, identidade de origem, IP confiável e limites, retenção, erros/cold start, backup e restauração | Configuração Google pronta para público externo e contrato testado com emissor de teste; HTTPS e fronteira do proxy testados contra spoofing; dados isolados; quotas/expurgo demonstrados; backup de dados fictícios do produto restaurado em banco novo | Engenharia; configuração Google/segredos por João, fora do chat |
+| M4 | Montar configuração de publicação/rollback revisável, conferir inventário dos componentes publicados e gates finais; publicar após autorização específica | URL HTTPS externa; conta Google fora da lista prévia de usuários de teste OAuth consegue entrar; SHA identificável e rollback ensaiado; nenhuma falha de gate, vulnerabilidade bloqueante ou revisão pendente contornada | Engenharia prepara; João autoriza destino/deploy |
+| M5 | Fazer aceite externo e concluir apresentação: README, link da demo, imagens fictícias, fluxo e arquitetura atual/legado explicados; roteiro curto de demonstração | Pessoa externa consegue entrar e percorrer a jornada; João reproduz e explica o fluxo; README permite entender produto e abrir demo rapidamente | Engenharia e João; feedback real registrado quando disponível |
+
+**M2 é uma prova com decisão de continuar/parar.** Primeiro provar startup, conexão, migração, sessão e um cadastro no candidato. Se memória, TLS, conta sem cartão ou cota inviabilizarem o caminho, registrar evidência e levar uma alternativa concreta a João. Não passar outra sequência de incrementos procurando fornecedores ou adaptando toda a aplicação sem essa prova.
+
+### Detalhamento dos aceites de operação
+
+- Perfil público: bloquear rotas legadas também no servidor; esconder navegação não basta. Preservar regressão do Compose completo em seu perfil atual. Não remover código/eventos/tabelas históricos nem criar outro serviço.
+- TLS: conferir navegador→frontend/proxy→origem e acesso ao banco. O contrato atual exige TLS direto na aplicação; terminação da plataforma precisa de contrato de confiança explícito e testes negativos antes de qualquer adaptação. Não simplesmente desligar TLS, CSRF ou validação de certificados para conseguir publicar.
+- Cold start: preparar leitura inicial segura e estado de espera compreensível; propor limite de espera de120s para a primeira abertura e medir após inatividade. Não repetir POST de cobrança/recebimento automaticamente. Se o destino não cumprir a experiência acordada, retornar à decisão de hospedagem.
+- Capacidade: medir memória/processo, tamanho do pool, conexões, tempo de início e consumo em repouso. Usar uma instância inicialmente; limites em memória não são orçamento distribuído. Não ativar polling do simulador apenas para manter processo/banco acordados.
+- Dados: definir e informar prazo de retenção da demonstração, quotas e expurgo antes de abrir cadastro público. Proposta inicial para refinamento: até10clientes/30cobranças por conta e expiração após7dias de inatividade. Exigir mensagens úteis quando atingir limite e comprovar remoção física com relógio controlado; não prometer expurgo ainda inexistente.
+- Recuperação: popular somente dados fictícios dos esquemas reais, gerar backup, restaurar em banco separado e validar contas/vínculos, clientes, cobranças, recebimentos, valores, histórico e migrations. O teste de tabela sintética da PR247 não prova sozinho essa recuperação.
+- Segurança: revisar runtime/banco/componentes realmente implantados, acesso entre contas, sessão, registro/login, abuso, corpo/precisão monetária e segredos. Seis riscos históricos Sonar conservam sua pendência; gate novo ou audit0 não os encerra por contagem. Remediação do broker continua obrigatória antes de uma implantação que o inclua.
+- Experiência: entrada direta na área útil, conta vazia, nomes de negócio, estados vazios instrutivos, carregamento/erro visível, teclado, celular e temas. Não ampliar para um redesign ou dashboard novo sem uma falha observada que o justifique.
+
+### Execução e limite de escopo
+
+Uma frente de implementação e uma PR por entrega coerente, com análise/revisão em paralelo. TDD focado red→green para cada comportamento; suíte afetada e CI final antes de integrar. Consolidar alterações revisadas antes de disparar gates completos; repetir por mudança, falha ou dúvida concreta. Registrar evidência uma vez na spec e manter task curta. Incidente externo não justifica tentativas cegas, dispensa de teste ou alegação de horas trabalhadas.
+
+Na retomada, cada entrega deve ter tarefas que caibam em um incremento e terminar com algo observável. Após M2, estimar o restante usando o resultado real da hospedagem; antes disso, não prometer data de URL. Nenhuma fase pode terminar apenas com documentação ou aumento de contagem de testes quando seu aceite exige jornada operando.
+
+Ficam fora deste fechamento: provedor/PIX/cartão reais, parcelamento/juros/recebimento parcial/estorno, piloto com dados reais, novos dashboards/relatórios/exportações, MongoDB, k3s, Grafana/Prometheus e Jenkins, pesquisa de sandbox e publicação do simulador. Confirmação de e-mail/recuperação própria são evolução anterior ao uso real, mantendo seus limites explícitos na demo. O feedback de público mede utilidade e será registrado separadamente; não inventar adoção para concluir o portfólio.
+
+### Definição final de pronto
+
+- URL pública HTTPS abre fora do computador de João, inclusive após inatividade; limitações do gratuito são visíveis.
+- Google e e-mail/senha permitem acesso; primeira conta vazia e sem associação automática por e-mail.
+- Cliente→cobrança→situação→recebimento integral manual→histórico funciona em desktop/celular.
+- Duas contas isoladas; reentrada/reinício preservam dados; replay não duplica recebimento/cobrança.
+- Expurgo/quotas, backup/restauração e rollback do destino comprovados, com dados fictícios.
+- CI/gates/revisão e inventário do SHA final aprovados, com achados históricos e limites preservados.
+- README/link/imagens e explicação pessoal de João concluídos; nenhum uso real ou pagamento alegado.
+
 ## 2. Fluxo de negócio v1 — simulador existente
 
 ```text

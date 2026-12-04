@@ -14,6 +14,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpMethod;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -40,10 +41,15 @@ class SessaoDemoConfiguration {
     private static final String LOGIN = "/auth/login";
 
     @Bean
-    @Profile("public-demo")
+    @Profile({"public-demo", "public-platform"})
     SessaoDemoPublica sessaoPublica(@Qualifier("clock") Clock relogio, Environment ambiente) {
-        TransportePublicoConfiguration.validar(ambiente);
-        return new SessaoDemoPublica(relogio, ambiente.getProperty("CREDPAY_ORIGIN_TOKEN"));
+        var tlsNaBorda = ambiente.acceptsProfiles(Profiles.of("public-platform"));
+        if (tlsNaBorda) {
+            TransportePlataformaConfiguration.validar(ambiente);
+        } else {
+            TransportePublicoConfiguration.validar(ambiente);
+        }
+        return new SessaoDemoPublica(relogio, ambiente.getProperty("CREDPAY_ORIGIN_TOKEN"), tlsNaBorda);
     }
 
     @Bean
@@ -63,7 +69,16 @@ class SessaoDemoConfiguration {
             @Qualifier("clock") Clock relogio,
             ObjectProvider<SessaoDemoPublica> politicaPublica,
             ObjectProvider<ClientRegistrationRepository> registrosGoogle,
-            ObjectProvider<CadastroContaExterna> cadastroExterno) {
+            ObjectProvider<CadastroContaExterna> cadastroExterno, Environment ambiente) {
+        // No perfil público de plataforma o simulador legado não é exposto; demais rotas seguem iguais.
+        var legado = !ambiente.acceptsProfiles(Profiles.of("public-platform"));
+        var consultasAutenticadas = legado
+                ? new String[] {"/auth/sessao", "/transacoes/{id}", "/clientes", "/clientes/{id}", "/cobrancas",
+                    "/cobrancas/{id}"}
+                : new String[] {"/auth/sessao", "/clientes", "/clientes/{id}", "/cobrancas", "/cobrancas/{id}"};
+        var escritasAutenticadas = legado
+                ? new String[] {"/transacoes", "/clientes", "/cobrancas", "/cobrancas/{id}/recebimento"}
+                : new String[] {"/clientes", "/cobrancas", "/cobrancas/{id}/recebimento"};
         var autenticador = new DaoAuthenticationProvider(usuario -> {
             var entrada = usuario.contains("@") ? usuario.trim().toLowerCase(Locale.ROOT) : usuario;
             return jdbc.query("""
@@ -83,10 +98,8 @@ class SessaoDemoConfiguration {
                 .authorizeHttpRequests(acesso -> acesso
                         .requestMatchers(HttpMethod.GET, "/auth/csrf", "/auth/metodos", "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/registro").anonymous()
-                        .requestMatchers(HttpMethod.GET, "/auth/sessao", "/transacoes/{id}",
-                                "/clientes", "/clientes/{id}", "/cobrancas", "/cobrancas/{id}").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/transacoes", "/clientes", "/cobrancas",
-                                "/cobrancas/{id}/recebimento").authenticated()
+                        .requestMatchers(HttpMethod.GET, consultasAutenticadas).authenticated()
+                        .requestMatchers(HttpMethod.POST, escritasAutenticadas).authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(erros -> erros.authenticationEntryPoint(
                         (req, resp, erro) -> resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED)))
