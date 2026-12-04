@@ -14,6 +14,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import br.com.credpay.transacoes.application.CotaContaExcedidaException;
+import br.com.credpay.transacoes.application.LimitesConta;
 import br.com.credpay.transacoes.application.Cobrancas;
 import br.com.credpay.transacoes.application.ClienteNaoEncontradoException;
 import br.com.credpay.transacoes.application.ConflitoIdempotenciaException;
@@ -161,7 +163,17 @@ class CobrancaControllerTest {
     @Test
     void informaConflitoSemSobrescreverPedido() throws Exception {
         when(cobrancas.criar(CONTA, CHAVE, pedido())).thenThrow(new ConflitoIdempotenciaException());
-        mvc.perform(criar(CORPO)).andExpect(status().isConflict());
+        mvc.perform(criar(CORPO)).andExpect(status().isConflict()).andExpect(jsonPath("$.cota").doesNotExist());
+    }
+
+    @Test
+    void informaCotaDaDemonstracaoComRecursoELimite() throws Exception {
+        when(cobrancas.criar(CONTA, CHAVE, pedido()))
+                .thenThrow(new CotaContaExcedidaException(LimitesConta.Recurso.COBRANCAS, 30));
+        mvc.perform(criar(CORPO)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.cota").value("cobrancas"))
+                .andExpect(jsonPath("$.limite").value(30))
+                .andExpect(jsonPath("$.detail").value("Limite da demonstração: até 30 cobranças por conta."));
     }
 
     @Test

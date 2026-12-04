@@ -9,6 +9,7 @@ import { BillsApi } from './bills-api';
 import { Client } from './client';
 import { ClientsApi } from './clients-api';
 import { SessionContext } from './session-context';
+import { quotaMessage } from './quota-message';
 import { retryMessage } from './retry-message';
 import { displayAmount } from './transaction';
 
@@ -115,7 +116,7 @@ export class BillCreatePage {
         try { this.journal.save(this.account!.id,intent,bill); }
         catch { this.error.set('Cobrança confirmada. Não foi possível guardar a confirmação nesta aba; o pedido original foi preservado para um reenvio seguro.'); }
       },
-      error:error=>this.error.set(retryMessage(error,'tentar confirmar novamente') ?? (error.status===409
+      error:error=>this.error.set(quotaMessage(error) ?? retryMessage(error,'tentar confirmar novamente') ?? (error.status===409
         ? 'Este pedido está em conflito. Os dados foram preservados; não criamos outra cobrança automaticamente.'
         : error.status===404 ? 'Cliente não encontrado na sua conta. O pedido foi preservado.'
           : 'Não foi possível confirmar a cobrança. Tente novamente: o mesmo pedido será enviado, sem criar uma duplicata.'))

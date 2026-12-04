@@ -94,6 +94,14 @@ describe('Criar cobrança por cliente',()=>{
     http.expectNone('/cobrancas');
   });
 
+  it('informa a cota da demonstração sem confundir com conflito de pedido',async()=>{
+    const fixture=mount(); await fill(fixture); submit(fixture);
+    http.expectOne('/cobrancas').flush({cota:'cobrancas',limite:30},{status:409,statusText:'Conflict'});
+    fixture.detectChanges(); await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('Limite da demonstração atingido: até 30 cobranças por conta.');
+    expect(fixture.nativeElement.textContent).not.toContain('Este pedido está em conflito');
+  });
+
   it('recupera pedido após falha e reload e repete exatamente a mesma chave e corpo',async()=>{
     const first=mount(); await fill(first); submit(first);
     const request=http.expectOne('/cobrancas');

@@ -10,15 +10,18 @@ import org.springframework.stereotype.Service;
 class ClientesService implements Clientes {
 
     private final ClienteRepository repository;
+    private final LimitesConta limites;
 
-    ClientesService(ClienteRepository repository) {
+    ClientesService(ClienteRepository repository, LimitesConta limites) {
         this.repository = repository;
+        this.limites = limites;
     }
 
     @Override
     @Transactional
     public Resultado cadastrar(UUID contaId, String nome) {
         var cliente = new Cliente(UUID.randomUUID(), contaId, nome);
+        limites.exigirVaga(contaId, LimitesConta.Recurso.CLIENTES);
         repository.inserir(cliente);
         return new Resultado(cliente.id(), cliente.nome());
     }

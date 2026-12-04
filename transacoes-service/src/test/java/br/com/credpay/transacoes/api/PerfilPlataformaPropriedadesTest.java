@@ -27,6 +27,8 @@ class PerfilPlataformaPropriedadesTest {
             assertThat(ambiente.getProperty("server.address")).isEqualTo("0.0.0.0");
             assertThat(ambiente.getProperty("management.server.address")).isEqualTo("127.0.0.1");
             assertThat(ambiente.getProperty("server.ssl.enabled")).isEqualTo("false");
+            assertThat(ambiente.getProperty("credpay.demo.cotas.clientes")).isEqualTo("10");
+            assertThat(ambiente.getProperty("credpay.demo.cotas.cobrancas")).isEqualTo("30");
         }
     }
 

@@ -16,12 +16,14 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class ClientesServiceTest {
 
+    private static final LimitesConta SEM_LIMITE = (conta, recurso) -> { };
+
     private static final UUID CONTA = UUID.fromString("9e80abcf-a0fe-4636-94ed-04fec4879e0c");
 
     @Test
     void cadastrar_devePersistirClienteDaConta_semImporUnicidadePorNome() {
         var persistidos = new ArrayList<Cliente>();
-        var service = new ClientesService(new RepositorioFixture(persistidos));
+        var service = new ClientesService(new RepositorioFixture(persistidos), SEM_LIMITE);
 
         var primeiro = service.cadastrar(CONTA, " Cliente Exemplo ");
         var segundo = service.cadastrar(CONTA, "Cliente Exemplo");
@@ -36,9 +38,26 @@ class ClientesServiceTest {
     }
 
     @Test
+    void cadastrar_deveRecusarContaNaCota_semPersistir() {
+        var persistidos = new ArrayList<Cliente>();
+        var consultas = new ArrayList<String>();
+        LimitesConta cheia = (conta, recurso) -> {
+            consultas.add(conta + "/" + recurso);
+            throw new CotaContaExcedidaException(recurso, 10);
+        };
+        var service = new ClientesService(new RepositorioFixture(persistidos), cheia);
+
+        assertThatThrownBy(() -> service.cadastrar(CONTA, "Cliente Exemplo"))
+                .isInstanceOf(CotaContaExcedidaException.class)
+                .hasMessage("Limite da demonstração: até 10 clientes por conta.");
+        assertThat(consultas).containsExactly(CONTA + "/CLIENTES");
+        assertThat(persistidos).isEmpty();
+    }
+
+    @Test
     void cadastrar_deveRecusarNomeInvalido_semPersistir() {
         var persistidos = new ArrayList<Cliente>();
-        var service = new ClientesService(new RepositorioFixture(persistidos));
+        var service = new ClientesService(new RepositorioFixture(persistidos), SEM_LIMITE);
 
         assertThatThrownBy(() -> service.cadastrar(CONTA, "\u00a0"))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -49,7 +68,7 @@ class ClientesServiceTest {
     @Test
     void cadastrar_deveRecusarContaAusente_semPersistir() {
         var persistidos = new ArrayList<Cliente>();
-        var service = new ClientesService(new RepositorioFixture(persistidos));
+        var service = new ClientesService(new RepositorioFixture(persistidos), SEM_LIMITE);
 
         assertThatThrownBy(() -> service.cadastrar(null, "Cliente Exemplo"))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("conta deve ser informada");
@@ -62,7 +81,7 @@ class ClientesServiceTest {
         var service = new ClientesService(new RepositorioFixture(new ArrayList<>()) {
             @Override
             public void inserir(Cliente cliente) { throw falha; }
-        });
+        }, SEM_LIMITE);
 
         assertThatThrownBy(() -> service.cadastrar(CONTA, "Cliente Exemplo")).isSameAs(falha);
     }
@@ -71,7 +90,7 @@ class ClientesServiceTest {
     void buscar_deveRetornarClienteDaConta_semExporClienteAlheio() {
         var proprio = new Cliente(UUID.randomUUID(), CONTA, "Cliente Exemplo");
         var alheio = new Cliente(UUID.randomUUID(), UUID.randomUUID(), "Outro Cliente");
-        var service = new ClientesService(new RepositorioFixture(List.of(proprio, alheio)));
+        var service = new ClientesService(new RepositorioFixture(List.of(proprio, alheio)), SEM_LIMITE);
 
         assertThat(service.buscar(CONTA, proprio.id())).isEqualTo(new Clientes.Resultado(proprio.id(), proprio.nome()));
         assertThatThrownBy(() -> service.buscar(CONTA, alheio.id()))
@@ -87,7 +106,7 @@ class ClientesServiceTest {
         var terceiro = new Cliente(UUID.fromString("80000000-0000-4000-8000-000000000000"), CONTA, "Terceiro");
         var quarto = new Cliente(UUID.fromString("ffffffff-ffff-4fff-8fff-ffffffffffff"), CONTA, "Quarto");
         var alheio = new Cliente(UUID.fromString("00000000-0000-4000-8000-000000000002"), UUID.randomUUID(), "Alheio");
-        var service = new ClientesService(new RepositorioFixture(List.of(quarto, terceiro, alheio, segundo, primeiro)));
+        var service = new ClientesService(new RepositorioFixture(List.of(quarto, terceiro, alheio, segundo, primeiro)), SEM_LIMITE);
 
         var pagina = service.listar(CONTA, 2, null);
 
@@ -101,7 +120,7 @@ class ClientesServiceTest {
 
     @Test
     void listar_deveRetornarPaginaVazia_quandoContaNaoTiverClientes() {
-        var service = new ClientesService(new RepositorioFixture(List.of()));
+        var service = new ClientesService(new RepositorioFixture(List.of()), SEM_LIMITE);
 
         var pagina = service.listar(CONTA, 20, null);
 
@@ -113,7 +132,7 @@ class ClientesServiceTest {
     @ParameterizedTest
     @ValueSource(ints = {0, -1, 51, Integer.MAX_VALUE})
     void listar_deveRecusarLimiteInvalido_naFronteiraDaAplicacao(int limite) {
-        var service = new ClientesService(new RepositorioFixture(List.of()));
+        var service = new ClientesService(new RepositorioFixture(List.of()), SEM_LIMITE);
 
         assertThatThrownBy(() -> service.listar(CONTA, limite, null))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("limite deve estar entre 1 e 50");
@@ -122,7 +141,7 @@ class ClientesServiceTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void consultar_deveExigirConta_naFronteiraDaAplicacao(boolean listar) {
-        var service = new ClientesService(new RepositorioFixture(List.of()));
+        var service = new ClientesService(new RepositorioFixture(List.of()), SEM_LIMITE);
 
         assertThatThrownBy(() -> {
             if (listar) { service.listar(null, 20, null); }
