@@ -29,10 +29,10 @@ O simulador assíncrono, o RabbitMQ e o segundo serviço continuam no repositór
 
 ## 1. Gerar o token de origem (uma vez)
 
-No PowerShell 7, gere 64 caracteres aleatórios e copie para a área de transferência, sem exibir:
+No PowerShell (Windows PowerShell 5.1 ou PowerShell 7), gere 64 caracteres aleatórios e copie para a área de transferência, sem exibir:
 
 ```powershell
-$b=[Security.Cryptography.RandomNumberGenerator]::GetBytes(48); [Convert]::ToBase64String($b).Replace('+','-').Replace('/','_').TrimEnd('=') | Set-Clipboard
+$b=New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b).Replace('+','-').Replace('/','_').TrimEnd('=') | Set-Clipboard
 ```
 
 Guarde em um gerenciador de senhas. O mesmo valor vai para o Render (`CREDPAY_ORIGIN_TOKEN`) e para o GitHub (`CREDPAY_ORIGIN_TOKEN`).
