@@ -30,7 +30,8 @@ RUN java -Djarmode=tools -jar /tmp/app.jar extract --destination /app/applicatio
 USER 10001:10001
 ENV SPRING_PROFILES_ACTIVE=public-platform
 EXPOSE 10000
-# 512 MB e 0,1 CPU no Free: heap limitado, GC serial, JIT C1 e o arquivo CDS gerado acima.
+# 512 MB e 0,1 CPU no Free: heap limitado, GC serial e o arquivo CDS gerado acima. O JIT C2 fica ligado: só com C1
+# o PBKDF2 de cadastro/login (600 mil iterações) levava ~1,4 s por núcleo, ~14 s com 0,1 CPU; com C2, ~0,15 s.
 ENTRYPOINT ["java", "-XX:SharedArchiveFile=/app/application.jsa", "-XX:MaxRAMPercentage=60", "-XX:+UseSerialGC", \
-    "-XX:TieredStopAtLevel=1", "-XX:ReservedCodeCacheSize=48m", "-XX:MaxMetaspaceSize=192m", "-Xss512k", \
+    "-XX:ReservedCodeCacheSize=48m", "-XX:MaxMetaspaceSize=192m", "-Xss512k", \
     "-Djava.security.egd=file:/dev/./urandom", "-jar", "/app/application/app.jar"]

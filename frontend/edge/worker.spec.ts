@@ -505,6 +505,23 @@ it('cancela upstream após sete segundos', async () => {
   expect((await response).status).toBe(504);
 });
 
+it.each([
+  ['/auth/registro', '{"email":"pessoa@example.com","senha":"ensaio-ficticio"}', 'application/json'],
+  ['/auth/login', 'usuario=fixture&senha=fixture', 'application/x-www-form-urlencoded']
+])('espera o hash de senha em %s por até 25 segundos', async (path, body, type) => {
+  vi.useFakeTimers();
+  let aborted = false;
+  vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockImplementation(input => new Promise((_resolve, reject) => {
+    (input as Request).signal.addEventListener('abort', () => { aborted = true; reject(new Error('fixture aborted')); },
+      { once: true });
+  })));
+  const response = worker.fetch(request(path, 'POST', body, { 'Content-Type': type }), env);
+  await vi.advanceTimersByTimeAsync(24_000);
+  expect(aborted).toBe(false);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect((await response).status).toBe(504);
+});
+
 it.each(['/', '/entrar', '/nova', '/consultar?id=fixture'])('serve o shell Angular em %s sem consultar a API', async path => {
   const upstream = transport();
   assets.fetch.mockResolvedValue(new Response('<html>fixture</html>', { headers: { 'Content-Type': 'text/html' } }));
