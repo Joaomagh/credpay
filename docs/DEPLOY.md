@@ -77,7 +77,7 @@ Em **Settings → Secrets and variables → Actions** do repositório:
 | Secret | `CREDPAY_ORIGIN_TOKEN` | token do passo 1 |
 | Variable | `CREDPAY_API_ORIGIN` | URL do Render, sem barra final |
 
-Depois, em **Actions → Deploy Worker → Run workflow**. Com a URL publicada, crie também a variável `CREDPAY_PUBLIC_URL` (ex.: `https://credpay.joaomagh.workers.dev`) para ativar o `keep-api-awake.yml`. Pushes futuros na `main` publicam sozinhos depois do workflow Frontend Angular verde. A URL final fica `https://credpay.<seu-subdominio>.workers.dev`.
+Depois, em **Actions → Deploy Worker → Run workflow**. Com a URL publicada, crie também a variável `CREDPAY_PUBLIC_URL` (ex.: `https://credpay.joaomagh.workers.dev`) para ativar o `keep-api-awake.yml`. Pushes futuros na `main` que mudem o frontend publicam sozinhos. A URL final fica `https://credpay.<seu-subdominio>.workers.dev`.
 
 ## 6. Google (opcional, depois que e-mail/senha funcionar)
 
