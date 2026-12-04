@@ -44,9 +44,12 @@ jobs:
 
       - name: Start PostgreSQL without broker
         run: |
+          db_secret=$(openssl rand -hex 24)
+          echo "::add-mask::$db_secret"
+          echo "CI_DB_SECRET=$db_secret" >> "$GITHUB_ENV"
           docker network create credpay-render
           docker run -d --name pg --network credpay-render \
-            -e POSTGRES_DB=credpay -e POSTGRES_USER=credpay -e POSTGRES_PASSWORD=credpay-ci-only \
+            -e POSTGRES_DB=credpay -e POSTGRES_USER=credpay -e POSTGRES_PASSWORD="$db_secret" \
             postgres@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994
           for _ in $(seq 1 60); do
             docker exec pg pg_isready -U credpay -d credpay >/dev/null 2>&1 && exit 0
@@ -64,7 +67,7 @@ jobs:
           docker run -d --name api --network credpay-render --memory=512m --memory-swap=512m --cpus=0.1 \
             -p 127.0.0.1:10000:10000 -e PORT=10000 \
             -e SPRING_DATASOURCE_URL=jdbc:postgresql://pg:5432/credpay \
-            -e SPRING_DATASOURCE_USERNAME=credpay -e SPRING_DATASOURCE_PASSWORD=credpay-ci-only \
+            -e SPRING_DATASOURCE_USERNAME=credpay -e SPRING_DATASOURCE_PASSWORD="$CI_DB_SECRET" \
             -e CREDPAY_ORIGIN_TOKEN="$token" -e JAVA_TOOL_OPTIONS=-Xshare:on \
             credpay-api:render
           start=$(date +%s)

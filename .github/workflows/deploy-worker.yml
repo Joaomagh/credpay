@@ -1,14 +1,16 @@
 name: Deploy Worker
 
-# Publica o Angular (perfil de contas) e o proxy no Cloudflare Workers Free depois que a main passa no workflow Frontend Angular.
+# Publica o Angular (perfil de contas) e o proxy no Cloudflare Workers Free a cada push na main. O código só chega
+# à main por PR com o workflow Frontend Angular verde; o job usa o próprio commit do push (nunca código de fork).
 # Requer segredos do repositório: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID e CREDPAY_ORIGIN_TOKEN, além da
 # variável CREDPAY_API_ORIGIN (URL do Render). Sem eles o job termina sem publicar. Guia: docs/DEPLOY.md
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows: ["Frontend Angular"]
-    types: [completed]
+  push:
     branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/deploy-worker.yml'
 
 permissions:
   contents: read
@@ -20,7 +22,7 @@ concurrency:
 jobs:
   deploy:
     name: Build and deploy public Worker
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
@@ -49,7 +51,6 @@ jobs:
         if: ${{ steps.config.outputs.ready == 'true' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
       - name: Install verified Node runtime in temporary directory
