@@ -6,7 +6,7 @@
     <div class="auth-benefits">
       <p><cp-icon name="users" /> Seus clientes, sempre à mão</p>
       <p><cp-icon name="shield" /> Uma conta exclusiva para o seu negócio</p>
-      <p><cp-icon name="check" /> Acesso simples com sua conta Google</p>
+      <p><cp-icon name="check" /> {{ google() ? 'Acesso simples com sua conta Google' : 'Acesso simples com e-mail e senha' }}</p>
     </div>
     <span class="auth-tag">CREDPAY · GESTÃO DE COBRANÇAS</span>
   </div>
@@ -45,7 +45,15 @@
         </form>
       </details>
       <p class="signup-help">Prefere uma conta com senha? <a class="auth-text-link" routerLink="/criar-conta">Criar conta com e-mail</a></p>
-      <p class="auth-security"><cp-icon name="shield" /> Sua senha Google fica com o Google.</p>
+      @if (google()) {
+        <p class="auth-security"><cp-icon name="shield" /> Sua senha Google fica com o Google.</p>
+      }
+      @if (demo(); as politica) {
+        <p class="auth-demo-note">
+          Demonstração com dados fictícios: até {{ politica.clientes }} clientes e {{ politica.cobrancas }} cobranças por conta.
+          Contas sem acesso por {{ politica.inatividadeDias }} dias são apagadas com seus dados.
+        </p>
+      }
     }
     <p class="auth-error" role="alert">{{ error() }}</p>
     <p class="auth-note" role="status">{{ note() }}</p>

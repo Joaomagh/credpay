@@ -88,8 +88,10 @@ class PerfilPlataformaHttpTest {
         var usuario = "plataforma-" + UUID.randomUUID();
         var senha = UUID.randomUUID().toString();
         var conta = UUID.randomUUID();
-        jdbc.update("INSERT INTO contas (id, usuario, senha_hash) VALUES (?, ?, ?)", conta, usuario,
-                encoder.encode(senha));
+        jdbc.update("""
+                INSERT INTO contas (id, usuario, senha_hash, ultimo_acesso)
+                VALUES (?, ?, ?, TIMESTAMPTZ '2026-01-01 00:00:00+00')
+                """, conta, usuario, encoder.encode(senha));
 
         var token = enviar(viaProxy("/auth/csrf", null).GET().build());
         assertThat(token.statusCode()).isEqualTo(200);
@@ -101,6 +103,11 @@ class PerfilPlataformaHttpTest {
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(corpo)).build());
         assertThat(login.statusCode()).isEqualTo(204);
+        assertThat(jdbc.queryForObject(
+                "SELECT ultimo_acesso > TIMESTAMPTZ '2026-01-01 00:00:00+00' FROM contas WHERE id = ?",
+                Boolean.class, conta)).isTrue();
+        var metodos = json.readTree(enviar(viaProxy("/auth/metodos", null).GET().build()).body());
+        assertThat(metodos.path("demonstracao").path("inatividadeDias").asInt()).isEqualTo(7);
         cookie = cookieSeguro(login);
 
         var sessao = json.readTree(enviar(viaProxy("/auth/sessao", cookie).GET().build()).body());

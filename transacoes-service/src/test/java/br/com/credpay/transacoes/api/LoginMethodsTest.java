@@ -29,6 +29,7 @@ class LoginMethodsTest {
     @Test
     void metodos_deveIndicarGoogleDesativadoSemExigirLogin() throws Exception {
         mvc.perform(get("/auth/metodos")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.google").value(false));
+                .andExpect(jsonPath("$.google").value(false))
+                .andExpect(jsonPath("$.demonstracao").doesNotExist());
     }
 }

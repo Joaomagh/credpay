@@ -5,6 +5,16 @@ import { UUID } from './transaction';
 
 export interface AccountSession { id: string; usuario: string; csrf: string }
 
+/** Limites e retenção que a API aplica na demonstração pública; ausente quando ela não os aplica. */
+export interface DemoPolicy { clientes: number; cobrancas: number; inatividadeDias: number }
+
+function demoPolicy(value: unknown): DemoPolicy | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const {clientes, cobrancas, inatividadeDias} = value as Record<string, unknown>;
+  const valid = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= 10_000;
+  return valid(clientes) && valid(cobrancas) && valid(inatividadeDias) ? {clientes, cobrancas, inatividadeDias} : null;
+}
+
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Resposta de sessão inválida.');
   return value as Record<string, unknown>;
@@ -19,9 +29,9 @@ export class SessionApi {
 
   methods() {
     return this.http.get<unknown>('/auth/metodos').pipe(timeout(8000), map(value => {
-      const {google} = object(value);
+      const {google, demonstracao} = object(value);
       if (typeof google !== 'boolean') throw new Error('Métodos de entrada inválidos.');
-      return {google};
+      return {google, demonstracao: demoPolicy(demonstracao)};
     }));
   }
 

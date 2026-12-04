@@ -3,7 +3,9 @@ package br.com.credpay.transacoes.api;
 import java.time.Clock;
 import java.util.UUID;
 import java.util.Locale;
+import java.util.function.Consumer;
 
+import br.com.credpay.transacoes.application.AtividadeContas;
 import br.com.credpay.transacoes.application.CadastroContaExterna;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -21,6 +23,7 @@ import org.springframework.security.authentication.dao.DaoAuthenticationProvider
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
@@ -69,7 +72,8 @@ class SessaoDemoConfiguration {
             @Qualifier("clock") Clock relogio,
             ObjectProvider<SessaoDemoPublica> politicaPublica,
             ObjectProvider<ClientRegistrationRepository> registrosGoogle,
-            ObjectProvider<CadastroContaExterna> cadastroExterno, Environment ambiente) {
+            ObjectProvider<CadastroContaExterna> cadastroExterno, ObjectProvider<AtividadeContas> atividadeContas,
+            Environment ambiente) {
         // No perfil público de plataforma o simulador legado não é exposto; demais rotas seguem iguais.
         var legado = !ambiente.acceptsProfiles(Profiles.of("public-platform"));
         var consultasAutenticadas = legado
@@ -93,6 +97,12 @@ class SessaoDemoConfiguration {
         var login = PathPatternRequestMatcher.pathPattern(HttpMethod.POST, LOGIN);
         var limites = new LimitesDemo(relogio);
         var publica = politicaPublica.getIfAvailable();
+        // Último acesso alimenta o expurgo de contas inativas da demo pública; só logins bem-sucedidos contam.
+        var atividade = atividadeContas.getIfAvailable();
+        Consumer<Authentication> registrarAcesso = autenticacao -> {
+            var conta = ContaDemoPrincipal.idDaConta(autenticacao);
+            if (atividade != null && conta != null) { atividade.registrarAcesso(conta, relogio.instant()); }
+        };
         http.authenticationProvider(autenticador)
                 .requestCache(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(acesso -> acesso
@@ -106,6 +116,7 @@ class SessaoDemoConfiguration {
                 .formLogin(form -> form.loginPage(LOGIN).loginProcessingUrl(LOGIN)
                         .usernameParameter("usuario").passwordParameter("senha")
                         .successHandler((req, resp, conta) -> {
+                            registrarAcesso.accept(conta);
                             if (publica != null) { publica.registrarLogin(req); }
                             resp.setStatus(HttpServletResponse.SC_NO_CONTENT);
                         })
@@ -142,6 +153,7 @@ class SessaoDemoConfiguration {
                     .userInfoEndpoint(info -> info.oidcUserService(
                             new ContaGoogleOidcUserService(cadastroExterno.getObject())))
                     .successHandler((req, resp, autenticacao) -> {
+                        registrarAcesso.accept(autenticacao);
                         if (publica != null) { publica.registrarLogin(req); }
                         resp.sendRedirect("/entrar");
                     })
