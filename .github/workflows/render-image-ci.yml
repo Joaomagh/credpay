@@ -42,11 +42,6 @@ jobs:
       - name: Build public API image
         run: docker build -f infra/render/transacoes.Dockerfile -t credpay-api:render .
 
-      - name: Require a usable CDS archive in the image
-        run: |
-          docker run --rm --entrypoint java credpay-api:render -XX:SharedArchiveFile=/app/application.jsa -Xshare:on \
-            -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -version
-
       - name: Start PostgreSQL without broker
         run: |
           docker network create credpay-render
@@ -60,6 +55,7 @@ jobs:
           echo 'PostgreSQL did not become ready' >&2
           exit 1
 
+      # JAVA_TOOL_OPTIONS=-Xshare:on faz a JVM recusar o início se o arquivo CDS da imagem não puder ser usado.
       - name: Start API with Render Free limits and measure readiness
         run: |
           token=$(openssl rand -base64 48 | tr '+/' '-_' | tr -d '=\n')
@@ -69,7 +65,7 @@ jobs:
             -p 127.0.0.1:10000:10000 -e PORT=10000 \
             -e SPRING_DATASOURCE_URL=jdbc:postgresql://pg:5432/credpay \
             -e SPRING_DATASOURCE_USERNAME=credpay -e SPRING_DATASOURCE_PASSWORD=credpay-ci-only \
-            -e CREDPAY_ORIGIN_TOKEN="$token" \
+            -e CREDPAY_ORIGIN_TOKEN="$token" -e JAVA_TOOL_OPTIONS=-Xshare:on \
             credpay-api:render
           start=$(date +%s)
           for _ in $(seq 1 480); do
