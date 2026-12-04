@@ -3941,6 +3941,19 @@ CI da PR257 (head29086be): Maven verify passou, inclusive PerfilPlataformaHttpTe
 
 Cold start (decisão de João em04/12, "Otimizar e manter acordada"): (1) imagem Render com CDS — treino no build com spring.context.exit=onRefresh, sem banco (Flyway e metadados JDBC do Hibernate desligados somente no RUN), arquivo application.jsa e runtime com -XX:SharedArchiveFile; o smoke exige -Xshare:on aceito e mede READY_SECONDS contra a linha de base de77,6s. (2) keep-api-awake.yml: GET /auth/metodos (sem banco) pela URL pública a cada ~10min, ativo somente com a variável CREDPAY_PUBLIC_URL. Render Free não proíbe isso na documentação oficial; prevê suspensão por tráfego de saída incomum iniciado pelo serviço e pelo limite de750h. A afirmação de que a equipe Render considera ping abuso não foi confirmada: as páginas do fórum redirecionam para domínio sem DNS. Risco aceito por João e documentado em DEPLOY.md com o modo de desligar.
 
+
+### 9.200 Publicação gratuita e aceite externo — 04/12/2026
+
+Estado publicado: interface e proxy em https://credpay.joaomagdev.workers.dev (Cloudflare Workers Free, Deploy Worker 47415805867), API em credpay-api.onrender.com (Render Free, Blueprint do render.yaml, commit a441d4b), banco Neon Free PostgreSQL17 com conexão direta e `sslmode=verify-full`. Contas e segredos criados por João nos painéis; nada passou pelo chat ou pelo Git. Variáveis `CREDPAY_API_ORIGIN` e `CREDPAY_PUBLIC_URL` no repositório; keep-api-awake respondeu HTTP200 na primeira execução.
+
+Fronteira medida de fora: acesso direto ao Render devolve403 (`/auth/csrf`, `/auth/metodos`) e404 em `/actuator/health`; pela URL pública, telas200, `/auth/metodos`200, cookie `Secure; HttpOnly; SameSite=Lax`, `/clientes` e `/auth/sessao` anônimos401, `/nova`, `/consultar` e `/transacoes`404.
+
+Hurdle: cadastro e login respondiam504 na URL pública. Esperado: concluir dentro do prazo do proxy. Observado: o Worker abortava em7s e o Angular em8s. Hipótese: PBKDF2-SHA256 com600 mil iterações sob JIT limitado a C1 e0,1CPU. Experimento local (JDK21.0.6): C1 ~1,4s por hash por núcleo, C2 ~0,13–0,2s após aquecer. Correção na PR259, com TDD (red por abort em7s/8s): imagem sem `TieredStopAtLevel=1`; Worker espera25s somente em `/auth/registro` e `/auth/login` (demais rotas7s); Angular26s nesses dois POSTs. Força do hash inalterada. Render Image CI com0,1CPU/512MB: cadastro3,5s, logins4,0/1,3/1,4s, pronto em83s (40–48s com C1, 228MiB). Variante com limiares do C2 10x maiores medida e revertida: pronto em72s, mas cadastro13s e primeiro login8,6s. Trade-off aceito: primeiro acesso rápido; o reinício mais lento fica coberto pelo keep-awake.
+
+Aceite externo após o deploy de884d761 (script com contas fictícias `@exemplo.invalid`, senhas aleatórias não gravadas): cadastro202 em1,4–1,8s, login204 em1,3–1,6s, cliente201, cobrança vencida201 listada como VENCIDA, recebimento200 e cobrança em PAGA. Uma segunda conta recebeu404 ao ler cobrança e cliente da primeira, não os viu na lista e recebeu401 ao usar o ID da primeira no cabeçalho. Observado também: limite de cadastro por IP (janela de60s) devolveu429 após repetições do script; atrás do Render ele age como limite global, como já registrado em9.199. Achado menor: a tela de entrada mostra "Sua senha Google fica com o Google." com Google desligado.
+
+Pendentes antes de divulgar o link: quotas/expurgo da demo (M3), texto da tela sem Google, Google em produção (opcional). As contas fictícias de aceite permanecem no Neon até o expurgo.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 

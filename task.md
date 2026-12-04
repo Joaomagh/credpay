@@ -10,9 +10,8 @@
 ## Agora — publicação gratuita (M0 aprovado em04/12)
 
 - João aprovou o recorte: somente cobranças em Cloudflare Workers + Render Free + Neon Free; legado preservado no repositório/CI e fechado na URL. Guia em docs/DEPLOY.md.
-- [ ] M2 em feat/public-billing-profile: perfil public-platform (TLS na borda, token de origem, /transacoes fechada, sem broker), imagem Render medida no CI com512MB/0,1CPU, Worker PUBLIC_PROFILE=billing, tela de espera do cold start e workflow de deploy. Testes locais verdes; integração Docker e medição dependem do CI.
-- Cold start: CDS na imagem Render e keep-api-awake.yml (decisão de João04/12, risco registrado em DEPLOY.md); medir READY_SECONDS no CI.
-- Depois: João cria contas/segredos (DEPLOY.md§1–5) → primeiro deploy e aceite externo; em seguida quotas/expurgo da demo (M3) antes de divulgar o link.
+- [x] M2 publicado (PR257–259): https://credpay.joaomagdev.workers.dev → Render Free → Neon Free. Aceite externo com contas fictícias passou: cadastro/login ~1,5s, cliente, cobrança vencida, recebimento e isolamento entre contas (spec§9.200). Keep-awake ativo.
+- Próximo: quotas/expurgo da demo (M3) antes de divulgar o link no README/currículo; corrigir texto "senha Google" na entrada quando Google está desligado; Google em produção é opcional (DEPLOY.md§6).
 - PR247/restore pausada: test-restore.sh preservado no commit local d6e05ca da branch feat/postgres-alpine-restore, sem push/red remoto novo; restore-fixture.sh continua no-op. Não acessar Docker local pelo agente.
 
 ## Dependências e limites
