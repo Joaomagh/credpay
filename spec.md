@@ -3954,6 +3954,16 @@ Aceite externo após o deploy de884d761 (script com contas fictícias `@exemplo.
 
 Pendentes antes de divulgar o link: quotas/expurgo da demo (M3), texto da tela sem Google, Google em produção (opcional). As contas fictícias de aceite permanecem no Neon até o expurgo.
 
+### 9.201 Limites e retenção da demo pública (M3) — 04/12/2026
+
+Cotas (PR261, acb4214): `LimitesConta.exigirVaga` antes de criar cliente e antes de criar cobrança (depois do replay idempotente e da busca do cliente, para que repetir uma chave nunca esbarre na cota). `ContagemContaJdbc` trava a linha da conta (`SELECT … FOR UPDATE`) antes de contar, então duas criações concorrentes não ultrapassam o limite (teste de integração concorrente). Excesso devolve409 com `cota` e `limite`, distinguível do409 de idempotência; o Angular mostra "Limite da demonstração atingido: até N …". Valores só no perfil `public-platform`: 10 clientes e 30 cobranças; fora dele o limite é `Integer.MAX_VALUE` e a verificação não consulta o banco.
+
+Expurgo (PR262, 2236dd1): migration V18 cria `contas.ultimo_acesso` (default `now()`, índice). Login por senha ou Google bem-sucedido avança o valor (nunca retrocede); falha não registra. `ExpurgoContasDemo` roda a cada hora (atraso inicial de5min) apenas quando `credpay.demo.expurgo.inatividade` existe (P7D no perfil público): seleciona em lotes de50 com `FOR UPDATE SKIP LOCKED` contas inativas sem transações legadas e apaga fisicamente recebimentos, cobranças, clientes, identidades externas e a conta; no máximo20 lotes por rodada. `/auth/metodos` passou a informar `demonstracao` {clientes, cobrancas, inatividadeDias} somente quando as três propriedades existem, e a tela de entrada mostra o aviso; a frase sobre senha Google só aparece com Google ativo.
+
+Hurdle: o primeiro CI da PR262 falhou em `EncerramentoConfirmadoMigrationIntegrationTest`, que fixa a versão final do schema (esperado17, observado18). A causa era a nova migration, não comportamento; a asserção foi atualizada para18. CI final: 947 testes, 0 falhas, incluindo `AtividadeContasJdbcIntegrationTest` (4), `PerfilPlataformaHttpTest` (3) e `ExpurgoContasConfigurationTest` (3).
+
+Aceite externo após o deploy de main 2236dd1 (Deploy Worker e Render Image CI verdes): `GET /auth/metodos` público devolve `{"google":false,"demonstracao":{"clientes":10,"cobrancas":30,"inatividadeDias":7}}`, o que também comprova a API iniciada com V18 aplicada pelo Flyway; `/entrar` exibe o aviso de dados fictícios, limites e apagamento após7 dias, sem mencionar Google. Ainda não observado em produção: a primeira rodada efetiva do expurgo, que só remove as contas de aceite de §9.200 depois de7 dias sem acesso. Limite conhecido mantido: o limite por IP continua global atrás do Render (§9.199).
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 
