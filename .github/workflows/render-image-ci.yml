@@ -104,6 +104,25 @@ jobs:
           expect 'login methods' "$(curl -s -o /dev/null -w '%{http_code}' "${proxy[@]}" $base/auth/metodos)" 200
           expect 'legacy simulator anonymous' "$(curl -s -o /dev/null -w '%{http_code}' "${proxy[@]}" $base/transacoes/00000000-0000-0000-0000-000000000001)" 401
           case "$(curl -s -o /dev/null -w '%{http_code}' "${proxy[@]}" $base/actuator/health)" in 401|403|404) ;; *) echo 'management exposed on public port' >&2; exit 1;; esac
+          # Cadastro e login calculam PBKDF2 (600 mil iterações) com 0,1 CPU; o proxy público espera até 25 s.
+          jar=$(mktemp); senha=$(openssl rand -hex 16); email="smoke-$(openssl rand -hex 4)@example.com"
+          csrf() { curl -s -c "$jar" -b "$jar" "${proxy[@]}" $base/auth/csrf | sed -nE 's/.*"token":"([^"]+)".*/\1/p'; }
+          t=$(csrf)
+          out=$(curl -s -m 25 -o /dev/null -w '%{http_code} %{time_total}' -c "$jar" -b "$jar" "${proxy[@]}" \
+            -H 'Content-Type: application/json' -H "X-CSRF-TOKEN: $t" \
+            --data "{\"email\":\"$email\",\"senha\":\"$senha\"}" $base/auth/registro || echo '000 25')
+          expect 'register account within proxy budget' "${out% *}" 202
+          echo "REGISTER_SECONDS=${out#* }" | tee -a "$GITHUB_STEP_SUMMARY"
+          for attempt in 1 2 3; do
+            t=$(csrf)
+            out=$(curl -s -m 25 -o /dev/null -w '%{http_code} %{time_total}' -c "$jar" -b "$jar" "${proxy[@]}" \
+              -H 'Content-Type: application/x-www-form-urlencoded' -H "X-CSRF-TOKEN: $t" \
+              --data-urlencode "usuario=$email" --data-urlencode "senha=$senha" $base/auth/login || echo '000 25')
+            case "${out% *}" in 2??|302) ;; *) echo "login failed: ${out% *}" >&2; exit 1;; esac
+            echo "LOGIN_SECONDS_$attempt=${out#* }" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          expect 'session after login' "$(curl -s -o /dev/null -w '%{http_code}' -b "$jar" "${proxy[@]}" $base/auth/sessao)" 200
+          rm -f "$jar"
           if docker logs api 2>&1 | grep -qF "$CREDPAY_ORIGIN_TOKEN"; then echo 'origin token leaked to logs' >&2; exit 1; fi
           if docker logs api 2>&1 | grep -qi 'amqp\|rabbit.*refused'; then echo 'unexpected broker connection attempt' >&2; exit 1; fi
 

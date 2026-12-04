@@ -22,6 +22,7 @@ const routes = new Map([
 const shell = new Set(['/', '/entrar', '/criar-conta', '/nova', '/consultar', '/cadastros/clientes',
   '/financeiro/cobrancas/nova', '/financeiro/cobrancas']);
 const legacyShell = new Set(['/nova', '/consultar']);
+const passwordHashPaths = new Set(['/auth/registro', '/auth/login']);
 const publicAsset = /^\/[a-z0-9_/-]+\.(?:js|css|svg|ico|png|webp|woff2)$/i;
 const requestHeaders = ['Accept', 'Content-Type', 'Idempotency-Key', 'X-CSRF-TOKEN', 'X-CredPay-Conta'];
 const responseHeaders = ['Content-Type', 'Retry-After', 'Location'];
@@ -192,7 +193,8 @@ async function proxy(request: Request, origin: string, path: string, originToken
   const invalid = payloadError(request, path);
   if (invalid) return failure(invalid);
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 7000);
+  // Cadastro e login calculam PBKDF2 (600 mil iterações) na API; com 0,1 CPU no Render Free isso leva segundos.
+  const timeout = setTimeout(() => controller.abort(), passwordHashPaths.has(path) ? 25_000 : 7000);
   let readingRequest = true;
   try {
     const body = await boundedBody(request.body, 8192, controller.signal);

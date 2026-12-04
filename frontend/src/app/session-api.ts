@@ -10,6 +10,9 @@ function object(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
+// Cadastro e login calculam PBKDF2 na API (segundos com 0,1 CPU no Render Free); o proxy espera até 25 s.
+const passwordHashTimeout = 26_000;
+
 @Injectable({ providedIn: 'root' })
 export class SessionApi {
   private readonly http = inject(HttpClient);
@@ -39,7 +42,7 @@ export class SessionApi {
       const body = new URLSearchParams({ usuario, senha }).toString();
       return this.http.post<void>('/auth/login', body, { headers: {
         'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-TOKEN': token
-      }}).pipe(timeout(8000));
+      }}).pipe(timeout(passwordHashTimeout));
     }), switchMap(() => this.current()), map(session => {
       if (session?.usuario !== usuario) throw new Error('Sessão diferente da conta informada.');
       return session;
@@ -52,7 +55,7 @@ export class SessionApi {
       if (typeof token !== 'string' || !token) throw new Error('Token de sessão inválido.');
       return this.http.post<void>('/auth/registro', {email, senha}, {
         headers: {'X-CSRF-TOKEN': token}
-      }).pipe(timeout(8000));
+      }).pipe(timeout(passwordHashTimeout));
     }));
   }
 
