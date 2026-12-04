@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class CobrancasServiceTest {
+    private static final LimitesConta SEM_LIMITE = (conta, recurso) -> { };
     private static final UUID CONTA = UUID.fromString("11111111-1111-4111-8111-111111111111");
     private static final UUID OUTRA = UUID.fromString("22222222-2222-4222-8222-222222222222");
     private static final UUID CLIENTE = UUID.fromString("33333333-3333-4333-8333-333333333333");
@@ -48,7 +50,7 @@ class CobrancasServiceTest {
         @Override
         public List<Cliente> listar(UUID contaId, int limite, UUID apos) { return List.of(); }
     };
-    private final CobrancasService service = new CobrancasService(repository, clientes, RELOGIO);
+    private final CobrancasService service = new CobrancasService(repository, clientes, RELOGIO, SEM_LIMITE);
 
     private PedidoCobranca pedido(UUID cliente) {
         return new PedidoCobranca(cliente, "Serviço mensal", new BigDecimal("250"), "BRL", LocalDate.of(2026, 12, 10));
@@ -68,15 +70,41 @@ class CobrancasServiceTest {
     @Test
     void criar_deveFixarInstanteEmMicrossegundosParaPersistenciaEReplay() {
         var instante = Instant.parse("2026-11-27T18:00:00.123456789Z");
-        var preciso = new CobrancasService(repository, clientes, Clock.fixed(instante, ZoneOffset.UTC));
+        var preciso = new CobrancasService(repository, clientes, Clock.fixed(instante, ZoneOffset.UTC), SEM_LIMITE);
         assertThat(preciso.criar(CONTA, CHAVE, pedido(CLIENTE)).criadaEm())
                 .isEqualTo(Instant.parse("2026-11-27T18:00:00.123456Z"));
     }
 
     @Test
+    void criar_deveRecusarContaNaCota_semGravar() {
+        var consultas = new ArrayList<String>();
+        LimitesConta cheia = (conta, recurso) -> {
+            consultas.add(conta + "/" + recurso);
+            throw new CotaContaExcedidaException(recurso, 30);
+        };
+        var limitado = new CobrancasService(repository, clientes, RELOGIO, cheia);
+
+        assertThatThrownBy(() -> limitado.criar(CONTA, CHAVE, pedido(CLIENTE)))
+                .isInstanceOf(CotaContaExcedidaException.class)
+                .hasMessage("Limite da demonstração: até 30 cobranças por conta.");
+        assertThat(consultas).containsExactly(CONTA + "/COBRANCAS");
+        assertThat(repository.dados).isEmpty();
+    }
+
+    @Test
+    void repetir_devePreservarPedidoExistenteMesmoComCotaCheia() {
+        var original = service.criar(CONTA, CHAVE, pedido(CLIENTE));
+        LimitesConta cheia = (conta, recurso) -> { throw new CotaContaExcedidaException(recurso, 1); };
+        var limitado = new CobrancasService(repository, clientes, RELOGIO, cheia);
+
+        assertThat(limitado.criar(CONTA, CHAVE, pedido(CLIENTE))).isEqualTo(original);
+        assertThat(repository.dados).hasSize(1);
+    }
+
+    @Test
     void repetir_devePreservarIdentidadeEInstanteParaPedidoEquivalente() {
         var original = service.criar(CONTA, CHAVE, pedido(CLIENTE));
-        var depois = new CobrancasService(repository, clientes, Clock.offset(RELOGIO, Duration.ofHours(1)));
+        var depois = new CobrancasService(repository, clientes, Clock.offset(RELOGIO, Duration.ofHours(1)), SEM_LIMITE);
         var equivalente = new PedidoCobranca(CLIENTE, "  Serviço mensal  ", new BigDecimal("250.000"),
                 "BRL", LocalDate.of(2026, 12, 10));
         assertThat(depois.criar(CONTA, CHAVE, equivalente)).isEqualTo(original);
@@ -232,7 +260,7 @@ class CobrancasServiceTest {
                         : Instant.parse("2026-11-28T03:00:00Z");
             }
         };
-        var consulta = new CobrancasService(repository, clientes, viraDuranteConsulta);
+        var consulta = new CobrancasService(repository, clientes, viraDuranteConsulta, SEM_LIMITE);
         assertThat(consulta.listar(CONTA, 20, null, SituacaoCobranca.ABERTA).itens())
                 .hasSize(2).allSatisfy(item -> assertThat(item.situacao()).isEqualTo(SituacaoCobranca.ABERTA));
     }
@@ -247,7 +275,7 @@ class CobrancasServiceTest {
         var pedido = new PedidoCobranca(CLIENTE, "Serviço mensal", new BigDecimal("250"), "BRL", LocalDate.of(2026, 11, 20));
         var criada = service.criar(CONTA, CHAVE, pedido);
         var preciso = new CobrancasService(repository, clientes,
-                Clock.fixed(Instant.parse("2026-11-27T18:00:00.987654321Z"), ZoneOffset.UTC));
+                Clock.fixed(Instant.parse("2026-11-27T18:00:00.987654321Z"), ZoneOffset.UTC), SEM_LIMITE);
         var recebida = preciso.registrarRecebimento(CONTA, criada.id(), LocalDate.of(2026, 11, 26));
         assertThat(recebida.id()).isEqualTo(criada.id());
         assertThat(recebida.valor()).isEqualByComparingTo("250.00");
@@ -269,7 +297,7 @@ class CobrancasServiceTest {
         var data = LocalDate.of(2026, 11, 26);
         var original = service.registrarRecebimento(CONTA, criada.id(), data);
         for (var deslocamento : List.of(Duration.ofDays(2), Duration.ofDays(-2))) {
-            var outroRelogio = new CobrancasService(repository, clientes, Clock.offset(RELOGIO, deslocamento));
+            var outroRelogio = new CobrancasService(repository, clientes, Clock.offset(RELOGIO, deslocamento), SEM_LIMITE);
             assertThat(outroRelogio.registrarRecebimento(CONTA, criada.id(), data)).isEqualTo(original);
         }
         assertThat(repository.recebimentos).hasSize(1);
@@ -321,7 +349,7 @@ class CobrancasServiceTest {
             @Override
             public void inserirRecebimento(UUID conta, UUID cobranca, Recebimento recebimento) { throw falha; }
         };
-        var semEscrita = new CobrancasService(repositorioComFalha, clientes, RELOGIO);
+        var semEscrita = new CobrancasService(repositorioComFalha, clientes, RELOGIO, SEM_LIMITE);
         var criada = semEscrita.criar(CONTA, CHAVE, pedido(CLIENTE));
         assertThatThrownBy(() -> semEscrita.registrarRecebimento(CONTA, criada.id(), LocalDate.of(2026, 11, 26)))
                 .isSameAs(falha);

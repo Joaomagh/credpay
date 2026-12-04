@@ -112,6 +112,18 @@ class PerfilPlataformaHttpTest {
         var id = json.readTree(criacao.body()).path("id").asText();
         assertThat(enviar(viaProxy("/clientes/" + id, cookie).GET().build()).statusCode()).isEqualTo(200);
 
+        for (int i = 2; i <= 10; i++) {
+            jdbc.update("INSERT INTO clientes (id, conta_id, nome) VALUES (?, ?, ?)", UUID.randomUUID(), conta,
+                    "Cliente " + i);
+        }
+        var excedente = enviar(viaProxy("/clientes", cookie).header("Content-Type", "application/json")
+                .header("X-CredPay-Conta", conta.toString()).header("X-CSRF-TOKEN", csrfSessao)
+                .POST(HttpRequest.BodyPublishers.ofString("{\"nome\":\"Cliente Excedente\"}")).build());
+        assertThat(excedente.statusCode()).isEqualTo(409);
+        assertThat(json.readTree(excedente.body()).path("cota").asText()).isEqualTo("clientes");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM clientes WHERE conta_id = ?", Integer.class, conta))
+                .isEqualTo(10);
+
         var legado = enviar(viaProxy("/transacoes", cookie).header("Content-Type", "application/json")
                 .header("X-CSRF-TOKEN", csrfSessao).header("Idempotency-Key", UUID.randomUUID().toString())
                 .POST(HttpRequest.BodyPublishers.ofString("{\"valor\":\"10.00\",\"moeda\":\"BRL\"}")).build());

@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.UUID;
 import java.util.List;
 
+import br.com.credpay.transacoes.application.CotaContaExcedidaException;
+import br.com.credpay.transacoes.application.LimitesConta;
 import br.com.credpay.transacoes.application.Clientes;
 import br.com.credpay.transacoes.application.ClienteNaoEncontradoException;
 import org.junit.jupiter.api.Test;
@@ -57,6 +59,20 @@ class ClienteControllerTest {
                 .andExpect(jsonPath("$.id").value(CLIENTE.toString()))
                 .andExpect(jsonPath("$.nome").value("Cliente Exemplo"))
                 .andExpect(jsonPath("$.contaId").doesNotExist());
+    }
+
+    @Test
+    void cadastrar_deveInformarCotaDaDemonstracao_comRecursoELimite() throws Exception {
+        when(clientes.cadastrar(CONTA, "Cliente Exemplo"))
+                .thenThrow(new CotaContaExcedidaException(LimitesConta.Recurso.CLIENTES, 10));
+
+        mvc.perform(post("/clientes").principal(autenticacao())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Cliente Exemplo\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.cota").value("clientes"))
+                .andExpect(jsonPath("$.limite").value(10))
+                .andExpect(jsonPath("$.detail").value("Limite da demonstração: até 10 clientes por conta."));
     }
 
     @Test

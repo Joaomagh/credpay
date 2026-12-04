@@ -34,6 +34,11 @@ spring:
         auto-startup: false
 
 credpay:
+  # Cotas por conta da demonstração pública (CREDPAY_PLAN §1.1, dados): evitam crescimento sem limite do banco grátis.
+  demo:
+    cotas:
+      clientes: 10
+      cobrancas: 30
   transacoes:
     consumer:
       topology:

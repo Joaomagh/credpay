@@ -4,6 +4,7 @@ import { Subscription, finalize } from 'rxjs';
 import { Client, normalizeClientName } from './client';
 import { ClientsApi } from './clients-api';
 import { SessionContext } from './session-context';
+import { quotaMessage } from './quota-message';
 import { retryMessage } from './retry-message';
 
 @Component({selector: 'cp-clients', imports: [FormsModule], templateUrl: './clients-page.html',
@@ -49,7 +50,7 @@ export class ClientsPage implements OnDestroy {
     this.saving.set(true);
     this.createRequest = this.api.create(nome, this.account).pipe(finalize(() => this.saving.set(false))).subscribe({
       next: cliente => { this.created.set(cliente); this.nome = ''; this.load(); },
-      error: error => this.error.set(retryMessage(error, 'cadastrar depois de conferir a lista')
+      error: error => this.error.set(quotaMessage(error) ?? retryMessage(error, 'cadastrar depois de conferir a lista')
         ?? 'Não foi possível confirmar o cadastro. Confira a lista antes de tentar cadastrar novamente.')
     });
   }

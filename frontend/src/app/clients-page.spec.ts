@@ -75,6 +75,19 @@ describe('Jornada de clientes da conta', () => {
     expect((fixture.nativeElement.querySelector('#client-name') as HTMLInputElement).value).toBe('');
   });
 
+  it('informa a cota da demonstração quando a conta já tem o máximo de clientes', async () => {
+    const fixture = mount();
+    primeiraPagina(fixture, []);
+    await preencher(fixture, 'Cliente Exemplo');
+    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+    http.expectOne(request => request.url === '/clientes' && request.method === 'POST')
+      .flush({cota: 'clientes', limite: 10}, {status: 409, statusText: 'Conflict'});
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent)
+      .toContain('Limite da demonstração atingido: até 10 clientes por conta.');
+  });
+
   it('orienta conferir a lista após falha de comunicação e não repete cadastro automaticamente', async () => {
     const fixture = mount();
     primeiraPagina(fixture, []);

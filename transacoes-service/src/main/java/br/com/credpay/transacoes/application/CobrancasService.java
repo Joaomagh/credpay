@@ -22,11 +22,14 @@ class CobrancasService implements Cobrancas {
     private final CobrancaRepository repository;
     private final ClienteRepository clientes;
     private final Clock relogio;
+    private final LimitesConta limites;
 
-    CobrancasService(CobrancaRepository repository, ClienteRepository clientes, @Qualifier("clock") Clock relogio) {
+    CobrancasService(CobrancaRepository repository, ClienteRepository clientes, @Qualifier("clock") Clock relogio,
+            LimitesConta limites) {
         this.repository = repository;
         this.clientes = clientes;
         this.relogio = relogio;
+        this.limites = limites;
     }
 
     @Override
@@ -43,6 +46,7 @@ class CobrancasService implements Cobrancas {
             return original;
         }
         clientes.buscar(contaId, pedido.clienteId()).orElseThrow(ClienteNaoEncontradoException::new);
+        limites.exigirVaga(contaId, LimitesConta.Recurso.COBRANCAS);
         var cobranca = new Cobranca(UUID.randomUUID(), contaId, pedido, relogio.instant().truncatedTo(ChronoUnit.MICROS));
         repository.inserir(chave, cobranca);
         return cobranca;

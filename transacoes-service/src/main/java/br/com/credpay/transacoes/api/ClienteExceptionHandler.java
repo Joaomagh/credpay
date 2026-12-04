@@ -1,5 +1,6 @@
 package br.com.credpay.transacoes.api;
 
+import br.com.credpay.transacoes.application.CotaContaExcedidaException;
 import br.com.credpay.transacoes.application.ClienteNaoEncontradoException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -29,5 +30,10 @@ class ClienteExceptionHandler extends CorpoJsonLimitadoAdvice {
     @ExceptionHandler(ClienteNaoEncontradoException.class)
     ProblemDetail tratarClienteNaoEncontrado(ClienteNaoEncontradoException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler(CotaContaExcedidaException.class)
+    ProblemDetail cota(CotaContaExcedidaException exception) {
+        return CotaProblema.de(exception);
     }
 }

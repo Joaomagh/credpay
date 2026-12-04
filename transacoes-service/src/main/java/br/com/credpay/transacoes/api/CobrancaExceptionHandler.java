@@ -1,5 +1,6 @@
 package br.com.credpay.transacoes.api;
 
+import br.com.credpay.transacoes.application.CotaContaExcedidaException;
 import br.com.credpay.transacoes.application.ClienteNaoEncontradoException;
 import br.com.credpay.transacoes.application.CobrancaNaoEncontradaException;
 import br.com.credpay.transacoes.application.ConflitoIdempotenciaException;
@@ -45,5 +46,10 @@ class CobrancaExceptionHandler extends CorpoJsonLimitadoAdvice {
     @ExceptionHandler({ConflitoIdempotenciaException.class, ConflitoRecebimentoException.class})
     ProblemDetail conflito(RuntimeException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler(CotaContaExcedidaException.class)
+    ProblemDetail cota(CotaContaExcedidaException exception) {
+        return CotaProblema.de(exception);
     }
 }
