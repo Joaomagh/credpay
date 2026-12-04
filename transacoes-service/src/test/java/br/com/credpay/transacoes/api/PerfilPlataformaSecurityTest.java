@@ -1,5 +1,8 @@
 package br.com.credpay.transacoes.api;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -8,8 +11,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
+import br.com.credpay.transacoes.application.AtividadeContas;
 import br.com.credpay.transacoes.application.BuscarTransacao;
 import br.com.credpay.transacoes.application.CriarTransacao;
 import tools.jackson.databind.ObjectMapper;
@@ -22,6 +27,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextImpl;
@@ -63,6 +70,12 @@ class PerfilPlataformaSecurityTest {
     @MockitoBean(name = "clock")
     private Clock relogio;
 
+    @MockitoBean
+    private AtividadeContas atividade;
+
+    @Autowired
+    private PasswordEncoder encoder;
+
     @BeforeEach
     void relogioFixo() {
         when(relogio.instant()).thenReturn(AGORA);
@@ -71,6 +84,27 @@ class PerfilPlataformaSecurityTest {
     @Test
     void sessaoValidaPeloProxyDeveFuncionarNasRotasDeConta() throws Exception {
         mvc.perform(viaProxy(get("/auth/sessao")).session(sessao())).andExpect(status().isOk());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void loginComSucessoDeveRegistrarUltimoAcessoDaConta_eFalhaNao() throws Exception {
+        var conta = new ContaDemoPrincipal(CONTA, "pessoa@example.com", encoder.encode("senha-ficticia-correta"));
+        when(jdbc.query(anyString(), any(RowMapper.class), any(), any())).thenReturn(List.of(conta));
+
+        var errada = new MockHttpSession();
+        mvc.perform(viaProxy(post("/auth/login")).session(errada).header("X-CSRF-TOKEN", csrf(errada))
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("usuario", "pessoa@example.com").param("senha", "senha-ficticia-errada"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(atividade);
+
+        var sessao = new MockHttpSession();
+        mvc.perform(viaProxy(post("/auth/login")).session(sessao).header("X-CSRF-TOKEN", csrf(sessao))
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("usuario", "pessoa@example.com").param("senha", "senha-ficticia-correta"))
+                .andExpect(status().isNoContent());
+        verify(atividade).registrarAcesso(CONTA, AGORA);
     }
 
     @Test

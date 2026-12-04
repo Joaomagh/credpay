@@ -29,6 +29,7 @@ class PerfilPlataformaPropriedadesTest {
             assertThat(ambiente.getProperty("server.ssl.enabled")).isEqualTo("false");
             assertThat(ambiente.getProperty("credpay.demo.cotas.clientes")).isEqualTo("10");
             assertThat(ambiente.getProperty("credpay.demo.cotas.cobrancas")).isEqualTo("30");
+            assertThat(ambiente.getProperty("credpay.demo.expurgo.inatividade")).isEqualTo("P7D");
         }
     }
 

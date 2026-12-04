@@ -25,6 +25,36 @@ describe('Entrada no console', () => {
     expect(harness.routeNativeElement?.querySelector('a[href="/criar-conta"]')?.textContent).toContain('Criar conta com e-mail');
   });
 
+  async function entrada(metodos: object) {
+    const harness = await RouterTestingHarness.create('/entrar');
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/auth/metodos').flush(metodos);
+    http.expectOne('/auth/sessao').flush(null, {status: 401, statusText: 'Unauthorized'});
+    harness.detectChanges();
+    return harness.routeNativeElement!.textContent ?? '';
+  }
+
+  it('informa limites e retenção da demonstração quando a API os aplica', async () => {
+    const texto = await entrada({google: false, demonstracao: {clientes: 10, cobrancas: 30, inatividadeDias: 7}});
+    expect(texto).toContain('Demonstração com dados fictícios: até 10 clientes e 30 cobranças por conta.');
+    expect(texto).toContain('Contas sem acesso por 7 dias são apagadas com seus dados.');
+  });
+
+  it('não promete retenção quando a API não informa a política', async () => {
+    const texto = await entrada({google: false});
+    expect(texto).not.toContain('Demonstração com dados fictícios');
+  });
+
+  it('ignora política de demonstração malformada', async () => {
+    const texto = await entrada({google: false, demonstracao: {clientes: '10', cobrancas: 30, inatividadeDias: 7}});
+    expect(texto).not.toContain('Demonstração com dados fictícios');
+  });
+
+  it('não menciona Google quando a entrada é só por e-mail e senha', async () => {
+    const texto = await entrada({google: false});
+    expect(texto).not.toContain('Google');
+  });
+
   it('entra por e-mail normalizado sem alterar a senha ou expor conta técnica', async () => {
     const harness = await RouterTestingHarness.create('/entrar');
     const http = TestBed.inject(HttpTestingController);

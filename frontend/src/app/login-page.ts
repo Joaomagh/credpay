@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { Icon } from './icon';
-import { SessionApi } from './session-api';
+import { DemoPolicy, SessionApi } from './session-api';
 import { SessionContext } from './session-context';
 import { retryMessage } from './retry-message';
 import { validEmail } from './email';
@@ -26,13 +26,14 @@ export class LoginPage {
   readonly error = signal('');
   readonly note = signal('');
   readonly google = signal(false);
+  readonly demo = signal<DemoPolicy | null>(null);
 
   constructor() {
     if (inject(ActivatedRoute).snapshot.queryParamMap.get('falha') === 'google') {
       this.error.set('Não foi possível entrar com Google. Tente novamente.');
     }
     this.api.methods().pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: methods => this.google.set(methods.google),
+      next: methods => { this.google.set(methods.google); this.demo.set(methods.demonstracao); },
       error: () => this.google.set(false)
     });
     this.context.check().pipe(takeUntilDestroyed(this.destroy), finalize(() => this.busy.set(false))).subscribe({
