@@ -68,7 +68,7 @@ jobs:
             credpay-api:render
           start=$(date +%s)
           for _ in $(seq 1 480); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' -H "X-CredPay-Origin: $token" \
+            code=$(curl -s -m 30 -o /dev/null -w '%{http_code}' -H "X-CredPay-Origin: $token" \
               -H 'X-Forwarded-Proto: https' http://127.0.0.1:10000/auth/csrf || true)
             if [ "$code" = 200 ]; then
               echo "READY_SECONDS=$(( $(date +%s) - start ))" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -81,6 +81,7 @@ jobs:
             fi
             sleep 1
           done
+          echo "Last HTTP status from /auth/csrf: ${code:-none}" >&2
           docker logs api 2>&1 | tail -80
           echo 'API did not become ready in 480 s with 0.1 CPU' >&2
           exit 1

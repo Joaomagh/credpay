@@ -3937,6 +3937,8 @@ TDD local (Windows, JDK21.0.6, sem Docker por regra do projeto): TransportePlata
 
 Imagem infra/render/transacoes.Dockerfile: build Maven3.9.16/Temurin21 fixado por digest, runtime na mesma JRE ubi10-minimal fixada do Compose, usuário10001, SerialGC/C1/heap60%. Render Image CI executa a imagem com --memory=512m --cpus=0.1, só PostgreSQL, mede READY_SECONDS e memória, e confere403 sem token/sem https,cookie Secure, legado401, management fora da porta pública, token ausente dos logs e nenhuma tentativa AMQP. Nenhuma conta, segredo, recurso ou URL foi criado por este incremento.
 
+CI da PR257 (head29086be): Maven verify passou, inclusive PerfilPlataformaHttpTest3/0 com PostgreSQL real e broker inexistente. Render Image CI47398964061 iniciou a aplicação em77,6s (processo84s) com0,1CPU/512MB e17 migrations em0,6s, mas /auth/csrf nunca respondeu pela porta publicada. Causa: o grupo ativa public-platform antes de sessao-demo, e application-sessao-demo.yml sobrescrevia server.address com127.0.0.1; o teste Maven não percebeu porque o cliente estava no mesmo loopback. PerfilPlataformaPropriedadesTest carrega os arquivos reais: red (127.0.0.1) → green2/0 com documento on-profile public-platform no arquivo de sessão. Images CI arm64 expirou em5min dentro de docker exec rabbitmqctl (awaitCompletion sem prazo), depois do fluxo legado APROVADA/replay estável; amd64 passou. Mesmo job já falhou na main em46681545857; não relacionado a este perfil e não corrigido aqui.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 

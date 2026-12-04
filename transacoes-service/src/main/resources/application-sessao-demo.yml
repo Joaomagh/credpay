@@ -9,3 +9,12 @@ server:
         same-site: lax
   tomcat:
     max-http-form-post-size: 8KB
+---
+# public-platform ativa sessao-demo pelo grupo, e este arquivo é aplicado depois do perfil de plataforma.
+# Na plataforma (Render) a porta pública precisa escutar fora do loopback; management continua em 127.0.0.1.
+spring:
+  config:
+    activate:
+      on-profile: public-platform
+server:
+  address: 0.0.0.0
