@@ -32,10 +32,6 @@ ENV SPRING_PROFILES_ACTIVE=public-platform
 EXPOSE 10000
 # 512 MB e 0,1 CPU no Free: heap limitado, GC serial e o arquivo CDS gerado acima. O JIT C2 fica ligado: só com C1
 # o PBKDF2 de cadastro/login (600 mil iterações) levava ~1,4 s por núcleo, ~14 s com 0,1 CPU; com C2, ~0,15 s.
-# Limiares do C2 10x maiores: o código do início (executado poucas vezes) fica no C1 e não disputa a CPU; o SHA-256
-# do PBKDF2 roda milhões de vezes por hash e chega ao C2 já no primeiro login.
 ENTRYPOINT ["java", "-XX:SharedArchiveFile=/app/application.jsa", "-XX:MaxRAMPercentage=60", "-XX:+UseSerialGC", \
-    "-XX:Tier4InvocationThreshold=50000", "-XX:Tier4MinInvocationThreshold=6000", \
-    "-XX:Tier4CompileThreshold=150000", "-XX:Tier4BackEdgeThreshold=400000", \
     "-XX:ReservedCodeCacheSize=48m", "-XX:MaxMetaspaceSize=192m", "-Xss512k", \
     "-Djava.security.egd=file:/dev/./urandom", "-jar", "/app/application/app.jar"]
