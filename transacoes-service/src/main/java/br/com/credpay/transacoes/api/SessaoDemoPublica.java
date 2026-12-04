@@ -5,6 +5,7 @@ import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Collections;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,11 +23,21 @@ final class SessaoDemoPublica {
 
     private final Clock relogio;
     private final byte[] origem;
+    private final boolean tlsNaBorda;
 
     SessaoDemoPublica(Clock relogio, String token) {
+        this(relogio, token, false);
+    }
+
+    /**
+     * @param tlsNaBorda quando verdadeiro, o HTTPS termina na plataforma e a aplicação recebe HTTP; a requisição
+     *        só é aceita se a borda declarar exclusivamente https em X-Forwarded-Proto.
+     */
+    SessaoDemoPublica(Clock relogio, String token, boolean tlsNaBorda) {
         validarOrigem(token);
         this.relogio = relogio;
         this.origem = token.getBytes(StandardCharsets.UTF_8);
+        this.tlsNaBorda = tlsNaBorda;
     }
 
     static void validarOrigem(String token) {
@@ -41,7 +52,7 @@ final class SessaoDemoPublica {
             return true;
         }
         var headers = Collections.list(requisicao.getHeaders("X-CredPay-Origin"));
-        if (!requisicao.isSecure() || headers.size() != 1 || headers.getFirst().length() > 128
+        if (!transporteSeguro(requisicao) || headers.size() != 1 || headers.getFirst().length() > 128
                 || !MessageDigest.isEqual(origem, headers.getFirst().getBytes(StandardCharsets.UTF_8))) {
             resposta.setStatus(HttpServletResponse.SC_FORBIDDEN);
             return false;
@@ -61,6 +72,15 @@ final class SessaoDemoPublica {
             }
         }
         return true;
+    }
+
+    private boolean transporteSeguro(HttpServletRequest requisicao) {
+        if (!tlsNaBorda) {
+            return requisicao.isSecure();
+        }
+        var valores = Collections.list(requisicao.getHeaders("X-Forwarded-Proto")).stream()
+                .flatMap(valor -> Arrays.stream(valor.split(",", -1))).map(String::strip).toList();
+        return !valores.isEmpty() && valores.stream().allMatch("https"::equals);
     }
 
     void registrarLogin(HttpServletRequest requisicao) {

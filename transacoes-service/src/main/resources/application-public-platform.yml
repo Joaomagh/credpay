@@ -1,0 +1,62 @@
+# Perfil público para plataforma com HTTPS na borda (Render Free + Neon Free).
+# A borda termina o TLS e entrega HTTP na porta $PORT; a aplicação aceita somente requisições com o token
+# secreto do Worker e X-Forwarded-Proto exclusivamente https (TransportePlataformaConfiguration).
+# O simulador legado (/transacoes, RabbitMQ, outbox e consumidores) fica desligado neste perfil.
+server:
+  address: 0.0.0.0
+  port: ${PORT:8080}
+  forward-headers-strategy: none
+  ssl:
+    enabled: false
+  servlet:
+    session:
+      timeout: 15m
+      tracking-modes: cookie
+      cookie:
+        name: JSESSIONID
+        path: /
+        secure: true
+        http-only: true
+        same-site: lax
+
+spring:
+  datasource:
+    hikari:
+      # Neon Free: poucas conexões e encerramento rápido para o banco poder suspender sem visitantes.
+      maximum-pool-size: ${CREDPAY_DB_POOL_SIZE:3}
+      minimum-idle: 0
+      idle-timeout: 60000
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+      direct:
+        auto-startup: false
+
+credpay:
+  transacoes:
+    consumer:
+      topology:
+        enabled: false
+      listener:
+        enabled: false
+  outbox:
+    publisher:
+      enabled: false
+
+management:
+  server:
+    address: 127.0.0.1
+    port: 9000
+    ssl:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+  health:
+    rabbit:
+      enabled: false

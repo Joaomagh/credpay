@@ -570,3 +570,27 @@ it('cancela leitura lenta de resposta e corpo de entrada no mesmo orçamento', a
   expect((await slow).status).toBe(504);
   expect(upstream).not.toHaveBeenCalled();
 });
+
+const billingEnv: PublicDemoEnv = { ...env, PUBLIC_PROFILE: 'billing' };
+
+it.each([
+  ['/transacoes', 'POST', '{"valor":"1.00","moeda":"BRL"}'],
+  ['/transacoes/11111111-1111-4111-8111-111111111111', 'GET', undefined],
+  ['/nova', 'GET', undefined],
+  ['/consultar', 'GET', undefined]
+])('perfil público de cobranças fecha o simulador legado: %s %s', async (path, method, body) => {
+  const upstream = transport();
+  const response = await worker.fetch(request(path, method, body,
+    body ? {'Content-Type': 'application/json'} : {}), billingEnv);
+  expect(response.status).toBe(404);
+  expect(upstream).not.toHaveBeenCalled();
+  expect(assets.fetch).not.toHaveBeenCalled();
+});
+
+it('perfil público de cobranças mantém sessão, clientes e telas financeiras', async () => {
+  const upstream = transport(Response.json({google: false}));
+  expect((await worker.fetch(request('/auth/metodos'), billingEnv)).status).toBe(200);
+  expect(upstream).toHaveBeenCalledTimes(1);
+  assets.fetch.mockResolvedValue(new Response('<html></html>', {headers: {'Content-Type': 'text/html'}}));
+  expect((await worker.fetch(request('/financeiro/cobrancas'), billingEnv)).status).toBe(200);
+});

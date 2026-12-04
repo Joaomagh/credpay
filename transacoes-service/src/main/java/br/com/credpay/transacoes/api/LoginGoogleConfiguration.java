@@ -29,7 +29,7 @@ class LoginGoogleConfiguration {
             var local = "localhost".equalsIgnoreCase(uri.getHost()) || "127.0.0.1".equals(uri.getHost())
                     || "[::1]".equals(uri.getHost());
             var https = "https".equals(uri.getScheme()) && (uri.getPort() == -1 || uri.getPort() == 443);
-            var httpLocal = !ambiente.acceptsProfiles(Profiles.of("public-demo")) && local
+            var httpLocal = !ambiente.acceptsProfiles(Profiles.of("public-demo | public-platform")) && local
                     && "http".equals(uri.getScheme()) && uri.getPort() != 0;
             if ((!https && !httpLocal) || uri.getHost() == null || uri.getRawUserInfo() != null
                     || !"/auth/retorno/google".equals(uri.getRawPath())

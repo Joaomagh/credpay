@@ -1,0 +1,16 @@
+// Configuração de publicação do Worker: Angular (perfil de contas) + proxy da API de cobranças.
+// URL gratuita: https://credpay.<subdominio-da-conta>.workers.dev. API_ORIGIN é a URL pública do Render (não é segredo).
+// O segredo API_ORIGIN_TOKEN é gravado pelo workflow deploy-worker.yml a partir do segredo do GitHub; nunca no Git.
+{
+  "name": "credpay",
+  "main": "edge/worker.ts",
+  "compatibility_date": "2026-11-06",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "dist/console/browser",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "vars": { "API_ORIGIN": "", "PUBLIC_PROFILE": "billing" }
+}

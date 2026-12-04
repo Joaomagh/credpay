@@ -1,6 +1,8 @@
 export interface PublicDemoEnv {
   API_ORIGIN?: string;
   API_ORIGIN_TOKEN?: string;
+  /** 'billing' publica somente cobranças: o simulador legado (/transacoes, /nova, /consultar) fica fechado. */
+  PUBLIC_PROFILE?: string;
   ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
@@ -19,6 +21,7 @@ const routes = new Map([
 ]);
 const shell = new Set(['/', '/entrar', '/criar-conta', '/nova', '/consultar', '/cadastros/clientes',
   '/financeiro/cobrancas/nova', '/financeiro/cobrancas']);
+const legacyShell = new Set(['/nova', '/consultar']);
 const publicAsset = /^\/[a-z0-9_/-]+\.(?:js|css|svg|ico|png|webp|woff2)$/i;
 const requestHeaders = ['Accept', 'Content-Type', 'Idempotency-Key', 'X-CSRF-TOKEN', 'X-CredPay-Conta'];
 const responseHeaders = ['Content-Type', 'Retry-After', 'Location'];
@@ -230,6 +233,8 @@ export default {
   async fetch(request: Request, env: PublicDemoEnv): Promise<Response> {
     const url = new URL(request.url);
     if (url.protocol !== 'https:') return failure(400);
+    if (env.PUBLIC_PROFILE === 'billing' && (url.pathname === '/transacoes' || transactionPath.test(url.pathname)
+        || legacyShell.has(url.pathname))) return failure(404);
     const collection = url.pathname === '/clientes' || url.pathname === '/cobrancas';
     let method = routes.get(url.pathname) ?? (transactionPath.test(url.pathname) || clientPath.test(url.pathname)
       || billingPath.test(url.pathname) ? 'GET' : collection ? (request.method === 'POST' ? 'POST' : 'GET') : undefined);
