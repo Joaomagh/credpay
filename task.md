@@ -11,7 +11,8 @@
 
 - João aprovou o recorte: somente cobranças em Cloudflare Workers + Render Free + Neon Free; legado preservado no repositório/CI e fechado na URL. Guia em docs/DEPLOY.md.
 - [x] M2 publicado (PR257–259): https://credpay.joaomagdev.workers.dev → Render Free → Neon Free. Aceite externo com contas fictícias passou: cadastro/login ~1,5s, cliente, cobrança vencida, recebimento e isolamento entre contas (spec§9.200). Keep-awake ativo.
-- Próximo: quotas/expurgo da demo (M3) antes de divulgar o link no README/currículo; corrigir texto "senha Google" na entrada quando Google está desligado; Google em produção é opcional (DEPLOY.md§6).
+- [x] M3 parcial (PR261–262): cotas de10 clientes/30 cobranças por conta e expurgo horário de contas sem acesso por7 dias, com aviso na tela de entrada; texto "senha Google" só com Google ativo. Público verificado após deploy (spec§9.201).
+- Próximo em M3: IP real do visitante vindo do Worker para o limite por IP (hoje global atrás do Render); prova de backup/restore do Neon. Depois, decisão de João sobre o link no README/currículo (M5). Google em produção é opcional (DEPLOY.md§6).
 - PR247/restore pausada: test-restore.sh preservado no commit local d6e05ca da branch feat/postgres-alpine-restore, sem push/red remoto novo; restore-fixture.sh continua no-op. Não acessar Docker local pelo agente.
 
 ## Dependências e limites
