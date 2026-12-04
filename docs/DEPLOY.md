@@ -14,7 +14,9 @@ Navegador ──HTTPS──▶ Cloudflare Worker (Angular + proxy)          cred
 
 O simulador assíncrono, o RabbitMQ e o segundo serviço continuam no repositório, no Compose e no CI. Na URL pública eles ficam desligados no servidor (`/transacoes` recusada) e no proxy (`PUBLIC_PROFILE=billing`).
 
-**Limites do plano gratuito, informados ao visitante:** a API dorme após 15 min sem acesso e a primeira abertura pode levar 1–2 min (a interface mostra "Iniciando o servidor de demonstração" e só repete leituras). Sessões ficam em memória: um reinício da plataforma pede novo login, mas os dados continuam no Neon. Não há tráfego artificial para manter a API acordada.
+**Limites do plano gratuito:** o Render dorme após 15 min sem acesso, e o início com 0,1 CPU levou 77,6 s no CI antes da otimização CDS. Por decisão de João (04/12), o workflow `keep-api-awake.yml` faz uma leitura sem banco a cada ~10 min para o primeiro visitante não esperar. O agendamento do GitHub pode atrasar e é pausado após 60 dias sem atividade no repositório; se a API dormir mesmo assim, a interface mostra "Iniciando o servidor de demonstração" e só repete leituras. Sessões ficam em memória: um reinício da plataforma pede novo login, mas os dados continuam no Neon.
+
+**Risco aceito:** a [documentação do Render Free](https://render.com/docs/free) não proíbe esse acesso; ela prevê suspensão por volume incomum de tráfego **iniciado pelo serviço** e por exceder 750 h/mês (uma instância cabe). Há relatos não confirmados de funcionários do Render desaprovando pings de manutenção. Se o Render avisar ou suspender, apague a variável `CREDPAY_PUBLIC_URL` e a demo volta ao comportamento com espera.
 
 ## Quem faz o quê
 
@@ -75,7 +77,7 @@ Em **Settings → Secrets and variables → Actions** do repositório:
 | Secret | `CREDPAY_ORIGIN_TOKEN` | token do passo 1 |
 | Variable | `CREDPAY_API_ORIGIN` | URL do Render, sem barra final |
 
-Depois, em **Actions → Deploy Worker → Run workflow**. Pushes futuros na `main` publicam sozinhos depois do workflow Frontend Angular verde. A URL final fica `https://credpay.<seu-subdominio>.workers.dev`.
+Depois, em **Actions → Deploy Worker → Run workflow**. Com a URL publicada, crie também a variável `CREDPAY_PUBLIC_URL` (ex.: `https://credpay.joaomagh.workers.dev`) para ativar o `keep-api-awake.yml`. Pushes futuros na `main` publicam sozinhos depois do workflow Frontend Angular verde. A URL final fica `https://credpay.<seu-subdominio>.workers.dev`.
 
 ## 6. Google (opcional, depois que e-mail/senha funcionar)
 

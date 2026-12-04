@@ -42,6 +42,11 @@ jobs:
       - name: Build public API image
         run: docker build -f infra/render/transacoes.Dockerfile -t credpay-api:render .
 
+      - name: Require a usable CDS archive in the image
+        run: |
+          docker run --rm --entrypoint java credpay-api:render -XX:SharedArchiveFile=/app/application.jsa -Xshare:on \
+            -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -version
+
       - name: Start PostgreSQL without broker
         run: |
           docker network create credpay-render
