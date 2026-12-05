@@ -79,11 +79,12 @@ Em **Settings → Secrets and variables → Actions** do repositório:
 
 Depois, em **Actions → Deploy Worker → Run workflow**. Com a URL publicada, crie também a variável `CREDPAY_PUBLIC_URL` (ex.: `https://credpay.joaomagh.workers.dev`) para ativar o `keep-api-awake.yml`. Pushes futuros na `main` que mudem o frontend publicam sozinhos. A URL final fica `https://credpay.<seu-subdominio>.workers.dev`.
 
-## 6. Google (opcional, depois que e-mail/senha funcionar)
+## 6. Google (item de pronto da demo)
 
 1. No cliente OAuth do Google Cloud ([GOOGLE_SETUP.md](GOOGLE_SETUP.md)), acrescente o URI de redirecionamento `https://credpay.<seu-subdominio>.workers.dev/auth/retorno/google`.
 2. Em **OAuth consent screen**, clique em **Publish app** (status *In production*). Enquanto estiver em *Testing*, só os e-mails da lista de testadores entram. Com o escopo `openid` não há revisão demorada.
-3. No Render, preencha `CREDPAY_GOOGLE_CLIENT_ID`, `CREDPAY_GOOGLE_CLIENT_SECRET`, `CREDPAY_GOOGLE_REDIRECT_URI` (o mesmo URI acima) e mude `SPRING_PROFILES_ACTIVE` para `public-platform,google-login`.
+3. No Render (credpay-api → Environment), preencha `CREDPAY_GOOGLE_CLIENT_ID`, `CREDPAY_GOOGLE_CLIENT_SECRET`, `CREDPAY_GOOGLE_REDIRECT_URI` (o mesmo URI acima) e mude `SPRING_PROFILES_ACTIVE` para `public-platform,google-login`. Salve; o Render reinicia sozinho.
+4. Confira: `https://credpay.<seu-subdominio>.workers.dev/auth/metodos` deve mostrar `"google":true`, e o botão **Continuar com Google** aparece na entrada. Entre com uma conta Google que não esteja na lista de testadores.
 
 ## 7. Aceite da URL
 
@@ -96,3 +97,28 @@ Depois, em **Actions → Deploy Worker → Run workflow**. Com a URL publicada, 
 
 - **Worker:** em Workers → credpay → Deployments, use **Rollback** para a versão anterior, ou rode o workflow em um commit anterior.
 - **API:** no Render, em **Events**, use **Rollback** para o deploy anterior. Migrations Flyway só avançam; rollback de código não desfaz schema. Por isso migrations novas precisam ser compatíveis com a versão anterior.
+
+### Ensaio de rollback (fazer uma vez e registrar)
+
+1. Anote o commit no ar: Render → credpay-api → **Events** (último deploy) e Cloudflare → Workers → credpay → **Deployments**.
+2. Render: em **Events**, clique em **Rollback** no deploy anterior. Espere ficar **Live**.
+3. Cloudflare: em **Deployments**, escolha a versão anterior → **Rollback**.
+4. Confira na URL pública: `/auth/metodos` responde, a entrada abre e uma conta de teste consegue entrar.
+5. Volte para a versão atual: no Render, **Manual Deploy → Deploy latest commit**; no Cloudflare, **Rollback** para a versão mais nova (ou rode o workflow *Deploy Worker*).
+6. Confira de novo o passo 4 e avise o horário de cada etapa para registro.
+
+Limite: rollback de código não desfaz migrations. Uma versão anterior só funciona se o schema novo for compatível com ela (até V18 é: as colunas novas têm default).
+
+## 8. Backup e restauração do banco
+
+O workflow *Demo database backup and restore* copia o banco do Neon, restaura em um PostgreSQL novo dentro do CI e compara contagens, soma dos valores e versão do schema. O arquivo do backup é apagado no fim e nunca vira artefato. Ele roda toda segunda e pode ser disparado em Actions → **Run workflow**.
+
+Configuração única (fora do chat):
+
+1. Neon → seu projeto → **Roles** → **New role**, nome `credpay_backup`. Copie a senha gerada direto para o próximo passo.
+2. Neon → **SQL Editor**, rode `GRANT pg_read_all_data TO credpay_backup;` (papel só de leitura).
+3. Neon → **Connect**, escolha o papel `credpay_backup` e a conexão **direta** (desligue *Connection pooling*). Copie a URL `postgresql://…`.
+4. GitHub → Settings → Secrets and variables → Actions → **New repository secret**: nome `CREDPAY_BACKUP_DATABASE_URL`, valor a URL do passo 3.
+5. Actions → *Demo database backup and restore* → **Run workflow**. Verde significa backup restaurado com os mesmos números.
+
+Retenção: o Neon Free também permite restaurar o banco para um instante recente (Restore/branch). O workflow prova que dá para copiar e restaurar; ele não guarda cópias.

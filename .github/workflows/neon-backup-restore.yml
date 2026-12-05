@@ -1,0 +1,81 @@
+name: Demo database backup and restore
+
+# Prova periódica de que o banco publicado (Neon) pode ser copiado e restaurado em um banco novo.
+# O dump fica só no disco temporário do runner e é apagado no fim: não vira artefato, porque contém
+# e-mails e hashes de senha dos visitantes. O log mostra apenas contagens, soma de valores e versão do schema.
+# Configuração (João, fora do chat): secret CREDPAY_BACKUP_DATABASE_URL com a conexão direta (sem -pooler)
+# de um papel somente leitura. Sem o secret, o workflow apenas avisa e termina.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: neon-backup-restore
+  cancel-in-progress: false
+
+jobs:
+  backup-restore:
+    name: Dump published database and restore into a fresh one
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      POSTGRES_IMAGE: postgres:17-alpine@sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8
+    steps:
+      - name: Dump, restore and compare
+        env:
+          SOURCE_URL: ${{ secrets.CREDPAY_BACKUP_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SOURCE_URL:-}" ]; then
+            echo '::notice::CREDPAY_BACKUP_DATABASE_URL is not configured; nothing was read.'
+            exit 0
+          fi
+          work=$(mktemp -d)
+          chmod 700 "$work"
+          cleanup() { docker rm -f credpay-restore >/dev/null 2>&1 || true; sudo rm -rf "$work"; }
+          trap cleanup EXIT
+
+          tls=(-v /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/runner-ca.crt:ro
+               -e PGSSLROOTCERT=/etc/ssl/certs/runner-ca.crt -e PGSSLMODE=verify-full)
+          resumo="SELECT 'contas', count(*)::text FROM contas
+            UNION ALL SELECT 'clientes', count(*)::text FROM clientes
+            UNION ALL SELECT 'cobrancas', count(*)::text FROM cobrancas
+            UNION ALL SELECT 'recebimentos', count(*)::text FROM recebimentos
+            UNION ALL SELECT 'identidades_externas', count(*)::text FROM identidades_externas
+            UNION ALL SELECT 'soma_cobrancas', COALESCE(sum(valor), 0)::text FROM cobrancas
+            UNION ALL SELECT 'versao_schema', max(version::int)::text FROM flyway_schema_history WHERE success"
+          origem() { docker run --rm "${tls[@]}" -e SOURCE_URL "$POSTGRES_IMAGE" \
+            psql "$SOURCE_URL" -At -F '=' -v ON_ERROR_STOP=1 -c "$resumo"; }
+
+          antes=$(origem)
+          docker run --rm "${tls[@]}" -e SOURCE_URL -v "$work:/backup" "$POSTGRES_IMAGE" \
+            pg_dump "$SOURCE_URL" --format=custom --no-owner --no-privileges --file=/backup/credpay.dump
+          depois=$(origem)
+          if [ "$antes" != "$depois" ]; then
+            echo 'The published database changed during the dump; run the workflow again.' >&2
+            exit 1
+          fi
+          echo "Dump size: $(du -h "$work/credpay.dump" | cut -f1)"
+
+          docker run -d --name credpay-restore -e POSTGRES_PASSWORD=restore-only -e POSTGRES_DB=restaurado \
+            "$POSTGRES_IMAGE" >/dev/null
+          for _ in $(seq 1 30); do
+            docker exec credpay-restore pg_isready -U postgres -d restaurado >/dev/null 2>&1 && break
+            sleep 2
+          done
+          docker cp "$work/credpay.dump" credpay-restore:/tmp/credpay.dump
+          docker exec credpay-restore pg_restore -U postgres -d restaurado --no-owner --no-privileges \
+            --exit-on-error /tmp/credpay.dump
+          restaurado=$(docker exec credpay-restore psql -U postgres -d restaurado -At -F '=' -v ON_ERROR_STOP=1 \
+            -c "$resumo")
+
+          echo '--- published (before = after dump) ---'; echo "$antes"
+          echo '--- restored into a fresh database ---'; echo "$restaurado"
+          if [ "$antes" != "$restaurado" ]; then
+            echo 'Restored database differs from the published one.' >&2
+            exit 1
+          fi
+          echo 'Backup restored with identical counts, amounts and schema version; foreign keys were enforced on restore.'

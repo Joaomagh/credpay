@@ -54,6 +54,46 @@ class LimitesDemoTest {
     }
 
     @Test
+    void atrasDoProxyConfiavelCadaVisitanteTemSeuProprioLimitePorIp() throws Exception {
+        var limites = LimitesDemo.viaProxyConfiavel(
+                Clock.fixed(Instant.parse("2026-11-28T12:00:43Z"), ZoneOffset.UTC));
+        for (int tentativa = 0; tentativa < 5; tentativa++) {
+            assertThat(registrar(limites, "203.0.113.7")).isEqualTo(200);
+        }
+        assertThat(registrar(limites, "203.0.113.7")).isEqualTo(429);
+        assertThat(registrar(limites, "2001:db8::42")).isEqualTo(200);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "nao-e-ip", "203.0.113.7, 198.51.100.1", "1.2.3.4<script>"})
+    void ipDoVisitanteInvalidoUsaOEnderecoDaConexao(String cabecalho) throws Exception {
+        var limites = LimitesDemo.viaProxyConfiavel(
+                Clock.fixed(Instant.parse("2026-11-28T12:00:43Z"), ZoneOffset.UTC));
+        for (int tentativa = 0; tentativa < 5; tentativa++) {
+            assertThat(registrar(limites, cabecalho)).isEqualTo(200);
+        }
+        assertThat(registrar(limites, "nao-e-ip-" + cabecalho)).isEqualTo(429);
+        assertThat(registrar(limites, "198.51.100.1")).isEqualTo(200);
+    }
+
+    @Test
+    void semProxyConfiavelOCabecalhoDoVisitanteEIgnorado() throws Exception {
+        var limites = new LimitesDemo(Clock.fixed(Instant.parse("2026-11-28T12:00:43Z"), ZoneOffset.UTC));
+        for (int tentativa = 0; tentativa < 5; tentativa++) {
+            assertThat(registrar(limites, "203.0.113." + tentativa)).isEqualTo(200);
+        }
+        assertThat(registrar(limites, "203.0.113.99")).isEqualTo(429);
+    }
+
+    private static int registrar(LimitesDemo limites, String ipVisitante) throws Exception {
+        var pedido = new MockHttpServletRequest("POST", "/auth/registro");
+        pedido.addHeader("X-CredPay-Cliente-IP", ipVisitante);
+        var resposta = new MockHttpServletResponse();
+        limites.antesDeCsrf(pedido, resposta, new MockFilterChain());
+        return resposta.getStatus();
+    }
+
+    @Test
     void cadastroDeveTerTetoGlobalSeparadoDoLogin() throws Exception {
         var limites = new LimitesDemo(Clock.fixed(Instant.parse("2026-11-28T12:00:43Z"), ZoneOffset.UTC));
         for (int origem = 0; origem < 10; origem++) {
