@@ -45,7 +45,6 @@
         </form>
       </details>
       <p class="signup-help">{{ google() ? 'Prefere uma conta com senha?' : 'Ainda não tem conta?' }} <a class="auth-text-link" routerLink="/criar-conta">Criar conta com e-mail</a></p>
-      <p class="signup-help">Não há recuperação de senha nesta demonstração.</p>
       @if (google()) {
         <p class="auth-security"><cp-icon name="shield" /> Sua senha Google fica com o Google.</p>
       }

@@ -27,7 +27,7 @@
         <label for="senha">Senha</label>
         <input id="senha" name="senha" type="password" autocomplete="new-password"
           [(ngModel)]="senha" maxlength="256" aria-describedby="password-help" [readOnly]="busy()" required>
-        <p class="helper registration-help" id="password-help">Pelo menos 8 caracteres. Prefira uma senha única ou uma frase fácil de lembrar. Não há recuperação de senha nesta demonstração: guarde a sua.</p>
+        <p class="helper registration-help" id="password-help">Pelo menos 8 caracteres. Guarde sua senha: esta demonstração não envia e-mails.</p>
         <label for="confirmacao">Confirme a senha</label>
         <input id="confirmacao" name="confirmacao" type="password" autocomplete="new-password"
           [(ngModel)]="confirmacao" maxlength="256" [readOnly]="busy()" required>

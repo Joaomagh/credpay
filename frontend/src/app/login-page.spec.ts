@@ -55,9 +55,9 @@ describe('Entrada no console', () => {
     expect(texto).not.toContain('Google');
   });
 
-  it('avisa que a demonstração não recupera senha e não oferece senha quando ela já é o único acesso', async () => {
+  it('não repete aviso de senha na entrada nem oferece senha quando ela já é o único acesso', async () => {
     const texto = await entrada({google: false});
-    expect(texto).toContain('Não há recuperação de senha nesta demonstração.');
+    expect(texto).not.toContain('recuperação de senha');
     expect(texto).not.toContain('Prefere uma conta com senha?');
     expect(texto).toContain('Ainda não tem conta?');
   });
