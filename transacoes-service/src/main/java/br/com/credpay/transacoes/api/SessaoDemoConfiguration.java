@@ -95,8 +95,10 @@ class SessaoDemoConfiguration {
         autenticador.setPasswordEncoder(encoder);
 
         var login = PathPatternRequestMatcher.pathPattern(HttpMethod.POST, LOGIN);
-        var limites = new LimitesDemo(relogio);
         var publica = politicaPublica.getIfAvailable();
+        // Na plataforma pública toda requisição chega pelo proxy, que já foi autenticado pelo token de origem
+        // antes dos limites; só então o IP do visitante informado por ele é confiável.
+        var limites = publica != null && !legado ? LimitesDemo.viaProxyConfiavel(relogio) : new LimitesDemo(relogio);
         // Último acesso alimenta o expurgo de contas inativas da demo pública; só logins bem-sucedidos contam.
         var atividade = atividadeContas.getIfAvailable();
         Consumer<Authentication> registrarAcesso = autenticacao -> {

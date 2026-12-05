@@ -317,6 +317,32 @@ it('injeta a credencial configurada e descarta a origem forjada pelo cliente', a
   expect(await response.text()).not.toContain(originToken);
 });
 
+it('repassa o IP do visitante vindo da Cloudflare e descarta o informado pelo cliente', async () => {
+  const upstream = transport();
+  await worker.fetch(request('/auth/csrf', 'GET', undefined,
+    { 'CF-Connecting-IP': '203.0.113.7', 'X-CredPay-Cliente-IP': '198.51.100.1' }), env);
+  await worker.fetch(request('/auth/csrf', 'GET', undefined, { 'X-CredPay-Cliente-IP': '198.51.100.1' }), env);
+  const [comCloudflare, semCloudflare] = upstream.mock.calls.map(call => call[0] as Request);
+  expect(comCloudflare.headers.get('X-CredPay-Cliente-IP')).toBe('203.0.113.7');
+  expect(semCloudflare.headers.get('X-CredPay-Cliente-IP')).toBeNull();
+});
+
+it('envia cabeçalhos de segurança nas telas e arquivos públicos', async () => {
+  transport();
+  assets.fetch.mockImplementation(async () => new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } }));
+  for (const path of ['/entrar', '/main.js']) {
+    const response = await worker.fetch(request(path), env);
+    const csp = response.headers.get('Content-Security-Policy') ?? '';
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("script-src 'self'");
+    expect(csp).toContain("object-src 'none'");
+    expect(csp).not.toMatch(/script-src[^;]*unsafe/);
+    expect(response.headers.get('X-Frame-Options')).toBe('DENY');
+    expect(response.headers.get('Referrer-Policy')).toBe('strict-origin-when-cross-origin');
+    expect(response.headers.get('Permissions-Policy')).toContain('camera=()');
+  }
+});
+
 it('encaminha somente a rota de token ao HTTPS configurado, sem cache', async () => {
   const upstream = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ token: 'fixture' }));
   vi.stubGlobal('fetch', upstream);

@@ -2,9 +2,13 @@ package br.com.credpay.transacoes.api;
 
 import java.io.IOException;
 import java.time.Clock;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.regex.Pattern;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -20,6 +24,10 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 final class LimitesDemo {
 
     private static final int SEGUNDOS_POR_JANELA = 60;
+    static final String CABECALHO_IP_VISITANTE = "X-CredPay-Cliente-IP";
+    private static final Pattern IPV4 = Pattern.compile(
+            "^(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$");
+    private static final Pattern IPV6 = Pattern.compile("^(?=.*:)[0-9A-Fa-f:.]{2,45}$");
 
     private static final PathPatternRequestMatcher TOKEN =
             PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/auth/csrf");
@@ -53,19 +61,45 @@ final class LimitesDemo {
     private final Clock relogio;
     private final Map<Operacao, Janela> janelas = new EnumMap<>(Operacao.class);
 
+    private final Function<HttpServletRequest, String> origemDoVisitante;
+
     LimitesDemo(Clock relogio) {
+        this(relogio, HttpServletRequest::getRemoteAddr);
+    }
+
+    private LimitesDemo(Clock relogio, Function<HttpServletRequest, String> origemDoVisitante) {
         this.relogio = relogio;
+        this.origemDoVisitante = origemDoVisitante;
+    }
+
+    /**
+     * Atrás do proxy público, o endereço da conexão é o da plataforma e seria um limite único para todos.
+     * O proxy repassa o IP do visitante; só use isto quando o filtro de origem já exigiu o token do proxy.
+     */
+    static LimitesDemo viaProxyConfiavel(Clock relogio) {
+        return new LimitesDemo(relogio, LimitesDemo::ipInformadoPeloProxy);
+    }
+
+    private static String ipInformadoPeloProxy(HttpServletRequest requisicao) {
+        var valores = Collections.list(requisicao.getHeaders(CABECALHO_IP_VISITANTE));
+        if (valores.size() == 1) {
+            var ip = valores.getFirst().trim();
+            if (IPV4.matcher(ip).matches() || IPV6.matcher(ip).matches()) {
+                return ip.toLowerCase(Locale.ROOT);
+            }
+        }
+        return requisicao.getRemoteAddr();
     }
 
     void antesDeCsrf(ServletRequest requisicao, ServletResponse resposta, FilterChain proximo)
             throws IOException, ServletException {
         var http = (HttpServletRequest) requisicao;
         if (REGISTRO.matches(http)) {
-            aplicar(Operacao.REGISTRO, http.getRemoteAddr(), http, (HttpServletResponse) resposta, proximo);
+            aplicar(Operacao.REGISTRO, origemDoVisitante.apply(http), http, (HttpServletResponse) resposta, proximo);
         } else if (TOKEN.matches(http)) {
-            aplicar(Operacao.TOKEN, http.getRemoteAddr(), http, (HttpServletResponse) resposta, proximo);
+            aplicar(Operacao.TOKEN, origemDoVisitante.apply(http), http, (HttpServletResponse) resposta, proximo);
         } else if (LOGIN.matches(http) || INICIO_GOOGLE.matches(http) || RETORNO_GOOGLE.matches(http)) {
-            aplicar(Operacao.LOGIN, http.getRemoteAddr(), http, (HttpServletResponse) resposta, proximo);
+            aplicar(Operacao.LOGIN, origemDoVisitante.apply(http), http, (HttpServletResponse) resposta, proximo);
         } else {
             proximo.doFilter(requisicao, resposta);
         }

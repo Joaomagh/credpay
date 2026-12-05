@@ -108,6 +108,18 @@ class PerfilPlataformaSecurityTest {
     }
 
     @Test
+    void limitePorIpDeveSeguirOVisitanteInformadoPeloProxy() throws Exception {
+        for (int pedido = 0; pedido < 30; pedido++) {
+            mvc.perform(viaProxy(get("/auth/csrf")).header("X-CredPay-Cliente-IP", "203.0.113.7"))
+                    .andExpect(status().isOk());
+        }
+        mvc.perform(viaProxy(get("/auth/csrf")).header("X-CredPay-Cliente-IP", "203.0.113.7"))
+                .andExpect(status().isTooManyRequests());
+        mvc.perform(viaProxy(get("/auth/csrf")).header("X-CredPay-Cliente-IP", "198.51.100.9"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void simuladorLegadoDeveSerRecusadoMesmoComSessaoECsrf() throws Exception {
         var sessao = sessao();
         var csrf = csrf(sessao);

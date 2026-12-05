@@ -26,6 +26,16 @@ const passwordHashPaths = new Set(['/auth/registro', '/auth/login']);
 const publicAsset = /^\/[a-z0-9_/-]+\.(?:js|css|svg|ico|png|webp|woff2)$/i;
 const requestHeaders = ['Accept', 'Content-Type', 'Idempotency-Key', 'X-CSRF-TOKEN', 'X-CredPay-Conta'];
 const responseHeaders = ['Content-Type', 'Retry-After', 'Location'];
+const visitorIp = /^(?:[0-9]{1,3}(?:\.[0-9]{1,3}){3}|(?=.*:)[0-9a-f:.]{2,45})$/i;
+// Sem scripts inline (inlineCritical desligado no build); estilos inline vêm da tela de espera e do Angular.
+const pageSecurityHeaders: Record<string, string> = {
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    + "img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; "
+    + "form-action 'self'; frame-ancestors 'none'",
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()'
+};
 
 function failure(status: number, headers: Record<string, string> = {}): Response {
   return Response.json({ erro: 'Não foi possível concluir a operação.' }, {
@@ -56,6 +66,10 @@ function forwardedHeaders(source: Headers): Headers | null {
     .filter(value => value.startsWith('JSESSIONID='));
   if (sessions.length > 1 || (sessions.length === 1 && !/^JSESSIONID=[a-z0-9._-]{1,256}$/i.test(sessions[0]))) return null;
   if (sessions.length === 1) headers.set('Cookie', sessions[0]);
+  // A Cloudflare define CF-Connecting-IP; o cliente não consegue enviar X-CredPay-Cliente-IP porque só
+  // cabeçalhos da lista acima são copiados. A API usa este valor para o limite por visitante.
+  const visitor = source.get('CF-Connecting-IP');
+  if (visitor !== null && visitorIp.test(visitor)) headers.set('X-CredPay-Cliente-IP', visitor);
   return headers;
 }
 
@@ -227,6 +241,7 @@ async function assetResponse(request: Request, env: PublicDemoEnv, url: URL): Pr
     const response = new Response(asset.body, asset);
     if (isShell) response.headers.set('Cache-Control', 'no-store');
     response.headers.set('X-Content-Type-Options', 'nosniff');
+    for (const [name, value] of Object.entries(pageSecurityHeaders)) response.headers.set(name, value);
     return response;
   } catch { return failure(503); }
 }

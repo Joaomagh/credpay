@@ -55,6 +55,13 @@ describe('Entrada no console', () => {
     expect(texto).not.toContain('Google');
   });
 
+  it('avisa que a demonstração não recupera senha e não oferece senha quando ela já é o único acesso', async () => {
+    const texto = await entrada({google: false});
+    expect(texto).toContain('Não há recuperação de senha nesta demonstração.');
+    expect(texto).not.toContain('Prefere uma conta com senha?');
+    expect(texto).toContain('Ainda não tem conta?');
+  });
+
   it('entra por e-mail normalizado sem alterar a senha ou expor conta técnica', async () => {
     const harness = await RouterTestingHarness.create('/entrar');
     const http = TestBed.inject(HttpTestingController);
