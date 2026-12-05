@@ -60,7 +60,8 @@ jobs:
           fi
           echo "Dump size: $(du -h "$work/credpay.dump" | cut -f1)"
 
-          docker run -d --name credpay-restore -e POSTGRES_PASSWORD=restore-only -e POSTGRES_DB=restaurado \
+          # Banco descartável sem porta publicada: só docker exec dentro do runner o alcança, então não há credencial.
+          docker run -d --name credpay-restore -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=restaurado \
             "$POSTGRES_IMAGE" >/dev/null
           for _ in $(seq 1 30); do
             docker exec credpay-restore pg_isready -U postgres -d restaurado >/dev/null 2>&1 && break
