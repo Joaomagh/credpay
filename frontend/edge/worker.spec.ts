@@ -684,3 +684,12 @@ it('agenda o despertar da API a cada cinco minutos na publicação', async () =>
   const config = JSON.parse(readFileSync('wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, ''));
   expect(config.triggers?.crons).toEqual(['*/5 * * * *']);
 });
+
+it('serve a política de privacidade pública sem acessar a API', async () => {
+  const upstream = transport();
+  assets.fetch.mockResolvedValue(new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } }));
+  const response = await worker.fetch(request('/privacidade'), env);
+  expect(response.status).toBe(200);
+  expect(response.headers.get('Cache-Control')).toBe('no-store');
+  expect(upstream).not.toHaveBeenCalled();
+});
