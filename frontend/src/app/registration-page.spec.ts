@@ -35,10 +35,10 @@ describe('Cadastro por e-mail', () => {
     expect(root.textContent).toContain('8 caracteres');
   });
 
-  it('avisa antes do cadastro que a demonstração não recupera senha', async () => {
+  it('orienta a guardar a senha porque a demonstração não envia e-mails', async () => {
     const harness = await RouterTestingHarness.create('/criar-conta');
     expect(harness.routeNativeElement!.querySelector('#password-help')?.textContent)
-      .toContain('Não há recuperação de senha nesta demonstração');
+      .toContain('Guarde sua senha: esta demonstração não envia e-mails.');
   });
 
   it('recusa senha curta e confirmação divergente antes de chamar API', async () => {
