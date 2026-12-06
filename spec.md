@@ -3964,6 +3964,30 @@ Hurdle: o primeiro CI da PR262 falhou em `EncerramentoConfirmadoMigrationIntegra
 
 Aceite externo após o deploy de main 2236dd1 (Deploy Worker e Render Image CI verdes): `GET /auth/metodos` público devolve `{"google":false,"demonstracao":{"clientes":10,"cobrancas":30,"inatividadeDias":7}}`, o que também comprova a API iniciada com V18 aplicada pelo Flyway; `/entrar` exibe o aviso de dados fictícios, limites e apagamento após7 dias, sem mencionar Google. Ainda não observado em produção: a primeira rodada efetiva do expurgo, que só remove as contas de aceite de §9.200 depois de7 dias sem acesso. Limite conhecido mantido: o limite por IP continua global atrás do Render (§9.199).
 
+### 9.202 Endurecimento da demo pública e Google em produção (M3) — 06/12/2026
+
+IP real do visitante (PR264, 5a1d6eb): o Worker passa `CF-Connecting-IP` adiante como `X-CredPay-Cliente-IP`. Quem acessa não consegue forjar esse cabeçalho, porque o Worker só repassa os cabeçalhos de uma lista fechada. A API só usa o valor no perfil `public-platform` (`LimitesDemo.viaProxyConfiavel`) e depois de validar o token de origem do Worker. Ela aceita um único valor no formato IPv4/IPv6; qualquer outro caso volta para o endereço da conexão. Com isso, token, login e cadastro passam a ter limite por visitante, e não mais um limite global atrás do Render (o que corrige o limite registrado em §9.199/§9.201). Criação e consulta já eram limitadas por conta. O red foi observado sem a ligação: em `PerfilPlataformaSecurityTest`, o 31º GET do IP A recebe 429 e o IP B continua recebendo 200.
+
+Cabeçalhos de segurança das páginas (PR264):
+- `Content-Security-Policy`: `script-src 'self'`, sem script inline. O `inlineCritical` do Angular foi desligado porque injetava um script inline; `style-src` mantém `'unsafe-inline'`. Também `frame-ancestors 'none'` e `object-src 'none'`.
+- `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` e `Permissions-Policy` restritiva.
+- Os cabeçalhos aparecem na URL pública.
+
+Prova de backup: workflow `neon-backup-restore.yml` (semanal e manual), detalhado em DEPLOY.md §8. Ele faz `pg_dump` com papel somente leitura e TLS verify-full, e confere que o resumo (contagens, soma e versão do schema) é igual antes e depois do dump. Depois restaura num postgres:17-alpine fixado por digest, sem porta publicada, e compara de novo. O dump nunca vira artefato. Hurdle: a regra Sonar S2068 (senha fixa) barrou a senha do banco descartável; a solução foi `trust` num contêiner sem porta. Ainda não executado: falta o papel `credpay_backup` e o segredo `CREDPAY_BACKUP_DATABASE_URL`, que ficam com João. Sem esses dois, o workflow avisa e encerra sem falhar.
+
+Aviso de senha (PR265): a tela de entrada não fala mais em recuperação de senha. O cadastro mostra a dica "Guarde sua senha: esta demonstração não envia e-mails."
+
+Google em produção:
+- PR266: o Blueprint (`render.yaml`) passou a definir `SPRING_PROFILES_ACTIVE=public-platform,google-login`. Antes, ele sobrescrevia o valor do painel. O primeiro deploy abortou com "Configuração Google inválida" porque faltava `CREDPAY_GOOGLE_REDIRECT_URI`. João preencheu a variável e `/auth/metodos` passou a devolver `"google":true`.
+- PR268, primeiro hurdle: o retorno do Google trazia `iss` (RFC 9207) e às vezes `hd`, e o Worker respondia 400. Os dois foram liberados com validação: `iss` precisa ser exatamente `https://accounts.google.com`, e `hd` precisa ter formato de domínio.
+- PR268, segundo hurdle: atrás do proxy, o Spring Boot 4 (com `use-relative-redirects` falso por padrão) gerava um `Location` absoluto com o host interno e `http`, e o Worker devolvia 502. O perfil público agora usa `server.tomcat.use-relative-redirects: true`. O red foi observado no CI em `GooglePlataformaRetornoHttpTest`. Capturas de antes e depois ficam em `.local/evidencias/` (fora do Git).
+- PR269: a página pública `/privacidade` foi exigida pela tela de branding para publicar o app.
+- 06/12: João publicou o app (status de produção, escopo `openid`). O login funcionou com uma conta Google fora da lista de testadores.
+
+Acordar a API (PR267): os agendamentos do GitHub rodavam a cada 6–8 h, não a cada poucos minutos. O Worker agora tem um Cron Trigger gratuito `*/5` (`scheduled` → `wakeApi`), que faz um GET em `/auth/metodos` com o token de origem. Medido: a API respondeu em 0,36 s depois de 21 minutos sem visitantes. O workflow do GitHub ficou como reserva.
+
+Pendente em M3: executar o backup (credenciais de João) e o ensaio de rollback (DEPLOY.md). O expurgo efetivo de §9.201 ainda não foi observado.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 
