@@ -3,7 +3,7 @@ import { normalizeClientName } from './client';
 describe('Nome de cliente', () => {
   it.each(['', ' ', '\u00a0\u2003\u202f', 'Cliente\nExemplo', 'Cliente\u007f', 'Cliente\u0085', '\ud800', '\udc00'])(
     'recusa nome vazio, controles ou Unicode incompleto (%j)', value => {
-      expect(() => normalizeClientName(value)).toThrow('Informe um nome de 1 a 120 caracteres, sem controles.');
+      expect(() => normalizeClientName(value)).toThrow('Informe o nome do cliente, com até 120 caracteres.');
     });
 
   it('remove espaços externos Unicode e preserva acentos e pontuação', () => {

@@ -577,6 +577,25 @@ it.each(['/', '/entrar', '/nova', '/consultar?id=fixture'])('serve o shell Angul
   expect(upstream).not.toHaveBeenCalled();
 });
 
+it('página desconhecida aberta no navegador mostra tela amigável com 404, sem JSON e sem chamar a API', async () => {
+  const upstream = transport();
+  for (const path of ['/pagina-que-nao-existe', '/financeiro/cobrancas/abc']) {
+    const response = await worker.fetch(request(path, 'GET', undefined, { Accept: 'text/html,application/xhtml+xml' }), env);
+    expect(response.status).toBe(404);
+    expect(response.headers.get('Content-Type')).toContain('text/html');
+    expect(response.headers.get('Content-Security-Policy')).toContain("script-src 'self'");
+    const body = await response.text();
+    expect(body).toContain('Página não encontrada');
+    expect(body).toContain('href="/"');
+    expect(body).not.toContain('<script');
+  }
+  const api = await worker.fetch(request('/pagina-que-nao-existe'), env);
+  expect(api.status).toBe(404);
+  expect(api.headers.get('Content-Type')).toContain('application/json');
+  expect(upstream).not.toHaveBeenCalled();
+  expect(assets.fetch).not.toHaveBeenCalled();
+});
+
 it('entrega somente assets com extensão pública e preserva HEAD', async () => {
   const upstream = transport();
   assets.fetch.mockResolvedValue(new Response(null, { status: 200 }));

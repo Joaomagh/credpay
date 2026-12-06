@@ -13,6 +13,7 @@
 - [x] M2 publicado (PR257–259): https://credpay.joaomagdev.workers.dev → Render Free → Neon Free. Aceite externo com contas fictícias passou: cadastro/login ~1,5s, cliente, cobrança vencida, recebimento e isolamento entre contas (spec§9.200). Keep-awake ativo.
 - [x] M3 parcial (PR261–262): cotas de10 clientes/30 cobranças por conta e expurgo horário de contas sem acesso por7 dias, com aviso na tela de entrada; texto "senha Google" só com Google ativo. Público verificado após deploy (spec§9.201).
 - [x] M3 endurecimento (PR264–269): limite por IP real do visitante, cabeçalhos de segurança/CSP, Worker cron acordando a API a cada5min (0,36s após21min ocioso), Google publicado em produção com retorno corrigido atrás do proxy e página /privacidade. João entrou com conta Google fora da lista de testadores em06/12 (spec§9.202).
+- [x] QA manual na URL (06/12): jornada completa passou; 4 achados de interface corrigidos (valor 1.500,50, mensagens, 404 amigável, cobrança inexistente) — spec§9.203.
 - Próximo em M3: rodar a prova de backup/restore (João cria papel `credpay_backup` no Neon e o segredo `CREDPAY_BACKUP_DATABASE_URL`, DEPLOY.md§8) e o ensaio de rollback (DEPLOY.md). Depois, decisão de João sobre o link no README/currículo (M5).
 - PR247/restore pausada: test-restore.sh preservado no commit local d6e05ca da branch feat/postgres-alpine-restore, sem push/red remoto novo; restore-fixture.sh continua no-op. Não acessar Docker local pelo agente.
 
