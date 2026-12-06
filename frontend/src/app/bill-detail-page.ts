@@ -28,6 +28,7 @@ export class BillDetailPage implements OnDestroy {
   readonly bill=signal<BillDetail|null>(null);
   readonly loading=signal(false);
   readonly error=signal('');
+  readonly notFound=signal(false);
   receiptDate='';
   confirmed=false;
   readonly saving=signal(false);
@@ -53,7 +54,7 @@ export class BillDetailPage implements OnDestroy {
     if (!this.permitted() || this.saving()) return;
     this.request?.unsubscribe();
     this.bill.set(null);
-    this.error.set('');
+    this.error.set(''); this.notFound.set(false);
     this.registrationError.set('');
     this.registered.set(false);
     this.loading.set(true);
@@ -63,8 +64,11 @@ export class BillDetailPage implements OnDestroy {
         this.needsCheck.set(false);
         if (bill.recebimento) this.pendingDate.set(null);
       },
-      error:error=>this.error.set(retryMessage(error,'consultar a cobrança')
-        ?? (error.status===404 ? 'Cobrança não encontrada.' : 'Não foi possível consultar a cobrança. Tente novamente.'))
+      error:error=>{
+        this.notFound.set(error.status===404);
+        this.error.set(retryMessage(error,'consultar a cobrança')
+          ?? (error.status===404 ? 'Cobrança não encontrada.' : 'Não foi possível consultar a cobrança. Tente novamente.'));
+      }
     });
   }
 

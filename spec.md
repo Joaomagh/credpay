@@ -3988,6 +3988,18 @@ Acordar a API (PR267): os agendamentos do GitHub rodavam a cada 6–8 h, não a 
 
 Pendente em M3: executar o backup (credenciais de João) e o ensaio de rollback (DEPLOY.md). O expurgo efetivo de §9.201 ainda não foi observado.
 
+### 9.203 QA manual na URL pública e correções de interface — 06/12/2026
+
+Teste manual no navegador, agindo como cliente e com dados fictícios na conta aberta no painel. A jornada cliente → cobrança vencida e em aberto → filtro Vencidas → recebimento → Paga passou. Também passaram: as recusas de nome vazio, de terceira casa decimal e de recebimento sem confirmação ou com data futura; o escape de HTML no nome; o tema persistente; e o celular de 375 px sem rolagem horizontal. O console não mostrou erros de JavaScript.
+
+Achados corrigidos com red observado (Angular e borda):
+- `1.500,50` era recusado. Agora ponto agrupa milhar quando há vírgula. `1.500` sem vírgula é ambíguo e é recusado com a orientação "Use vírgula para os centavos. Exemplo: 1.500,00.", para não multiplicar um valor por mil sem aviso. A API não mudou: o Angular envia `1500.50`.
+- Mensagens trocadas: "…sem controles" deu lugar a "Informe o nome do cliente…" e "Informe a descrição…". Sem cliente escolhido, a tela diz "Selecione o cliente da cobrança." em vez de "Dados da cobrança inválidos.".
+- Cobrança inexistente não oferece mais "Tentar novamente", que não resolvia nada; o link de voltar para cobranças continua.
+- Um endereço desconhecido aberto no navegador (`Accept: text/html`) recebe do Worker uma página 404 simples, sem script e com os mesmos cabeçalhos de segurança. Requisições que não são do navegador continuam recebendo o JSON.
+
+Fora deste incremento (docs/MELHORIAS.md): data de recebimento preenchida com hoje, total a receber, edição de cliente, filtro preservado na URL e indicação da conta conectada. As telas sem login não foram reexecutadas neste teste, para não encerrar a sessão do painel.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 

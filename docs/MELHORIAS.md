@@ -23,4 +23,5 @@ Lista curta de próximos passos simples. Nada aqui está implementado; cada item
 
 - **Estados vazios com exemplo** ("crie seu primeiro cliente") em todas as listas.
 - **Máscara de valor em reais** no campo de cobrança.
+- **Data de recebimento já preenchida com hoje**, **filtro da lista preservado na URL** e **indicação da conta conectada** no topo (achados do QA de 06/12).
 - **Teste em celular real** da URL publicada a cada mudança visual.

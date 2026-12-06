@@ -234,9 +234,26 @@ async function proxy(request: Request, origin: string, path: string, originToken
   } finally { clearTimeout(timeout); }
 }
 
+// Endereço desconhecido aberto no navegador: tela simples em vez do JSON da API. Sem script (CSP script-src 'self').
+const notFoundHtml = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
+  + '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Página não encontrada · CredPay</title>'
+  + '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;'
+  + 'background:#0f1a1c;color:#e6f0ee;text-align:center}main{padding:2rem}h1{margin:0 0 .5rem}'
+  + 'p{color:#9fb3af}a{display:inline-block;margin-top:1rem;padding:.7rem 1.2rem;border-radius:.5rem;'
+  + 'background:#6fe0bd;color:#0f1a1c;font-weight:600;text-decoration:none}</style></head>'
+  + '<body><main><h1>Página não encontrada</h1><p>O endereço não existe ou foi digitado errado.</p>'
+  + '<a href="/">Voltar para o CredPay</a></main></body></html>';
+
+function notFoundPage(): Response {
+  return new Response(notFoundHtml, { status: 404, headers: { ...pageSecurityHeaders,
+    'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+}
+
 async function assetResponse(request: Request, env: PublicDemoEnv, url: URL): Promise<Response> {
   const isShell = shell.has(url.pathname) || billingShellPath.test(url.pathname);
-  if (url.pathname.includes('//') || (!isShell && !publicAsset.test(url.pathname))) return failure(404);
+  if (url.pathname.includes('//') || (!isShell && !publicAsset.test(url.pathname))) {
+    return request.method === 'GET' && (request.headers.get('Accept') ?? '').includes('text/html') ? notFoundPage() : failure(404);
+  }
   if (request.method !== 'GET' && request.method !== 'HEAD') return failure(405, { Allow: 'GET, HEAD' });
   const target = new URL(isShell ? '/index.html' : url.pathname, url.origin);
   try {

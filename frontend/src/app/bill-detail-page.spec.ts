@@ -58,6 +58,7 @@ describe('Detalhe da cobrança',()=>{
     http.expectOne('/cobrancas/'+id).flush(null,{status:404,statusText:'Not Found'}); fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('Cobrança não encontrada.');
     expect(fixture.nativeElement.textContent).not.toContain('outra conta');
+    expect(fixture.nativeElement.textContent).not.toContain('Tentar novamente');
   });
 
   it('trocar ID cancela consulta anterior e mostra somente o novo detalhe',()=>{

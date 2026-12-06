@@ -57,7 +57,7 @@ describe('Jornada de clientes da conta', () => {
     const fixture = mount();
     primeiraPagina(fixture, []);
     await preencher(fixture, '\u00a0 ');
-    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('Informe um nome');
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('Informe o nome do cliente');
     http.expectNone(request => request.method === 'POST');
   });
 

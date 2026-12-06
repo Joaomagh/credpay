@@ -44,7 +44,7 @@ export class ClientsPage implements OnDestroy {
     try { nome = normalizeClientName(this.nome); }
     catch {
       this.nameInvalid.set(true);
-      this.error.set('Informe um nome de 1 a 120 caracteres, sem controles.');
+      this.error.set('Informe o nome do cliente, com até 120 caracteres.');
       return;
     }
     this.saving.set(true);

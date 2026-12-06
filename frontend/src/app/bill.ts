@@ -5,7 +5,12 @@ export interface Bill extends BillDraft { id: string; criadaEm: string }
 export interface BillIntent { key: string; pedido: BillDraft }
 
 export function billAmount(value: string): string {
-  const raw = value.trim().replace(',', '.');
+  const typed = value.trim();
+  // "1.500,50": ponto agrupa milhares e vírgula separa centavos (como o brasileiro digita).
+  // "1.500" sem vírgula é ambíguo (mil e quinhentos ou um e meio?), então pedimos a vírgula em vez de adivinhar.
+  if (/^\d{1,3}(?:\.\d{3})+$/.test(typed)) throw new Error('Use vírgula para os centavos. Exemplo: 1.500,00.');
+  const grouped = /^\d{1,3}(?:\.\d{3})+,\d+$/.test(typed);
+  const raw = (grouped ? typed.replaceAll('.', '') : typed).replace(',', '.');
   if (raw.length > 128 || !/^\d+(?:\.\d+)?$/.test(raw)) throw new Error('Informe um valor positivo em reais.');
   const [whole, fraction = ''] = raw.split('.');
   const integer = whole.replace(/^0+(?=\d)/, '');
@@ -30,7 +35,7 @@ export function billDate(value: string): string {
 }
 
 export function billDescription(value: string): string {
-  const invalid = () => new Error('Use uma descrição de 1 a 240 caracteres, sem controles.');
+  const invalid = () => new Error('Informe a descrição, com até 240 caracteres.');
   if (/[\u0000-\u001f\u007f-\u009f\ud800-\udfff]/u.test(value)) throw invalid();
   const characters = Array.from(value);
   let start = 0;

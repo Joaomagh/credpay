@@ -93,6 +93,7 @@ export class BillCreatePage {
     if (!this.permitted() || !this.account || this.busy() || this.result() || this.blocked()) return;
     let intent=this.intent();
     if (!intent) {
+      if (!this.clienteId) { this.error.set('Selecione o cliente da cobrança.'); return; }
       try {
         intent={key:crypto.randomUUID(),pedido:billDraft({clienteId:this.clienteId,descricao:this.descricao,
           valor:this.valor,moeda:'BRL',vencimento:this.vencimento})};

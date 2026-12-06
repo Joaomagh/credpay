@@ -70,6 +70,20 @@ describe('Criar cobrança por cliente',()=>{
     http.expectNone('/cobrancas');
   });
 
+  it('sem cliente escolhido diz qual campo falta em vez de uma mensagem genérica',async()=>{
+    const fixture=mount(); await fixture.whenStable(); submit(fixture);
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('Selecione o cliente da cobrança.');
+    expect(fixture.nativeElement.textContent).not.toContain('Dados da cobrança inválidos');
+    http.expectNone('/cobrancas');
+  });
+
+  it('aceita valor digitado com separador de milhar e envia o valor normalizado',async()=>{
+    const fixture=mount(); await fill(fixture,'1.500,50'); submit(fixture);
+    const sent=http.expectOne('/cobrancas');
+    expect(sent.request.body).toContain('"valor":1500.50');
+    sent.flush(receipt('1500.50'),{status:201,statusText:'Created'});
+  });
+
   it('orienta cadastrar o primeiro cliente antes de criar cobrança',async()=>{
     const fixture=TestBed.createComponent(BillCreatePage); fixture.detectChanges();
     http.expectOne(request=>request.url==='/clientes').flush({itens:[],proximo:null});

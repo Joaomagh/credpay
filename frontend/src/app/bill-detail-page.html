@@ -5,7 +5,7 @@
   @if (loading()) { <p role="status">Consultando cobrança…</p> }
   @if (error()) {
     <section class="card detail-error"><p class="error-message" role="alert">{{error()}}</p>
-      <button class="button secondary" type="button" (click)="load()">Tentar novamente</button></section>
+      @if (!notFound()) { <button class="button secondary" type="button" (click)="load()">Tentar novamente</button> }</section>
   }
   @if (bill(); as bill) {
     <div class="detail-layout">
