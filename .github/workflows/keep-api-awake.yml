@@ -4,7 +4,8 @@ name: Keep demo API awake
 # Uma leitura sem banco (GET /auth/metodos) pela URL pública a cada ~10 min mantém o Render Free acordado;
 # o Neon continua podendo suspender, porque essa rota não abre conexão. Uma instância Free cabe nas
 # 750 h/mês do Render. Para desligar, apague a variável CREDPAY_PUBLIC_URL ou desative este workflow.
-# Limites: o agendamento do GitHub pode atrasar e é pausado após 60 dias sem atividade no repositório.
+# Limites: o agendamento do GitHub atrasou horas na prática (06/12/2026); o despertar principal agora é o
+# Cron Trigger do Worker (frontend/wrangler.jsonc). Este workflow fica só como reserva.
 on:
   schedule:
     - cron: "*/10 * * * *"

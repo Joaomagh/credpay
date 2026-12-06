@@ -637,3 +637,31 @@ it('perfil público de cobranças mantém sessão, clientes e telas financeiras'
   assets.fetch.mockResolvedValue(new Response('<html></html>', {headers: {'Content-Type': 'text/html'}}));
   expect((await worker.fetch(request('/financeiro/cobrancas'), billingEnv)).status).toBe(200);
 });
+
+it('acorda a API pelo agendamento com a credencial do proxy, sem expor resposta', async () => {
+  const upstream = transport(Response.json({google: true}));
+  const pending: Promise<unknown>[] = [];
+  await worker.scheduled({} as ScheduledController, env, {waitUntil: (p: Promise<unknown>) => { pending.push(p); }});
+  await Promise.all(pending);
+  expect(upstream).toHaveBeenCalledTimes(1);
+  const wake = upstream.mock.calls[0][0] as Request;
+  expect(wake.url).toBe(apiOrigin + '/auth/metodos');
+  expect(wake.method).toBe('GET');
+  expect(wake.headers.get('X-CredPay-Origin')).toBe(originToken);
+});
+
+it('não chama nada no agendamento sem origem ou credencial válidas', async () => {
+  const upstream = transport();
+  for (const broken of [{...env, API_ORIGIN: 'http://api.example.invalid'}, {...env, API_ORIGIN_TOKEN: 'curto'}]) {
+    const pending: Promise<unknown>[] = [];
+    await worker.scheduled({} as ScheduledController, broken, {waitUntil: (p: Promise<unknown>) => { pending.push(p); }});
+    await Promise.all(pending);
+  }
+  expect(upstream).not.toHaveBeenCalled();
+});
+
+it('agenda o despertar da API a cada cinco minutos na publicação', async () => {
+  const {readFileSync} = await import('node:fs');
+  const config = JSON.parse(readFileSync('wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  expect(config.triggers?.crons).toEqual(['*/5 * * * *']);
+});

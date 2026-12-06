@@ -246,7 +246,26 @@ async function assetResponse(request: Request, env: PublicDemoEnv, url: URL): Pr
   } catch { return failure(503); }
 }
 
+// O Render Free dorme após 15 min sem tráfego. O agendamento do GitHub atrasou horas na prática, então o
+// próprio Worker acorda a API a cada 5 min (triggers.crons em wrangler.jsonc). Rota sem banco e sem sessão.
+async function wakeApi(env: PublicDemoEnv): Promise<void> {
+  const backend = apiOrigin(env.API_ORIGIN, '');
+  const token = env.API_ORIGIN_TOKEN;
+  if (!backend || typeof token !== 'string' || !/^[a-z0-9_-]{43,128}$/i.test(token)) return;
+  try {
+    const response = await fetch(new Request(backend + '/auth/metodos', { method: 'GET', redirect: 'manual',
+      cache: 'no-store', headers: { 'X-CredPay-Origin': token, Accept: 'application/json' },
+      signal: AbortSignal.timeout(100_000) }));
+    await response.body?.cancel();
+  } catch { /* A plataforma ainda acordando não é erro: a próxima execução confere de novo. */ }
+}
+
 export default {
+  async scheduled(_controller: ScheduledController, env: PublicDemoEnv,
+                  ctx: { waitUntil(promise: Promise<unknown>): void }): Promise<void> {
+    ctx.waitUntil(wakeApi(env));
+  },
+
   async fetch(request: Request, env: PublicDemoEnv): Promise<Response> {
     const url = new URL(request.url);
     if (url.protocol !== 'https:') return failure(400);
