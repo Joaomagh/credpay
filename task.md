@@ -12,13 +12,14 @@
 - João aprovou o recorte: somente cobranças em Cloudflare Workers + Render Free + Neon Free; legado preservado no repositório/CI e fechado na URL. Guia em docs/DEPLOY.md.
 - [x] M2 publicado (PR257–259): https://credpay.joaomagdev.workers.dev → Render Free → Neon Free. Aceite externo com contas fictícias passou: cadastro/login ~1,5s, cliente, cobrança vencida, recebimento e isolamento entre contas (spec§9.200). Keep-awake ativo.
 - [x] M3 parcial (PR261–262): cotas de10 clientes/30 cobranças por conta e expurgo horário de contas sem acesso por7 dias, com aviso na tela de entrada; texto "senha Google" só com Google ativo. Público verificado após deploy (spec§9.201).
-- Próximo em M3: IP real do visitante vindo do Worker para o limite por IP (hoje global atrás do Render); prova de backup/restore do Neon. Depois, decisão de João sobre o link no README/currículo (M5). Google em produção é opcional (DEPLOY.md§6).
+- [x] M3 endurecimento (PR264–269): limite por IP real do visitante, cabeçalhos de segurança/CSP, Worker cron acordando a API a cada5min (0,36s após21min ocioso), Google publicado em produção com retorno corrigido atrás do proxy e página /privacidade. João entrou com conta Google fora da lista de testadores em06/12 (spec§9.202).
+- Próximo em M3: rodar a prova de backup/restore (João cria papel `credpay_backup` no Neon e o segredo `CREDPAY_BACKUP_DATABASE_URL`, DEPLOY.md§8) e o ensaio de rollback (DEPLOY.md). Depois, decisão de João sobre o link no README/currículo (M5).
 - PR247/restore pausada: test-restore.sh preservado no commit local d6e05ca da branch feat/postgres-alpine-restore, sem push/red remoto novo; restore-fixture.sh continua no-op. Não acessar Docker local pelo agente.
 
 ## Dependências e limites
 
 - Custo zero, sem cartão/domínio. Render+Neon aprovado como destino a provar; se pedir cartão/pago, parar. Contas e segredos são de João, fora do chat.
-- Google real: João confirmou login e cliente preservado após reentrada; segunda identidade/reinício e hostname público ainda exigem prova/configuração pessoal. Nunca enviar segredos no chat.
+- Google real: em produção na URL pública com duas identidades Google de João (uma fora da lista de testadores). Nunca enviar segredos no chat.
 - Banco ativo e broker mantêm achados; candidata corrigida não está promovida. Seis riscos históricos Sonar e lacunas documentadas permanecem com seus limites, sem waiver.
 - Docker/atualização local e aceite pessoal são de João. Token Docker Hub expirado tem fallback público comprovado; renovação pessoal pendente.
 - Dados de negócio fictícios e recebimento manual; confirmação de e-mail/recuperação própria e operação com dados/dinheiro reais continuam fora desta entrega pública proposta.

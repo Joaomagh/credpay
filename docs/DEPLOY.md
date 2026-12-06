@@ -82,13 +82,13 @@ Depois, em **Actions → Deploy Worker → Run workflow**. Com a URL publicada, 
 ## 6. Google (item de pronto da demo)
 
 1. No cliente OAuth do Google Cloud ([GOOGLE_SETUP.md](GOOGLE_SETUP.md)), acrescente o URI de redirecionamento `https://credpay.<seu-subdominio>.workers.dev/auth/retorno/google`.
-2. Em **OAuth consent screen**, clique em **Publish app** (status *In production*). Enquanto estiver em *Testing*, só os e-mails da lista de testadores entram. Com o escopo `openid` não há revisão demorada.
-3. No Render (credpay-api → Environment), preencha `CREDPAY_GOOGLE_CLIENT_ID`, `CREDPAY_GOOGLE_CLIENT_SECRET`, `CREDPAY_GOOGLE_REDIRECT_URI` (o mesmo URI acima) e mude `SPRING_PROFILES_ACTIVE` para `public-platform,google-login`. Salve; o Render reinicia sozinho.
+2. Em **Google Auth Platform → Branding**, preencha nome do app, e-mail de suporte, página inicial `https://credpay.<seu-subdominio>.workers.dev` e política de privacidade `https://credpay.<seu-subdominio>.workers.dev/privacidade`; salve. Depois, em **Público-alvo**, clique em **Publicar app** (sem o branding completo o botão fica desabilitado). Enquanto estiver em *Testando*, só os e-mails da lista de testadores entram. Com o escopo `openid` não há revisão demorada; a tela "app não verificado" pode aparecer e é contornada em **Avançado**.
+3. No Render (credpay-api → Environment), preencha `CREDPAY_GOOGLE_CLIENT_ID`, `CREDPAY_GOOGLE_CLIENT_SECRET` e `CREDPAY_GOOGLE_REDIRECT_URI` (o mesmo URI acima). Não altere `SPRING_PROFILES_ACTIVE` no painel: o `render.yaml` já define `public-platform,google-login` e sobrescreve o painel. Sem as três variáveis a API não inicia ("Configuração Google inválida").
 4. Confira: `https://credpay.<seu-subdominio>.workers.dev/auth/metodos` deve mostrar `"google":true`, e o botão **Continuar com Google** aparece na entrada. Entre com uma conta Google que não esteja na lista de testadores.
 
 ## 7. Aceite da URL
 
-- Abrir a URL em aba anônima e no celular, depois de 20 min sem uso: aparece a tela de espera e depois a entrada.
+- Abrir a URL em aba anônima e no celular, depois de 20 min sem uso: a entrada abre direto, porque o Cron Trigger do Worker acorda a API a cada 5 min. A tela de espera só aparece se o cron falhar ou durante um deploy.
 - Criar conta com e-mail/senha → cadastrar cliente → criar cobrança vencida → registrar recebimento → conferir em Pagas.
 - Abrir outra conta em outro navegador e confirmar que não vê os dados da primeira.
 - `/nova` e `/consultar` respondem 404 na URL pública.
