@@ -160,9 +160,12 @@ function validQuery(url: URL, method: string): boolean {
       && (!params.has('situacao') || /^(?:ABERTA|VENCIDA|PAGA)$/.test(params.get('situacao')!));
   }
   if (url.pathname === googleReturn) {
-    const allowed = new Set(['code', 'state', 'error', 'scope', 'authuser', 'prompt']);
+    // O Google acrescenta iss (RFC 9207) e, em contas Workspace, hd; ambos têm formato fixo.
+    const allowed = new Set(['code', 'state', 'error', 'scope', 'authuser', 'prompt', 'iss', 'hd']);
     return url.search.length <= 8192 && [...params].every(([key,value]) => allowed.has(key)
-      && value.length > 0 && value.length <= 4096 && !/[\u0000-\u001f\u007f]/.test(value))
+      && value.length > 0 && value.length <= 4096 && !/[\u0000-\u001f\u007f]/.test(value)
+      && (key !== 'iss' || value === 'https://accounts.google.com')
+      && (key !== 'hd' || /^[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?$/i.test(value)))
       && params.has('state') && (params.has('code') !== params.has('error'));
   }
   return !url.href.includes('?');
