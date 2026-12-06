@@ -17,9 +17,10 @@ services:
         - transacoes-service/pom.xml
         - infra/render/**
     envVars:
-      # public-platform sozinho libera e-mail/senha; acrescente ",google-login" depois de configurar o Google.
+      # E-mail/senha e Google. google-login exige CREDPAY_GOOGLE_* preenchidas no painel; sem elas a API não inicia
+      # e o Render mantém a versão anterior no ar.
       - key: SPRING_PROFILES_ACTIVE
-        value: public-platform
+        value: public-platform,google-login
       - key: SPRING_DATASOURCE_URL
         sync: false
       - key: SPRING_DATASOURCE_USERNAME
