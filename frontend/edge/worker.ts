@@ -19,7 +19,7 @@ const routes = new Map([
   ['/auth/logout', 'POST'], ['/auth/registro', 'POST'], ['/transacoes', 'POST'], ['/auth/metodos', 'GET'],
   [googleStart, 'GET'], [googleReturn, 'GET']
 ]);
-const shell = new Set(['/', '/entrar', '/criar-conta', '/nova', '/consultar', '/cadastros/clientes',
+const shell = new Set(['/', '/entrar', '/criar-conta', '/privacidade', '/nova', '/consultar', '/cadastros/clientes',
   '/financeiro/cobrancas/nova', '/financeiro/cobrancas']);
 const legacyShell = new Set(['/nova', '/consultar']);
 const passwordHashPaths = new Set(['/auth/registro', '/auth/login']);

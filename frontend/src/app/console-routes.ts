@@ -10,10 +10,12 @@ import { ClientsPage } from './clients-page';
 import { BillCreatePage } from './bill-create-page';
 import { BillListPage } from './bill-list-page';
 import { BillDetailPage } from './bill-detail-page';
+import { PrivacyPage } from './privacy-page';
 
 export const consoleRoutes: Routes = [
   { path: 'entrar', component: LoginPage, title: 'Entrar · CredPay' },
   { path: 'criar-conta', component: RegistrationPage, title: 'Criar conta · CredPay' },
+  { path: 'privacidade', component: PrivacyPage, title: 'Política de privacidade · CredPay' },
   { path: 'cadastros/clientes', component: ClientsPage, canActivate: [clientsRequired], title: 'Clientes · CredPay' },
   { path: 'financeiro/cobrancas/nova', component: BillCreatePage, canActivate: [clientsRequired], title: 'Nova cobrança · CredPay' },
   { path: 'financeiro/cobrancas', component: BillListPage, canActivate: [clientsRequired], title: 'Cobranças · CredPay' },
