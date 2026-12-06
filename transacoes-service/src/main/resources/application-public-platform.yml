@@ -6,6 +6,9 @@ server:
   # address 0.0.0.0 fica em application-sessao-demo.yml (documento on-profile), aplicado depois deste arquivo.
   port: ${PORT:8080}
   forward-headers-strategy: none
+  # Redirects relativos: atrás do proxy, um Location absoluto usaria o host interno e http e seria recusado.
+  tomcat:
+    use-relative-redirects: true
   ssl:
     enabled: false
   servlet:

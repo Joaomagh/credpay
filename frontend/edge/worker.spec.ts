@@ -254,6 +254,25 @@ it('encaminha callback cross-site somente com query OIDC limitada e reescreve de
   expect((upstream.mock.calls[0][0] as Request).url).toBe(apiOrigin+path);
 });
 
+it.each([
+  '/auth/retorno/google?state=estado&iss=https%3A%2F%2Faccounts.google.com&code=c&scope=openid&authuser=0&prompt=none',
+  '/auth/retorno/google?state=estado&code=c&scope=openid&authuser=0&hd=exemplo.com.br&prompt=consent'
+])('aceita os parâmetros que o Google realmente devolve no retorno %s', async path => {
+  const upstream = transport(new Response(null,{status:302,headers:{Location:'/entrar'}}));
+  const response = await worker.fetch(request(path,'GET',undefined,{'Sec-Fetch-Site':'cross-site'}),env);
+  expect(response.status).toBe(302);
+  expect(response.headers.get('Location')).toBe('/entrar');
+  expect((upstream.mock.calls[0][0] as Request).url).toBe(apiOrigin+path);
+});
+
+it.each(['/auth/retorno/google?code=x&state=y&iss=https%3A%2F%2Foutro.example',
+  '/auth/retorno/google?code=x&state=y&hd=dominio%20invalido'])('recusa emissor ou domínio forjado no retorno %s',
+  async path => {
+    const upstream=transport();
+    expect((await worker.fetch(request(path),env)).status).toBe(400);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
 it.each(['/clientes?limite=21','/clientes?limite=20&limite=20','/clientes?apos=invalido',
   '/auth/externo/google?redirect_uri=https://outro.example', '/auth/retorno/google?code=x',
   '/auth/retorno/google?code=x&state=y&redirect_uri=https://outro.example',
