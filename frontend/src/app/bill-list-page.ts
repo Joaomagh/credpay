@@ -1,7 +1,7 @@
 import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription, finalize } from 'rxjs';
-import { BillDetail, BillStatus } from './bill-query';
+import { BillDetail, BillStatus, BillSummary, BillTotal } from './bill-query';
 import { BillQueriesApi } from './bill-queries-api';
 import { SessionContext } from './session-context';
 import { displayAmount } from './transaction';
@@ -14,6 +14,7 @@ export class BillListPage implements OnDestroy {
   private readonly account=this.context.session();
   private readonly revision=this.context.revision;
   private request?: Subscription;
+  private summaryRequest?: Subscription;
   readonly permitted=computed(()=>this.context.required && this.account !== null
     && this.context.matches(this.account) && this.context.revision===this.revision);
   readonly items=signal<BillDetail[]>([]);
@@ -27,10 +28,33 @@ export class BillListPage implements OnDestroy {
     {value:'ABERTA',label:'Em aberto'},{value:'VENCIDA',label:'Vencidas'},{value:'PAGA',label:'Pagas'}
   ];
   readonly displayAmount=displayAmount;
+  readonly summary=signal<BillSummary|null>(null);
+  readonly summaryError=signal('');
   readonly emptyTitle=computed(()=>({ABERTA:'Nenhuma cobrança em aberto',VENCIDA:'Nenhuma cobrança vencida',
     PAGA:'Nenhum recebimento registrado'})[this.status()]);
 
-  constructor() { this.load(); }
+  constructor() { this.load(); this.loadSummary(); }
+
+  refresh(): void {
+    if (this.loading()) return;
+    this.load();
+    this.loadSummary();
+  }
+
+  count(total: BillTotal, empty: string): string {
+    return total.quantidade===0 ? empty : total.quantidade + (total.quantidade===1 ? ' cobrança' : ' cobranças');
+  }
+
+  private loadSummary(): void {
+    if (!this.permitted()) return;
+    this.summaryRequest?.unsubscribe();
+    this.summary.set(null);
+    this.summaryError.set('');
+    this.summaryRequest=this.api.summary(this.account).subscribe({
+      next:summary=>this.summary.set(summary),
+      error:()=>this.summaryError.set('Não foi possível carregar os totais.')
+    });
+  }
 
   choose(status: BillStatus): void {
     if (this.loading() || status===this.status()) return;
@@ -53,5 +77,5 @@ export class BillListPage implements OnDestroy {
     });
   }
 
-  ngOnDestroy(): void { this.request?.unsubscribe(); }
+  ngOnDestroy(): void { this.request?.unsubscribe(); this.summaryRequest?.unsubscribe(); }
 }

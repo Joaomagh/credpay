@@ -17,7 +17,7 @@ const googleReturn = '/auth/retorno/google';
 const routes = new Map([
   ['/auth/csrf', 'GET'], ['/auth/sessao', 'GET'], ['/auth/login', 'POST'],
   ['/auth/logout', 'POST'], ['/auth/registro', 'POST'], ['/transacoes', 'POST'], ['/auth/metodos', 'GET'],
-  [googleStart, 'GET'], [googleReturn, 'GET']
+  [googleStart, 'GET'], [googleReturn, 'GET'], ['/cobrancas/resumo', 'GET']
 ]);
 const shell = new Set(['/', '/entrar', '/criar-conta', '/privacidade', '/nova', '/consultar', '/cadastros/clientes',
   '/financeiro/cobrancas/nova', '/financeiro/cobrancas']);

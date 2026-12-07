@@ -10,6 +10,9 @@ async function entrar(page: Page, usuario: string, senha: string, legado = false
   const login = page.waitForResponse(response => new URL(response.url()).pathname === '/auth/login');
   await page.getByRole('button', {name: 'Entrar', exact: true}).click();
   expect((await login).status()).toBe(204);
+  await expect(page.getByRole('heading', {name: 'Cobranças.', exact: true})).toBeVisible();
+  await expect(page.getByRole('region', {name: 'Totais da conta'})).toBeVisible();
+  await page.getByRole('link', {name: 'Clientes', exact: true}).click();
   await expect(page.getByRole('heading', {name: 'Clientes.', exact: true})).toBeVisible();
   if (legado) {
     await page.goto('/nova');

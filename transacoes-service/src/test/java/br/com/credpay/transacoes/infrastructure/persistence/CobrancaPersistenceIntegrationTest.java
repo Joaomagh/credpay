@@ -253,6 +253,33 @@ class CobrancaPersistenceIntegrationTest {
     }
 
     @Test
+    void resumo_deveSomarNoBancoSomenteDaContaComMesCivilDeSaoPaulo() {
+        assertThat(service.resumo(conta)).isEqualTo(new Cobrancas.Resumo(
+                new Cobrancas.Total(0, new BigDecimal("0.00")), new Cobrancas.Total(0, new BigDecimal("0.00")),
+                new Cobrancas.Total(0, new BigDecimal("0.00"))));
+        criarCom(conta, cliente, "100.00", "2026-11-26");
+        criarCom(conta, cliente, "50.5", "2026-11-27");
+        var recebidaNoMes = criarCom(conta, cliente, "250.00", "2026-11-20");
+        inserirRecebimento(recebidaNoMes, conta, conta, "2026-11-01", "2026-11-01T12:00:00Z");
+        var recebidaAntes = criarCom(conta, cliente, "999.00", "2026-10-01");
+        inserirRecebimento(recebidaAntes, conta, conta, "2026-10-31", "2026-10-31T12:00:00Z");
+        criarCom(outra, alheio, "7.00", "2026-11-01");
+
+        assertThat(service.resumo(conta)).isEqualTo(new Cobrancas.Resumo(
+                new Cobrancas.Total(2, new BigDecimal("150.50")),
+                new Cobrancas.Total(1, new BigDecimal("100.00")),
+                new Cobrancas.Total(1, new BigDecimal("250.00"))));
+        when(relogio.instant()).thenReturn(Instant.parse("2026-12-01T03:00:00Z"));
+        assertThat(service.resumo(conta).recebidoNoMes()).isEqualTo(new Cobrancas.Total(0, new BigDecimal("0.00")));
+        assertThat(service.resumo(conta).vencidas()).isEqualTo(new Cobrancas.Total(2, new BigDecimal("150.50")));
+    }
+
+    private UUID criarCom(UUID proprietaria, UUID clienteId, String valor, String vencimento) {
+        return service.criar(proprietaria, UUID.randomUUID(), new PedidoCobranca(clienteId, "Resumo",
+                new BigDecimal(valor), "BRL", LocalDate.parse(vencimento))).id();
+    }
+
+    @Test
     void consulta_bancoDeveRecusarRecebimentoAlheioAutorDivergenteEFuturo() {
         var criada = service.criar(conta, UUID.randomUUID(), pedido(cliente));
         estadoSql("23503", () -> inserirRecebimento(criada.id(), outra, outra, "2026-11-27", "2026-11-27T18:00:00Z"));

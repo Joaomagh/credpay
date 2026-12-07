@@ -92,7 +92,7 @@ describe('Entrada no console', () => {
     expect(root.querySelector('details:not([open]) form')).not.toBeNull();
   });
 
-  it('leva sessão autenticada direto para clientes sem mostrar identificador técnico', async () => {
+  it('leva sessão autenticada direto para cobranças sem mostrar identificador técnico', async () => {
     TestBed.overrideProvider(AUTH_REQUIRED, {useValue: true});
     const harness = await RouterTestingHarness.create('/entrar');
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
@@ -100,7 +100,7 @@ describe('Entrada no console', () => {
     http.expectOne('/auth/metodos').flush({google: true});
     http.expectOne('/auth/sessao').flush({...conta, usuario: 'google-identificador-interno'});
     harness.detectChanges();
-    expect(navigate).toHaveBeenCalledWith('/cadastros/clientes', {replaceUrl: true});
+    expect(navigate).toHaveBeenCalledWith('/financeiro/cobrancas', {replaceUrl: true});
     expect(harness.routeNativeElement?.textContent).not.toContain('google-identificador-interno');
   });
 

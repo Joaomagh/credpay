@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { AUTH_REQUIRED } from './auth-mode';
@@ -36,9 +36,24 @@ describe('Acesso à criação de cobranças',()=>{
     const harness=await RouterTestingHarness.create('/financeiro/cobrancas');
     const http=TestBed.inject(HttpTestingController);
     http.expectOne(request=>request.url==='/cobrancas').flush('{"itens":[],"proximo":null}');
+    http.expectOne('/cobrancas/resumo').flush(
+      '{"emAberto":{"quantidade":0,"valor":0.00},"vencidas":{"quantidade":0,"valor":0.00},"recebidoNoMes":{"quantidade":0,"valor":0.00}}');
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Cobranças');
     http.verify();
+  });
+
+  it('endereço desconhecido leva às cobranças, onde ficam os totais',async()=>{
+    TestBed.configureTestingModule({providers:[provideHttpClient(),provideHttpClientTesting(),provideRouter(consoleRoutes),
+      {provide:AUTH_REQUIRED,useValue:true},{provide:SessionApi,useValue:{current:()=>of(account)}}]});
+    const harness=await RouterTestingHarness.create('/');
+    const http=TestBed.inject(HttpTestingController);
+    expect(TestBed.inject(Router).url).toBe('/financeiro/cobrancas');
+    http.expectOne(request=>request.url==='/cobrancas').flush('{"itens":[],"proximo":null}');
+    http.expectOne('/cobrancas/resumo').flush(
+      '{"emAberto":{"quantidade":0,"valor":0.00},"vencidas":{"quantidade":0,"valor":0.00},"recebidoNoMes":{"quantidade":0,"valor":0.00}}');
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Cobranças');
   });
 
   it('abre detalhe autenticado pelo endereço próprio',async()=>{

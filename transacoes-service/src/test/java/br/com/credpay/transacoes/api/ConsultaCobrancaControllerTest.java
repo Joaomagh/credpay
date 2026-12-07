@@ -93,6 +93,30 @@ class ConsultaCobrancaControllerTest {
     }
 
     @Test
+    void resumoDevolveTotaisDaContaSemCache() throws Exception {
+        when(cobrancas.resumo(CONTA)).thenReturn(new Cobrancas.Resumo(
+                new Cobrancas.Total(3, new BigDecimal("175.50")), new Cobrancas.Total(1, new BigDecimal("100.00")),
+                new Cobrancas.Total(0, new BigDecimal("0.00"))));
+        mvc.perform(get("/cobrancas/resumo").principal(autenticacao()))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.emAberto.quantidade").value(3))
+                .andExpect(jsonPath("$.vencidas.quantidade").value(1))
+                .andExpect(jsonPath("$.contaId").doesNotExist())
+                .andExpect(result -> assertThat(result.getResponse().getContentAsString())
+                        .contains("\"valor\":175.50").contains("\"valor\":0.00"));
+    }
+
+    @Test
+    void resumoExigeSessaoContaEsperadaESemQuery() throws Exception {
+        mvc.perform(get("/cobrancas/resumo")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/cobrancas/resumo").principal(autenticacao()).header("X-CredPay-Conta", CLIENTE))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/cobrancas/resumo").principal(autenticacao()).queryParam("contaId", CLIENTE.toString()))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(cobrancas);
+    }
+
+    @Test
     void recursoAusenteOuAlheioRecebeMesmo404() throws Exception {
         when(cobrancas.buscar(CONTA, ID))
                 .thenThrow(new br.com.credpay.transacoes.application.CobrancaNaoEncontradaException());

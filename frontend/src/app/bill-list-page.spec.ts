@@ -11,6 +11,8 @@ const id='44444444-4444-4444-8444-444444444444';
 const item='{"id":"'+id+'","clienteId":"22222222-2222-4222-8222-222222222222",'
   +'"clienteNome":"Cliente Exemplo","descricao":"Serviço mensal","valor":12345678901234567.89,"moeda":"BRL",'
   +'"vencimento":"2026-11-28","criadaEm":"2026-11-28T12:00:00Z","situacao":"VENCIDA","recebimento":null}';
+const summary='{"emAberto":{"quantidade":3,"valor":1500.50},"vencidas":{"quantidade":1,"valor":100.00},'
+  +'"recebidoNoMes":{"quantidade":0,"valor":0.00}}';
 
 describe('Lista de cobranças da conta',()=>{
   let http: HttpTestingController;
@@ -29,6 +31,7 @@ describe('Lista de cobranças da conta',()=>{
     const request=http.expectOne(r=>r.url==='/cobrancas');
     expect(request.request.params.get('situacao')).toBe('ABERTA');
     request.flush('{"itens":['+(empty?'':item)+'],"proximo":'+JSON.stringify(next)+'}');
+    http.expectOne('/cobrancas/resumo').flush(summary);
     fixture.detectChanges();
     return fixture;
   }
@@ -83,10 +86,12 @@ describe('Lista de cobranças da conta',()=>{
   it('explica limite temporário e permite tentar carregar novamente',()=>{
     const fixture=TestBed.createComponent(BillListPage); fixture.detectChanges();
     http.expectOne(r=>r.url==='/cobrancas').flush(null,{status:429,statusText:'Too Many Requests',headers:{'Retry-After':'17'}});
+    http.expectOne('/cobrancas/resumo').flush(null,{status:429,statusText:'Too Many Requests'});
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('17 s');
     click(fixture,'Atualizar lista');
     http.expectOne(r=>r.url==='/cobrancas').flush('{"itens":[],"proximo":null}');
+    http.expectOne('/cobrancas/resumo').flush(summary);
   });
 
   it('retira os dados ao trocar de conta sem fazer nova consulta',()=>{
@@ -94,5 +99,32 @@ describe('Lista de cobranças da conta',()=>{
     context.confirm({...account,id:'55555555-5555-4555-8555-555555555555'}); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).not.toContain('Cliente Exemplo');
     http.expectNone(r=>r.url==='/cobrancas');
+  });
+
+  it('mostra totais em aberto, vencidos e recebidos no mês acima da lista',()=>{
+    const root=mount().nativeElement as HTMLElement;
+    const cards=Array.from(root.querySelectorAll('.summary-card'))
+      .map(card=>Array.from(card.children).map(part=>part.textContent?.trim()).join(' '));
+    expect(cards).toEqual(['Em aberto R$ 1.500,50 3 cobranças','Vencidas R$ 100,00 1 cobrança',
+      'Recebido no mês R$ 0,00 nenhum recebimento']);
+    expect(root.querySelector('.summary-card.overdue')?.textContent).toContain('Vencidas');
+  });
+
+  it('não mostra totais inventados quando o resumo falha, e a lista continua',()=>{
+    const fixture=TestBed.createComponent(BillListPage); fixture.detectChanges();
+    http.expectOne(r=>r.url==='/cobrancas').flush('{"itens":['+item+'],"proximo":null}');
+    http.expectOne('/cobrancas/resumo').flush('{"emAberto":null}');
+    fixture.detectChanges();
+    const root=fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.summary-card')).toBeNull();
+    expect(root.textContent).toContain('Não foi possível carregar os totais.');
+    expect(root.textContent).toContain('Cliente Exemplo');
+  });
+
+  it('trocar filtro ou página não consulta o resumo de novo',()=>{
+    const fixture=mount(false,id);
+    click(fixture,'Vencidas');
+    http.expectOne(r=>r.url==='/cobrancas').flush('{"itens":[],"proximo":null}');
+    http.expectNone('/cobrancas/resumo');
   });
 });

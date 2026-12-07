@@ -9,6 +9,7 @@ import java.time.ZoneOffset;
 
 import br.com.credpay.transacoes.application.CobrancaRepository;
 import br.com.credpay.transacoes.application.CobrancaLeitura;
+import br.com.credpay.transacoes.application.Cobrancas;
 import br.com.credpay.transacoes.domain.Cobranca;
 import br.com.credpay.transacoes.domain.PedidoCobranca;
 import br.com.credpay.transacoes.domain.Recebimento;
@@ -91,5 +92,31 @@ class CobrancaJdbcRepository implements CobrancaRepository {
                 ORDER BY b.id LIMIT ?
                 """, LEITURA, contaId, situacao.name(), situacao.name(), java.sql.Date.valueOf(hoje),
                 situacao.name(), apos, apos, limite);
+    }
+
+    @Override
+    public Cobrancas.Resumo resumo(UUID contaId, LocalDate hoje, LocalDate inicioMes, LocalDate fimMes) {
+        return jdbc.queryForObject("""
+                SELECT count(*) FILTER (WHERE r.cobranca_id IS NULL) AS abertas_qtd,
+                       COALESCE(sum(b.valor) FILTER (WHERE r.cobranca_id IS NULL), 0) AS abertas_valor,
+                       count(*) FILTER (WHERE r.cobranca_id IS NULL AND b.vencimento < ?) AS vencidas_qtd,
+                       COALESCE(sum(b.valor) FILTER (WHERE r.cobranca_id IS NULL AND b.vencimento < ?), 0)
+                           AS vencidas_valor,
+                       count(*) FILTER (WHERE r.data_recebimento BETWEEN ? AND ?) AS recebidas_qtd,
+                       COALESCE(sum(b.valor) FILTER (WHERE r.data_recebimento BETWEEN ? AND ?), 0) AS recebidas_valor
+                FROM cobrancas b
+                LEFT JOIN recebimentos r ON r.conta_id = b.conta_id AND r.cobranca_id = b.id
+                WHERE b.conta_id = ?
+                """, (rs, linha) -> new Cobrancas.Resumo(
+                        total(rs.getLong("abertas_qtd"), rs.getBigDecimal("abertas_valor")),
+                        total(rs.getLong("vencidas_qtd"), rs.getBigDecimal("vencidas_valor")),
+                        total(rs.getLong("recebidas_qtd"), rs.getBigDecimal("recebidas_valor"))),
+                java.sql.Date.valueOf(hoje), java.sql.Date.valueOf(hoje), java.sql.Date.valueOf(inicioMes),
+                java.sql.Date.valueOf(fimMes), java.sql.Date.valueOf(inicioMes), java.sql.Date.valueOf(fimMes), contaId);
+    }
+
+    /** A coluna valor já guarda no máximo 2 casas; setScale só iguala a escala (0 vira 0.00), sem arredondar. */
+    private static Cobrancas.Total total(long quantidade, java.math.BigDecimal valor) {
+        return new Cobrancas.Total(quantidade, valor.setScale(2));
     }
 }
