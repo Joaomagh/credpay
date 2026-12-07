@@ -121,6 +121,17 @@ describe('Lista de cobranças da conta',()=>{
     expect(root.textContent).toContain('Cliente Exemplo');
   });
 
+  it('filtra canceladas e explica que continuam no histórico',()=>{
+    const fixture=mount();
+    click(fixture,'Canceladas');
+    const request=http.expectOne(r=>r.url==='/cobrancas');
+    expect(request.request.params.get('situacao')).toBe('CANCELADA');
+    request.flush('{"itens":[],"proximo":null}'); fixture.detectChanges();
+    const text=fixture.nativeElement.textContent as string;
+    expect(text).toContain('Nenhuma cobrança cancelada');
+    expect(text).toContain('Cobranças canceladas ficam guardadas aqui e não entram nos totais.');
+  });
+
   it('trocar filtro ou página não consulta o resumo de novo',()=>{
     const fixture=mount(false,id);
     click(fixture,'Vencidas');

@@ -2,6 +2,8 @@ package br.com.credpay.transacoes.api;
 
 import br.com.credpay.transacoes.application.CotaContaExcedidaException;
 import br.com.credpay.transacoes.application.ClienteNaoEncontradoException;
+import br.com.credpay.transacoes.application.CobrancaCanceladaException;
+import br.com.credpay.transacoes.application.CobrancaJaRecebidaException;
 import br.com.credpay.transacoes.application.CobrancaNaoEncontradaException;
 import br.com.credpay.transacoes.application.ConflitoIdempotenciaException;
 import br.com.credpay.transacoes.application.ConflitoRecebimentoException;
@@ -20,9 +22,12 @@ class CobrancaExceptionHandler extends CorpoJsonLimitadoAdvice {
             return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
                     "Informe somente dataRecebimento em data ISO válida, sem query.");
         }
+        if (request.getRequestURI().endsWith("/cancelamento")) {
+            return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Envie um objeto JSON vazio, sem query.");
+        }
         if ("GET".equals(request.getMethod())) {
             return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
-                    "Use somente situacao (ABERTA, VENCIDA ou PAGA), limite de 1 a 20 e apos UUID, sem repetição.");
+                    "Use somente situacao (ABERTA, VENCIDA, PAGA ou CANCELADA), limite de 1 a 20 e apos UUID, sem repetição.");
         }
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
                 "Informe uma chave UUID e somente clienteId, descricao, valor, moeda e vencimento em JSON válido.");
@@ -43,7 +48,8 @@ class CobrancaExceptionHandler extends CorpoJsonLimitadoAdvice {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
-    @ExceptionHandler({ConflitoIdempotenciaException.class, ConflitoRecebimentoException.class})
+    @ExceptionHandler({ConflitoIdempotenciaException.class, ConflitoRecebimentoException.class,
+            CobrancaJaRecebidaException.class, CobrancaCanceladaException.class})
     ProblemDetail conflito(RuntimeException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }

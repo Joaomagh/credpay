@@ -78,7 +78,7 @@ class ConsultaCobrancaControllerTest {
     void rejeitaParametrosAmbiguosOuForaDoContrato(String query) throws Exception {
         mvc.perform(get("/cobrancas?" + query).principal(autenticacao())).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(
-                        "Use somente situacao (ABERTA, VENCIDA ou PAGA), limite de 1 a 20 e apos UUID, sem repetição."));
+                        "Use somente situacao (ABERTA, VENCIDA, PAGA ou CANCELADA), limite de 1 a 20 e apos UUID, sem repetição."));
         verifyNoInteractions(cobrancas);
     }
 
@@ -137,7 +137,7 @@ class ConsultaCobrancaControllerTest {
         return new Cobrancas.Resultado(ID, CLIENTE, "Cliente de ensaio", "Serviço mensal",
                 new BigDecimal("12345678901234567.89"), "BRL", LocalDate.of(2026, 11, 28),
                 Instant.parse("2026-11-28T12:00:00.123456Z"),
-                br.com.credpay.transacoes.domain.SituacaoCobranca.VENCIDA, null);
+                br.com.credpay.transacoes.domain.SituacaoCobranca.VENCIDA, null, null);
     }
 
     private UsernamePasswordAuthenticationToken autenticacao() {

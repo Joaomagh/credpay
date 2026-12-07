@@ -19,6 +19,7 @@ import java.util.UUID;
 import java.util.Comparator;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import br.com.credpay.transacoes.domain.Cancelamento;
 import br.com.credpay.transacoes.domain.Cliente;
 import br.com.credpay.transacoes.domain.Cobranca;
 import br.com.credpay.transacoes.domain.PedidoCobranca;
@@ -392,6 +393,84 @@ class CobrancasServiceTest {
                 new BigDecimal(valor), "BRL", vencimento));
     }
 
+    @Test
+    void cancelar_deveGuardarAutorEInstanteETirarDasAbertasVencidasETotais() {
+        var vencida = criarCom(LocalDate.of(2026, 11, 20), "80.00");
+        criarCom(LocalDate.of(2026, 11, 30), "20.00");
+        var preciso = new CobrancasService(repository, clientes,
+                Clock.fixed(Instant.parse("2026-11-27T18:00:00.987654321Z"), ZoneOffset.UTC), SEM_LIMITE);
+        var cancelada = preciso.cancelar(CONTA, vencida.id());
+        assertThat(cancelada.situacao()).isEqualTo(SituacaoCobranca.CANCELADA);
+        assertThat(cancelada.recebimento()).isNull();
+        assertThat(cancelada.cancelamento())
+                .isEqualTo(new Cobrancas.CancelamentoResultado(Instant.parse("2026-11-27T18:00:00.987654Z")));
+        assertThat(cancelada.valor()).isEqualByComparingTo("80.00");
+        assertThat(repository.cancelamentos.get(vencida.id()).autorContaId()).isEqualTo(CONTA);
+        assertThat(service.listar(CONTA, 20, null, SituacaoCobranca.ABERTA).itens())
+                .extracting(Cobrancas.Resultado::id).doesNotContain(vencida.id()).hasSize(1);
+        assertThat(service.listar(CONTA, 20, null, SituacaoCobranca.VENCIDA).itens()).isEmpty();
+        assertThat(service.listar(CONTA, 20, null, SituacaoCobranca.CANCELADA).itens()).containsExactly(cancelada);
+        assertThat(service.buscar(CONTA, vencida.id())).isEqualTo(cancelada);
+        assertThat(service.resumo(CONTA)).isEqualTo(new Cobrancas.Resumo(
+                new Cobrancas.Total(1, new BigDecimal("20.00")), new Cobrancas.Total(0, new BigDecimal("0.00")),
+                new Cobrancas.Total(0, new BigDecimal("0.00"))));
+    }
+
+    @Test
+    void cancelar_repetidoDevolveORegistroOriginalMesmoComRelogioAdiante() {
+        var criada = service.criar(CONTA, CHAVE, pedido(CLIENTE));
+        var original = service.cancelar(CONTA, criada.id());
+        var depois = new CobrancasService(repository, clientes, Clock.offset(RELOGIO, Duration.ofDays(2)), SEM_LIMITE);
+        assertThat(depois.cancelar(CONTA, criada.id())).isEqualTo(original);
+        assertThat(repository.cancelamentos).hasSize(1);
+    }
+
+    @Test
+    void cancelar_cobrancaRecebidaConflitaSemGravar() {
+        var paga = criarEm(LocalDate.of(2026, 11, 26));
+        receberNaFixture(paga);
+        assertThatThrownBy(() -> service.cancelar(CONTA, paga.id()))
+                .isInstanceOf(CobrancaJaRecebidaException.class)
+                .hasMessage("Esta cobrança já foi recebida e não pode ser cancelada.");
+        assertThat(repository.cancelamentos).isEmpty();
+    }
+
+    @Test
+    void receber_cobrancaCanceladaConflitaSemGravar() {
+        var criada = service.criar(CONTA, CHAVE, pedido(CLIENTE));
+        service.cancelar(CONTA, criada.id());
+        assertThatThrownBy(() -> service.registrarRecebimento(CONTA, criada.id(), LocalDate.of(2026, 11, 26)))
+                .isInstanceOf(CobrancaCanceladaException.class).hasMessage("Esta cobrança foi cancelada.");
+        assertThat(repository.recebimentos).isEmpty();
+    }
+
+    @Test
+    void cancelar_alheiaOuInexistenteRecebeMesmoErroSemGravar() {
+        var alheia = service.criar(OUTRA, UUID.randomUUID(), pedido(CLIENTE_B));
+        assertThatThrownBy(() -> service.cancelar(CONTA, alheia.id())).isInstanceOf(CobrancaNaoEncontradaException.class);
+        assertThatThrownBy(() -> service.cancelar(CONTA, UUID.randomUUID()))
+                .isInstanceOf(CobrancaNaoEncontradaException.class);
+        assertThat(repository.cancelamentos).isEmpty();
+    }
+
+    @Test
+    void cancelarEReceber_devemTravarACobrancaAntesDeLerOEstado() {
+        var a = service.criar(CONTA, UUID.randomUUID(), pedido(CLIENTE));
+        var b = service.criar(CONTA, UUID.randomUUID(), pedido(CLIENTE));
+        repository.eventos.clear();
+        service.cancelar(CONTA, a.id());
+        assertThat(repository.eventos).first().isEqualTo("bloquear " + a.id());
+        repository.eventos.clear();
+        service.registrarRecebimento(CONTA, b.id(), LocalDate.of(2026, 11, 26));
+        assertThat(repository.eventos).first().isEqualTo("bloquear " + b.id());
+    }
+
+    @Test
+    void cancelar_deveExigirContaECobranca() {
+        assertThatThrownBy(() -> service.cancelar(null, UUID.randomUUID())).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.cancelar(CONTA, null)).isInstanceOf(IllegalArgumentException.class);
+    }
+
     private void receberNaFixture(Cobranca cobranca) {
         repository.recebimentos.put(cobranca.id(), new Recebimento(CONTA,
                 LocalDate.of(2026, 11, 27), RELOGIO.instant()));
@@ -400,8 +479,18 @@ class CobrancasServiceTest {
     private class Memoria implements CobrancaRepository {
         private final Map<Chave, Cobranca> dados = new HashMap<>();
         private final Map<UUID, Recebimento> recebimentos = new HashMap<>();
+        private final Map<UUID, Cancelamento> cancelamentos = new HashMap<>();
+        private final List<String> eventos = new ArrayList<>();
         @Override
         public void bloquearChave(UUID contaId, UUID chave) { }
+
+        @Override
+        public void bloquearCobranca(UUID contaId, UUID cobrancaId) { eventos.add("bloquear " + cobrancaId); }
+
+        @Override
+        public void inserirCancelamento(UUID contaId, UUID cobrancaId, Cancelamento cancelamento) {
+            cancelamentos.putIfAbsent(cobrancaId, cancelamento);
+        }
         @Override
         public Optional<Cobranca> buscarPorChave(UUID contaId, UUID chave) {
             return Optional.ofNullable(dados.get(new Chave(contaId, chave)));
@@ -418,6 +507,7 @@ class CobrancasServiceTest {
 
         @Override
         public Optional<CobrancaLeitura> buscarPorId(UUID contaId, UUID cobrancaId) {
+            eventos.add("ler " + cobrancaId);
             return dados.values().stream().filter(c -> c.contaId().equals(contaId) && c.id().equals(cobrancaId))
                     .findFirst().map(this::leitura);
         }
@@ -427,16 +517,17 @@ class CobrancasServiceTest {
             return dados.values().stream().filter(c -> c.contaId().equals(contaId))
                     .filter(c -> apos == null || c.id().toString().compareTo(apos.toString()) > 0)
                     .filter(c -> switch (situacao) {
-                        case ABERTA -> !recebimentos.containsKey(c.id());
-                        case VENCIDA -> !recebimentos.containsKey(c.id()) && c.pedido().vencimento().isBefore(hoje);
+                        case ABERTA -> pendente(c);
+                        case VENCIDA -> pendente(c) && c.pedido().vencimento().isBefore(hoje);
                         case PAGA -> recebimentos.containsKey(c.id());
+                        case CANCELADA -> cancelamentos.containsKey(c.id());
                     }).sorted(Comparator.comparing(c -> c.id().toString())).limit(limite).map(this::leitura).toList();
         }
 
         @Override
         public Cobrancas.Resumo resumo(UUID contaId, LocalDate hoje, LocalDate inicioMes, LocalDate fimMes) {
             var daConta = dados.values().stream().filter(c -> c.contaId().equals(contaId)).toList();
-            var abertas = daConta.stream().filter(c -> !recebimentos.containsKey(c.id())).toList();
+            var abertas = daConta.stream().filter(this::pendente).toList();
             var vencidas = abertas.stream().filter(c -> c.pedido().vencimento().isBefore(hoje)).toList();
             var recebidas = daConta.stream().filter(c -> recebimentos.containsKey(c.id()))
                     .filter(c -> {
@@ -451,9 +542,13 @@ class CobrancasServiceTest {
                     .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2));
         }
 
+        private boolean pendente(Cobranca cobranca) {
+            return !recebimentos.containsKey(cobranca.id()) && !cancelamentos.containsKey(cobranca.id());
+        }
+
         private CobrancaLeitura leitura(Cobranca cobranca) {
             return new CobrancaLeitura(cobranca, cadastro.get(cobranca.pedido().clienteId()).nome(),
-                    recebimentos.get(cobranca.id()));
+                    recebimentos.get(cobranca.id()), cancelamentos.get(cobranca.id()));
         }
     }
 }

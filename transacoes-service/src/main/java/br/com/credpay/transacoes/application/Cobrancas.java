@@ -16,12 +16,16 @@ public interface Cobrancas {
     Resultado buscar(UUID contaId, UUID cobrancaId);
     Pagina listar(UUID contaId, int limite, UUID apos, SituacaoCobranca situacao);
     Resumo resumo(UUID contaId);
+    /** Cancela uma cobrança sem recebimento; repetir devolve o cancelamento original. */
+    Resultado cancelar(UUID contaId, UUID cobrancaId);
 
     record Resultado(UUID id, UUID clienteId, String clienteNome, String descricao, BigDecimal valor,
                      String moeda, LocalDate vencimento, Instant criadaEm, SituacaoCobranca situacao,
-                     RecebimentoResultado recebimento) { }
+                     RecebimentoResultado recebimento, CancelamentoResultado cancelamento) { }
 
     record RecebimentoResultado(LocalDate dataRecebimento, Instant registradoEm, String origem) { }
+
+    record CancelamentoResultado(Instant canceladaEm) { }
 
     record Pagina(List<Resultado> itens, UUID proximo) {
         public Pagina { itens = List.copyOf(itens); }

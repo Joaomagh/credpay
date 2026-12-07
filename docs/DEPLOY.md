@@ -108,7 +108,7 @@ Depois, em **Actions → Deploy Worker → Run workflow**. Com a URL publicada, 
 5. Volte para a versão atual: no Render, **Manual Deploy → Deploy latest commit**; no Cloudflare, **Rollback** para a versão mais nova (ou rode o workflow *Deploy Worker*).
 6. Confira de novo o passo 4 e avise o horário de cada etapa para registro.
 
-Limite: rollback de código não desfaz migrations. Uma versão anterior só funciona se o schema novo for compatível com ela (até V18 é: as colunas novas têm default).
+Limite: rollback de código não desfaz migrations. Uma versão anterior só funciona se o schema novo for compatível com ela. Até V18 é, porque as colunas novas têm default. A V19 só cria a tabela `cancelamentos`: a API anterior funciona, mas mostra as cobranças canceladas como abertas.
 
 ## 8. Backup e restauração do banco
 

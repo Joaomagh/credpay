@@ -121,4 +121,36 @@ describe('HTTP da consulta financeira', () => {
     expect(status).toBe(401);
     http.expectNone('/cobrancas/resumo');
   });
+
+  const cancelled=body.replace('"VENCIDA"','"CANCELADA"')
+    .replace('"recebimento":null','"recebimento":null,"cancelamento":{"canceladaEm":"2026-11-27T19:00:00.987654Z"}');
+
+  it('lista canceladas com o instante do cancelamento', () => {
+    let result: BillPage | undefined;
+    api.list(account,'CANCELADA').subscribe({next:value=>result=value,error:()=>{}});
+    const request=http.expectOne(r=>r.url==='/cobrancas');
+    expect(request.request.params.get('situacao')).toBe('CANCELADA');
+    request.flush('{"itens":[' + cancelled + '],"proximo":null}');
+    expect(result?.itens[0].situacao).toBe('CANCELADA');
+    expect(result?.itens[0].cancelamento).toEqual({canceladaEm:'2026-11-27T19:00:00.987654Z'});
+  });
+
+  it('detalhe sem cancelamento continua válido quando o campo não vem', () => {
+    let result: BillDetail | undefined;
+    api.get(id,account).subscribe({next:value=>result=value,error:()=>{}});
+    http.expectOne('/cobrancas/' + id).flush(body);
+    expect(result?.cancelamento).toBeNull();
+  });
+
+  it.each([
+    ['ABERTA', cancelled],
+    ['CANCELADA', body],
+    ['CANCELADA', cancelled.replace(',"cancelamento":{"canceladaEm":"2026-11-27T19:00:00.987654Z"}','')],
+    ['VENCIDA', body.replace('"recebimento":null','"recebimento":null,"cancelamento":{"canceladaEm":"2026-11-27T19:00:00Z"}')]
+  ] as const)('recusa item fora do filtro %s ou cancelamento incoerente', (status, item) => {
+    let rejected=false;
+    api.list(account,status).subscribe({next:()=>{throw new Error('Lista inválida aceita');},error:()=>rejected=true});
+    http.expectOne(r=>r.url==='/cobrancas').flush('{"itens":[' + item + '],"proximo":null}');
+    expect(rejected).toBe(true);
+  });
 });

@@ -7,6 +7,7 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
+import br.com.credpay.transacoes.domain.Cancelamento;
 import br.com.credpay.transacoes.domain.Cobranca;
 import br.com.credpay.transacoes.domain.PedidoCobranca;
 import br.com.credpay.transacoes.domain.Recebimento;
@@ -70,7 +71,9 @@ class CobrancasService implements Cobrancas {
             throw new IllegalArgumentException("conta, cobrança e data de recebimento devem ser informadas");
         }
         var referencia = Clock.fixed(relogio.instant(), ZoneOffset.UTC);
+        repository.bloquearCobranca(contaId, cobrancaId);
         var leitura = repository.buscarPorId(contaId, cobrancaId).orElseThrow(CobrancaNaoEncontradaException::new);
+        if (leitura.cancelamento() != null) { throw new CobrancaCanceladaException(); }
         if (leitura.recebimento() != null) { return conferirRecebimento(leitura, dataRecebimento, referencia); }
         var recebimento = new Recebimento(contaId, dataRecebimento, referencia.instant());
         repository.inserirRecebimento(contaId, cobrancaId, recebimento);
@@ -111,14 +114,35 @@ class CobrancasService implements Cobrancas {
         return repository.resumo(contaId, hoje, mes.atDay(1), mes.atEndOfMonth());
     }
 
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Resultado cancelar(UUID contaId, UUID cobrancaId) {
+        if (contaId == null || cobrancaId == null) {
+            throw new IllegalArgumentException("conta e cobrança devem ser informadas");
+        }
+        var referencia = Clock.fixed(relogio.instant(), ZoneOffset.UTC);
+        // A trava serializa cancelamento e recebimento da mesma cobrança: quem chega depois lê o estado já gravado.
+        repository.bloquearCobranca(contaId, cobrancaId);
+        var leitura = repository.buscarPorId(contaId, cobrancaId).orElseThrow(CobrancaNaoEncontradaException::new);
+        if (leitura.recebimento() != null) { throw new CobrancaJaRecebidaException(); }
+        if (leitura.cancelamento() != null) { return resultado(leitura, referencia); }
+        repository.inserirCancelamento(contaId, cobrancaId,
+                new Cancelamento(contaId, referencia.instant().truncatedTo(ChronoUnit.MICROS)));
+        return repository.buscarPorId(contaId, cobrancaId).map(persistida -> resultado(persistida, referencia))
+                .orElseThrow(() -> new IllegalStateException("cobrança ausente após cancelamento"));
+    }
+
     private Resultado resultado(CobrancaLeitura leitura, Clock referencia) {
         var cobranca = leitura.cobranca();
         var pedido = cobranca.pedido();
         var recebimento = leitura.recebimento();
+        var cancelamento = leitura.cancelamento();
         var historico = recebimento == null ? null : new RecebimentoResultado(
                 recebimento.dataRecebimento(), recebimento.registradoEm(), "MANUAL");
+        var cancelada = cancelamento == null ? null : new CancelamentoResultado(cancelamento.canceladaEm());
         return new Resultado(cobranca.id(), pedido.clienteId(), leitura.clienteNome(), pedido.descricao(),
                 pedido.valor(), pedido.moeda(), pedido.vencimento(), cobranca.criadaEm(),
-                SituacaoCobranca.classificar(pedido.vencimento(), recebimento != null, referencia), historico);
+                SituacaoCobranca.classificar(pedido.vencimento(), recebimento != null, cancelamento != null, referencia),
+                historico, cancelada);
     }
 }

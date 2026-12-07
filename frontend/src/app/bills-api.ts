@@ -43,6 +43,33 @@ export class BillsApi {
     });
   }
 
+  cancel(bill: BillDetail, account: AccountSession | null): Observable<BillDetail> {
+    const snapshot={...bill};
+    const revision=this.context.revision;
+    const allowed=()=>this.context.required && account!==null
+      && this.context.matches(account) && this.context.revision===revision;
+    return defer(()=>{
+      if (!allowed() || account===null) return throwError(()=>this.expired());
+      if (!UUID.test(snapshot.id)) throw new Error('Cobrança inválida.');
+      const draft=billDraft(snapshot);
+      return this.http.post('/cobrancas/'+encodeURIComponent(snapshot.id)+'/cancelamento','{}',{responseType:'text',headers:{
+        'Content-Type':'application/json','X-CredPay-Conta':account.id,'X-CSRF-TOKEN':account.csrf
+      }}).pipe(timeout(8000),map(text=>{
+        if (!allowed()) throw this.expired();
+        const current=billDetail(this.moneyResponse(text));
+        billReceipt(current,draft);
+        if (current.id!==snapshot.id.toLowerCase() || current.situacao!=='CANCELADA') {
+          throw new Error('Não foi possível confirmar o cancelamento solicitado.');
+        }
+        return current;
+      }),tap({error:error=>{
+        if (allowed() && error instanceof HttpErrorResponse && (error.status===401 || error.status===403)) {
+          this.context.invalidate();
+        }
+      }}));
+    });
+  }
+
   create(intent: BillIntent, account: AccountSession | null): Observable<Bill> {
     const snapshot = {key:intent.key, pedido:{...intent.pedido}};
     const revision = this.context.revision;

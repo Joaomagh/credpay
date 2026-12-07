@@ -47,7 +47,7 @@ class EncerramentoConfirmadoMigrationIntegrationTest {
 
         atual.migrate();
 
-        assertThat(atual.info().current().getVersion().getVersion()).isEqualTo("18");
+        assertThat(atual.info().current().getVersion().getVersion()).isEqualTo("19");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM contas", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM clientes", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM identidades_externas", Integer.class)).isZero();

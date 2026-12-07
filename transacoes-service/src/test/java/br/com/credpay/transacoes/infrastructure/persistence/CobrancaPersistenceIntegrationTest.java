@@ -25,6 +25,8 @@ import br.com.credpay.transacoes.application.ClienteNaoEncontradoException;
 import br.com.credpay.transacoes.application.ConflitoIdempotenciaException;
 import br.com.credpay.transacoes.application.CobrancaNaoEncontradaException;
 import br.com.credpay.transacoes.application.ConflitoRecebimentoException;
+import br.com.credpay.transacoes.application.CobrancaCanceladaException;
+import br.com.credpay.transacoes.application.CobrancaJaRecebidaException;
 import br.com.credpay.transacoes.domain.Cobranca;
 import br.com.credpay.transacoes.domain.PedidoCobranca;
 import br.com.credpay.transacoes.domain.SituacaoCobranca;
@@ -348,6 +350,82 @@ class CobrancaPersistenceIntegrationTest {
             assertThat(a.get(10, TimeUnit.SECONDS)).isEqualTo(b.get(10, TimeUnit.SECONDS));
             assertThat(contagemRecebimentos(criada.id())).isEqualTo(1);
         }
+    }
+
+    @Test
+    void cancelamento_devePersistirInstanteESairDasAbertasVencidasETotaisSemApagar() {
+        var vencida = criarCom(conta, cliente, "80.00", "2026-11-20");
+        when(relogio.instant()).thenReturn(Instant.parse("2026-11-27T19:00:00.987654321Z"));
+        var cancelada = service.cancelar(conta, vencida);
+        assertThat(cancelada.situacao()).isEqualTo(SituacaoCobranca.CANCELADA);
+        assertThat(cancelada.cancelamento())
+                .isEqualTo(new Cobrancas.CancelamentoResultado(Instant.parse("2026-11-27T19:00:00.987654Z")));
+        assertThat(service.buscar(conta, vencida)).isEqualTo(cancelada);
+        assertThat(service.listar(conta, 20, null, SituacaoCobranca.ABERTA).itens()).isEmpty();
+        assertThat(service.listar(conta, 20, null, SituacaoCobranca.VENCIDA).itens()).isEmpty();
+        assertThat(service.listar(conta, 20, null, SituacaoCobranca.CANCELADA).itens()).containsExactly(cancelada);
+        assertThat(service.listar(outra, 20, null, SituacaoCobranca.CANCELADA).itens()).isEmpty();
+        assertThat(service.resumo(conta).emAberto()).isEqualTo(new Cobrancas.Total(0, new BigDecimal("0.00")));
+        when(relogio.instant()).thenReturn(Instant.parse("2026-11-29T12:00:00Z"));
+        assertThat(service.cancelar(conta, vencida)).isEqualTo(cancelada);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM cancelamentos WHERE cobranca_id = ?", Integer.class, vencida))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM cobrancas WHERE id = ?", Integer.class, vencida)).isEqualTo(1);
+        assertThatThrownBy(() -> service.cancelar(outra, vencida)).isInstanceOf(CobrancaNaoEncontradaException.class);
+    }
+
+    @Test
+    void cancelamento_bancoRecusaAutorDivergenteEContaQueNaoEhDona() {
+        var criada = criarCom(conta, cliente, "10.00", "2026-11-30");
+        estadoSql("23514", () -> jdbc.update("""
+                INSERT INTO cancelamentos (cobranca_id, conta_id, autor_conta_id, cancelada_em)
+                VALUES (?, ?, ?, TIMESTAMPTZ '2026-11-27T18:00:00Z')
+                """, criada, conta, outra));
+        estadoSql("23503", () -> jdbc.update("""
+                INSERT INTO cancelamentos (cobranca_id, conta_id, autor_conta_id, cancelada_em)
+                VALUES (?, ?, ?, TIMESTAMPTZ '2026-11-27T18:00:00Z')
+                """, criada, outra, outra));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"cancelar-primeiro", "receber-primeiro"})
+    void cancelarEReceber_concorrentes_segundaEsperaATravaEVeODesfecho(String caso) throws Exception {
+        var criada = criarCom(conta, cliente, "50.00", "2026-11-20");
+        var data = LocalDate.of(2026, 11, 26);
+        var gravada = new CountDownLatch(1);
+        var liberar = new CountDownLatch(1);
+        var nomeConexao = "credpay-cancel-" + UUID.randomUUID();
+        var cancelarPrimeiro = caso.equals("cancelar-primeiro");
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var primeira = executor.submit(() -> readCommitted().execute(status -> {
+                var resultado = cancelarPrimeiro ? service.cancelar(conta, criada)
+                        : service.registrarRecebimento(conta, criada, data);
+                gravada.countDown();
+                aguardarBarreira(liberar);
+                return resultado;
+            }));
+            try {
+                if (!gravada.await(5, TimeUnit.SECONDS)) {
+                    primeira.get(1, TimeUnit.SECONDS);
+                    throw new IllegalStateException("primeira transação não chegou à barreira");
+                }
+                var segunda = executor.submit(() -> readCommitted().execute(status -> {
+                    jdbc.queryForObject("SELECT set_config('application_name', ?, true)", String.class, nomeConexao);
+                    return cancelarPrimeiro ? service.registrarRecebimento(conta, criada, data)
+                            : service.cancelar(conta, criada);
+                }));
+                aguardarLock(nomeConexao, segunda);
+                liberar.countDown();
+                assertThat(primeira.get(10, TimeUnit.SECONDS).situacao())
+                        .isEqualTo(cancelarPrimeiro ? SituacaoCobranca.CANCELADA : SituacaoCobranca.PAGA);
+                assertThatThrownBy(() -> segunda.get(10, TimeUnit.SECONDS)).cause()
+                        .isInstanceOf(cancelarPrimeiro ? CobrancaCanceladaException.class : CobrancaJaRecebidaException.class);
+            } finally {
+                liberar.countDown();
+            }
+        }
+        assertThat(contagemRecebimentos(criada) + jdbc.queryForObject(
+                "SELECT count(*) FROM cancelamentos WHERE cobranca_id = ?", Integer.class, criada)).isEqualTo(1);
     }
 
     @ParameterizedTest
