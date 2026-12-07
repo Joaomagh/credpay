@@ -4,6 +4,16 @@
     <a class="button primary" routerLink="/financeiro/cobrancas/nova"><span aria-hidden="true">＋</span> Nova cobrança</a>
   </div>
   <p class="page-description">Consulte valores em aberto, vencimentos e o histórico de cada cobrança.</p>
+  @if (summary(); as total) {
+    <section class="summary" aria-label="Totais da conta">
+      <div class="card summary-card"><span class="field-caption">Em aberto</span>
+        <strong>R$ {{displayAmount(total.emAberto.valor)}}</strong><span>{{count(total.emAberto,'nenhuma cobrança')}}</span></div>
+      <div class="card summary-card overdue"><span class="field-caption">Vencidas</span>
+        <strong>R$ {{displayAmount(total.vencidas.valor)}}</strong><span>{{count(total.vencidas,'nenhuma em atraso')}}</span></div>
+      <div class="card summary-card received"><span class="field-caption">Recebido no mês</span>
+        <strong>R$ {{displayAmount(total.recebidoNoMes.valor)}}</strong><span>{{count(total.recebidoNoMes,'nenhum recebimento')}}</span></div>
+    </section>
+  } @else if (summaryError()) { <p class="helper summary-error">{{summaryError()}}</p> }
   <section class="card billing-directory" [attr.aria-busy]="loading()" aria-label="Cobranças da sua conta">
     <div class="directory-toolbar">
       <div class="status-filters" role="group" aria-label="Situação das cobranças">
@@ -12,7 +22,7 @@
             (click)="choose(filter.value)">{{filter.label}}</button>
         }
       </div>
-      <button class="button secondary refresh" type="button" (click)="load()" [disabled]="loading()">Atualizar lista</button>
+      <button class="button secondary refresh" type="button" (click)="refresh()" [disabled]="loading()">Atualizar lista</button>
     </div>
     <p class="filter-note">{{status()==='ABERTA' ? 'Em aberto inclui cobranças que já passaram do vencimento.'
       : status()==='VENCIDA' ? 'Cobranças em aberto com vencimento anterior a hoje, no horário de São Paulo.'

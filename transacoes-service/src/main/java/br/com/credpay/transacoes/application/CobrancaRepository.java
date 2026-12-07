@@ -16,4 +16,5 @@ public interface CobrancaRepository {
     void inserirRecebimento(UUID contaId, UUID cobrancaId, Recebimento recebimento);
     Optional<CobrancaLeitura> buscarPorId(UUID contaId, UUID cobrancaId);
     List<CobrancaLeitura> listar(UUID contaId, int limite, UUID apos, SituacaoCobranca situacao, LocalDate hoje);
+    Cobrancas.Resumo resumo(UUID contaId, LocalDate hoje, LocalDate inicioMes, LocalDate fimMes);
 }

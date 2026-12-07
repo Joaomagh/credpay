@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, defer, map, tap, throwError, timeout } from 'rxjs';
 import { isLosslessNumber, parse } from 'lossless-json';
-import { BillDetail, BillPage, BillStatus, billDetail, billPage } from './bill-query';
+import { BillDetail, BillPage, BillStatus, BillSummary, BillTotal, billDetail, billPage } from './bill-query';
 import { AccountSession } from './session-api';
 import { SessionContext } from './session-context';
 import { UUID } from './transaction';
@@ -12,6 +12,18 @@ function detail(value: unknown): BillDetail {
   if (!data || !isLosslessNumber(data['valor'])) throw new Error('Valor da cobrança fora do contrato.');
   return billDetail({...data,valor:data['valor'].value});
 }
+
+/** Quantidade vira number (é contagem); o valor fica em texto decimal exato, sempre com 2 casas. */
+function total(value: unknown): BillTotal {
+  const data = value as Record<string,unknown> | null;
+  if (!data || !isLosslessNumber(data['quantidade']) || !isLosslessNumber(data['valor'])
+      || !/^(?:0|[1-9]\d{0,8})$/.test(data['quantidade'].value) || !/^(?:0|[1-9]\d*)\.\d{2}$/.test(data['valor'].value)) {
+    throw summaryError();
+  }
+  return {quantidade:Number(data['quantidade'].value),valor:data['valor'].value};
+}
+
+function summaryError(): Error { return new Error('Resumo das cobranças fora do contrato.'); }
 
 @Injectable({providedIn:'root'})
 export class BillQueriesApi {
@@ -45,6 +57,16 @@ export class BillQueriesApi {
         throw new Error('Lista de cobranças fora do contrato.');
       }
       return billPage({...data,itens:data['itens'].map(detail)},status,after);
+    });
+  }
+
+  summary(account: AccountSession | null): Observable<BillSummary> {
+    return this.read(account, session => this.http.get('/cobrancas/resumo',{
+      responseType:'text',headers:{'X-CredPay-Conta':session.id}
+    }), value => {
+      const data=value as Record<string,unknown> | null;
+      if (!data) throw summaryError();
+      return {emAberto:total(data['emAberto']),vencidas:total(data['vencidas']),recebidoNoMes:total(data['recebidoNoMes'])};
     });
   }
 

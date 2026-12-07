@@ -15,6 +15,7 @@ public interface Cobrancas {
     Resultado registrarRecebimento(UUID contaId, UUID cobrancaId, LocalDate dataRecebimento);
     Resultado buscar(UUID contaId, UUID cobrancaId);
     Pagina listar(UUID contaId, int limite, UUID apos, SituacaoCobranca situacao);
+    Resumo resumo(UUID contaId);
 
     record Resultado(UUID id, UUID clienteId, String clienteNome, String descricao, BigDecimal valor,
                      String moeda, LocalDate vencimento, Instant criadaEm, SituacaoCobranca situacao,
@@ -25,4 +26,9 @@ public interface Cobrancas {
     record Pagina(List<Resultado> itens, UUID proximo) {
         public Pagina { itens = List.copyOf(itens); }
     }
+
+    /** Totais da conta: em aberto inclui as vencidas; recebido no mês usa a data do recebimento. */
+    record Resumo(Total emAberto, Total vencidas, Total recebidoNoMes) { }
+
+    record Total(long quantidade, BigDecimal valor) { }
 }

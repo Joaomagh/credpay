@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { AUTH_REQUIRED } from './auth-mode';
-import { BillDetail, BillPage } from './bill-query';
+import { BillDetail, BillPage, BillSummary } from './bill-query';
 import { BillQueriesApi } from './bill-queries-api';
 import { SessionContext } from './session-context';
 
@@ -13,6 +13,8 @@ const body = '{"id":"' + id + '","clienteId":"22222222-2222-4222-8222-2222222222
   + '"clienteNome":"Cliente de ensaio","descricao":"Serviço mensal","valor":12345678901234567.89,'
   + '"moeda":"BRL","vencimento":"2026-11-28","criadaEm":"2026-11-28T12:00:00.123456Z",'
   + '"situacao":"VENCIDA","recebimento":null}';
+const summaryBody = '{"emAberto":{"quantidade":3,"valor":12345678901234567.89},'
+  + '"vencidas":{"quantidade":1,"valor":100.00},"recebidoNoMes":{"quantidade":0,"valor":0.00}}';
 
 describe('HTTP da consulta financeira', () => {
   let api: BillQueriesApi;
@@ -91,5 +93,32 @@ describe('HTTP da consulta financeira', () => {
     api.list(next).subscribe({error:()=>{}});
     http.expectOne(r=>r.url==='/cobrancas').flush(null,{status:401,statusText:'Unauthorized'});
     expect(context.session()).toBeNull();
+  });
+
+  it('consulta resumo da conta preservando os decimais exatos', () => {
+    let result: BillSummary | undefined;
+    api.summary(account).subscribe({next:value=>result=value,error:()=>{}});
+    const request=http.expectOne('/cobrancas/resumo');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.headers.get('X-CredPay-Conta')).toBe(account.id);
+    request.flush(summaryBody);
+    expect(result).toEqual({emAberto:{quantidade:3,valor:'12345678901234567.89'},
+      vencidas:{quantidade:1,valor:'100.00'},recebidoNoMes:{quantidade:0,valor:'0.00'}});
+  });
+
+  it.each([summaryBody.replace('"valor":100.00','"valor":"100.00"'),summaryBody.replace('"quantidade":1','"quantidade":-1'),
+    summaryBody.replace('"valor":100.00','"valor":100.5'),summaryBody.replace(',"recebidoNoMes":{"quantidade":0,"valor":0.00}','')])
+  ('recusa resumo fora do contrato %s', response => {
+    let rejected=false;
+    api.summary(account).subscribe({next:()=>{throw new Error('Resumo inválido aceito');},error:()=>rejected=true});
+    http.expectOne('/cobrancas/resumo').flush(response);
+    expect(rejected).toBe(true);
+  });
+
+  it('recusa resumo sem sessão antes de enviar', () => {
+    let status=0;
+    api.summary(null).subscribe({error:value=>status=value.status});
+    expect(status).toBe(401);
+    http.expectNone('/cobrancas/resumo');
   });
 });

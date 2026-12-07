@@ -72,7 +72,7 @@ it.each(['/cobrancas/1-1-1-1-1/recebimento',receiptPath+'s'])('não encaminha su
 
 it.each(['/cobrancas','/cobrancas?situacao=ABERTA&limite=20','/cobrancas?situacao=VENCIDA',
   '/cobrancas?situacao=PAGA&limite=1&apos=11111111-1111-4111-8111-111111111111',
-  '/cobrancas/11111111-1111-4111-8111-111111111111'])('encaminha consulta financeira %s sem alterar corpo', async path => {
+  '/cobrancas/11111111-1111-4111-8111-111111111111','/cobrancas/resumo'])('encaminha consulta financeira %s sem alterar corpo', async path => {
   const body='{"valor":12345678901234567.89}';
   const upstream=transport(new Response(body));
   const response=await worker.fetch(request(path,'GET',undefined,{'Cookie':'JSESSIONID=fixture','X-CredPay-Conta':'conta-ensaio'}),env);
@@ -88,7 +88,7 @@ it.each(['/cobrancas','/cobrancas?situacao=ABERTA&limite=20','/cobrancas?situaca
 it.each(['/cobrancas?limite=0','/cobrancas?limite=21','/cobrancas?limite=01','/cobrancas?limite=1&limite=2',
   '/cobrancas?situacao=paga','/cobrancas?situacao=','/cobrancas?situacao=PAGA&situacao=ABERTA',
   '/cobrancas?apos=1-1-1-1-1','/cobrancas?contaId=outra',
-  '/cobrancas/11111111-1111-4111-8111-111111111111?limite=1'])('recusa query financeira inválida %s', async path => {
+  '/cobrancas/11111111-1111-4111-8111-111111111111?limite=1','/cobrancas/resumo?contaId=outra'])('recusa query financeira inválida %s', async path => {
   const upstream=transport();
   expect((await worker.fetch(request(path),env)).status).toBe(400);
   expect(upstream).not.toHaveBeenCalled();
@@ -710,5 +710,13 @@ it('serve a política de privacidade pública sem acessar a API', async () => {
   const response = await worker.fetch(request('/privacidade'), env);
   expect(response.status).toBe(200);
   expect(response.headers.get('Cache-Control')).toBe('no-store');
+  expect(upstream).not.toHaveBeenCalled();
+});
+
+it('aceita somente GET no resumo financeiro', async () => {
+  const upstream=transport();
+  const response=await worker.fetch(request('/cobrancas/resumo','POST','{}',{'Content-Type':'application/json'}),env);
+  expect(response.status).toBe(405);
+  expect(response.headers.get('Allow')).toBe('GET');
   expect(upstream).not.toHaveBeenCalled();
 });

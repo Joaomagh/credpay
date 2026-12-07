@@ -35,6 +35,15 @@ class CobrancaController {
 
     CobrancaController(Cobrancas cobrancas) { this.cobrancas = cobrancas; }
 
+    /** Rota literal: o Spring a prefere ao padrão /cobrancas/{id}. */
+    @GetMapping("/cobrancas/resumo")
+    ResponseEntity<Cobrancas.Resumo> resumo(@RequestHeader(name = "X-CredPay-Conta", required = false) UUID esperada,
+            Principal principal, HttpServletRequest http) {
+        var contaId = conta(principal, esperada);
+        if (http.getQueryString() != null) { throw new RequisicaoCobrancaInvalidaException(); }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(cobrancas.resumo(contaId));
+    }
+
     @GetMapping("/cobrancas/{id}")
     ResponseEntity<Cobrancas.Resultado> buscar(@PathVariable String id,
             @RequestHeader(name = "X-CredPay-Conta", required = false) UUID esperada,

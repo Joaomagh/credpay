@@ -4029,6 +4029,16 @@ Aprendizados (DEPLOY.md atualizado):
 - O rollback do Render desliga o Auto-Deploy. Ele foi religado em *After CI Checks Pass*, como no `render.yaml`.
 - A página de *Deployments* do Cloudflare às vezes não carrega o conteúdo. Rodar o workflow *Deploy Worker* em main restaura a versão atual da mesma forma.
 
+### 9.206 Painel de totais das cobranças — 07/12/2026
+
+Primeira melhoria de produto depois da crítica externa: a conta passa a ver quanto tem a receber antes de abrir a lista.
+
+- **Contrato:** `GET /cobrancas/resumo` (sessão, `X-CredPay-Conta` opcional, sem query, `no-store`) devolve `{emAberto, vencidas, recebidoNoMes}`, cada um com `{quantidade, valor}`. Em aberto inclui as vencidas, como na lista. Vencida = sem recebimento e vencimento antes de hoje. Recebido no mês = data informada no recebimento dentro do mês corrente. Dia e mês seguem America/Sao_Paulo. A rota literal tem precedência sobre `/cobrancas/{id}`.
+- **SQL:** uma única consulta com `count(*) FILTER` e `COALESCE(sum(valor) FILTER …, 0)` sobre cobranças com LEFT JOIN em recebimentos, filtrada pela conta. O valor volta com `setScale(2)`, só para igualar a escala (a coluna já guarda até 2 casas); nada é arredondado.
+- **Worker:** `/cobrancas/resumo` entra na allowlist somente para GET; query recusada com 400.
+- **Interface:** três cartões acima da lista. O valor chega como texto decimal exato (lossless-json) e a quantidade é validada como inteiro. Se o resumo falhar, a tela mostra "Não foi possível carregar os totais." sem números inventados, e a lista continua funcionando. Trocar filtro ou página não consulta o resumo de novo; "Atualizar lista" consulta. Depois do login, e em endereço desconhecido, a pessoa cai em Cobranças. O Playwright passa por essa tela antes de ir a Clientes.
+- **TDD:** vermelho observado por comportamento no serviço (3 asserções), no controller (400 em vez de 200), no Worker (3 × 404) e no Angular (15 falhas, depois 2 da rota inicial). O teste Testcontainers do SQL roda só no CI. O commit propositalmente vermelho para observá-lo lá não foi enviado, então o primeiro resultado observado do SQL é o do CI com a implementação.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 

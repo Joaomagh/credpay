@@ -10,6 +10,9 @@ export interface BillDetail extends Bill {
   recebimento: ManualReceipt | null;
 }
 export interface BillPage { itens: BillDetail[]; proximo: string | null }
+export interface BillTotal { quantidade: number; valor: string }
+/** Em aberto inclui as vencidas; recebido no mês usa a data informada no recebimento. */
+export interface BillSummary { emAberto: BillTotal; vencidas: BillTotal; recebidoNoMes: BillTotal }
 
 export function billDetail(value: unknown): BillDetail {
   const data = value as Partial<BillDetail> | null;

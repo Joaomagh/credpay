@@ -71,7 +71,7 @@ export class LoginPage {
   }
 
   private openWorkspace(): void {
-    void this.router.navigateByUrl('/cadastros/clientes', {replaceUrl: true});
+    void this.router.navigateByUrl('/financeiro/cobrancas', {replaceUrl: true});
   }
 
   sair(): void {

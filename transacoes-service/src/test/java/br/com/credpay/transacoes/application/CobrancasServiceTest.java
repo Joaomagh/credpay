@@ -356,6 +356,42 @@ class CobrancasServiceTest {
         assertThat(semEscrita.buscar(CONTA, criada.id()).recebimento()).isNull();
     }
 
+    @Test
+    void resumo_deveSomarAbertasVencidasERecebidasNoMesSomenteDaConta() {
+        criarCom(LocalDate.of(2026, 11, 26), "100.00");
+        criarCom(LocalDate.of(2026, 11, 27), "50.50");
+        criarCom(LocalDate.of(2026, 12, 5), "25.00");
+        receberNaFixture(criarCom(LocalDate.of(2026, 11, 20), "250.00"));
+        var antiga = criarCom(LocalDate.of(2026, 10, 1), "999.00");
+        repository.recebimentos.put(antiga.id(), new Recebimento(CONTA, LocalDate.of(2026, 10, 31), RELOGIO.instant()));
+        service.criar(OUTRA, UUID.randomUUID(), pedido(CLIENTE_B));
+        assertThat(service.resumo(CONTA)).isEqualTo(new Cobrancas.Resumo(
+                new Cobrancas.Total(3, new BigDecimal("175.50")),
+                new Cobrancas.Total(1, new BigDecimal("100.00")),
+                new Cobrancas.Total(1, new BigDecimal("250.00"))));
+    }
+
+    @Test
+    void resumo_deveUsarDiaEMesDeSaoPauloNaVirada() {
+        var virada = new CobrancasService(repository, clientes,
+                Clock.fixed(Instant.parse("2026-12-01T02:00:00Z"), ZoneOffset.UTC), SEM_LIMITE);
+        criarCom(LocalDate.of(2026, 11, 30), "10.00");
+        receberNaFixture(criarCom(LocalDate.of(2026, 11, 1), "40.00"));
+        var resumo = virada.resumo(CONTA);
+        assertThat(resumo.vencidas()).isEqualTo(new Cobrancas.Total(0, new BigDecimal("0.00")));
+        assertThat(resumo.recebidoNoMes()).isEqualTo(new Cobrancas.Total(1, new BigDecimal("40.00")));
+    }
+
+    @Test
+    void resumo_deveExigirConta() {
+        assertThatThrownBy(() -> service.resumo(null)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private Cobranca criarCom(LocalDate vencimento, String valor) {
+        return service.criar(CONTA, UUID.randomUUID(), new PedidoCobranca(CLIENTE, "Serviço mensal",
+                new BigDecimal(valor), "BRL", vencimento));
+    }
+
     private void receberNaFixture(Cobranca cobranca) {
         repository.recebimentos.put(cobranca.id(), new Recebimento(CONTA,
                 LocalDate.of(2026, 11, 27), RELOGIO.instant()));
@@ -395,6 +431,24 @@ class CobrancasServiceTest {
                         case VENCIDA -> !recebimentos.containsKey(c.id()) && c.pedido().vencimento().isBefore(hoje);
                         case PAGA -> recebimentos.containsKey(c.id());
                     }).sorted(Comparator.comparing(c -> c.id().toString())).limit(limite).map(this::leitura).toList();
+        }
+
+        @Override
+        public Cobrancas.Resumo resumo(UUID contaId, LocalDate hoje, LocalDate inicioMes, LocalDate fimMes) {
+            var daConta = dados.values().stream().filter(c -> c.contaId().equals(contaId)).toList();
+            var abertas = daConta.stream().filter(c -> !recebimentos.containsKey(c.id())).toList();
+            var vencidas = abertas.stream().filter(c -> c.pedido().vencimento().isBefore(hoje)).toList();
+            var recebidas = daConta.stream().filter(c -> recebimentos.containsKey(c.id()))
+                    .filter(c -> {
+                        var data = recebimentos.get(c.id()).dataRecebimento();
+                        return !data.isBefore(inicioMes) && !data.isAfter(fimMes);
+                    }).toList();
+            return new Cobrancas.Resumo(total(abertas), total(vencidas), total(recebidas));
+        }
+
+        private Cobrancas.Total total(List<Cobranca> cobrancas) {
+            return new Cobrancas.Total(cobrancas.size(), cobrancas.stream().map(c -> c.pedido().valor())
+                    .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2));
         }
 
         private CobrancaLeitura leitura(Cobranca cobranca) {

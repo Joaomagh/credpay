@@ -16,7 +16,7 @@
 - [x] QA manual na URL (06/12): jornada completa passou; 4 achados de interface corrigidos (valor 1.500,50, mensagens, 404 amigável, cobrança inexistente) — spec§9.203.
 - [x] Backup/restore do Neon provado (07/12, run 47756810416): restaurado com contagens, soma e schema iguais; papel `credpay_backup` só leitura criado por SQL (spec§9.204). Roda toda segunda.
 - [x] Ensaio de rollback (07/12): Worker e API voltaram à versão anterior e à atual sem queda de `/auth/metodos`; Auto-Deploy religado (spec§9.205). M3 concluído.
-- Próximo (M5): decisão de João sobre link, prints e roteiro no README/currículo.
+- Produto (07/12, terceira opção aprovada por João): painel de totais em Cobranças (spec§9.206) → editar/excluir cobrança aberta → editar nome do cliente → README curto com link e prints → entrevista simulada.
 - PR247/restore pausada: test-restore.sh preservado no commit local d6e05ca da branch feat/postgres-alpine-restore, sem push/red remoto novo; restore-fixture.sh continua no-op. Não acessar Docker local pelo agente.
 
 ## Dependências e limites

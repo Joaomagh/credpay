@@ -100,6 +100,17 @@ class CobrancasService implements Cobrancas {
         return new Pagina(itens.stream().map(leitura -> resultado(leitura, referencia)).toList(), proximo);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Resumo resumo(UUID contaId) {
+        if (contaId == null) {
+            throw new IllegalArgumentException("informe a conta");
+        }
+        var hoje = LocalDate.ofInstant(relogio.instant(), FUSO_NEGOCIO);
+        var mes = java.time.YearMonth.from(hoje);
+        return repository.resumo(contaId, hoje, mes.atDay(1), mes.atEndOfMonth());
+    }
+
     private Resultado resultado(CobrancaLeitura leitura, Clock referencia) {
         var cobranca = leitura.cobranca();
         var pedido = cobranca.pedido();

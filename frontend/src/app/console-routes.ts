@@ -22,5 +22,5 @@ export const consoleRoutes: Routes = [
   { path: 'financeiro/cobrancas/:id', component: BillDetailPage, canActivate: [clientsRequired], title: 'Detalhe da cobrança · CredPay' },
   { path: 'nova', component: CreatePage, canActivate: [sessionRequired], title: 'Nova transação · CredPay' },
   { path: 'consultar', component: QueryPage, canActivate: [sessionRequired], title: 'Consultar · CredPay' },
-  { path: '**', redirectTo: () => inject(AUTH_REQUIRED) ? 'cadastros/clientes' : 'nova' }
+  { path: '**', redirectTo: () => inject(AUTH_REQUIRED) ? 'financeiro/cobrancas' : 'nova' }
 ];
