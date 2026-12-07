@@ -102,7 +102,8 @@ Depois, em **Actions → Deploy Worker → Run workflow**. Com a URL publicada, 
 
 1. Anote o commit no ar: Render → credpay-api → **Events** (último deploy) e Cloudflare → Workers → credpay → **Deployments**.
 2. Render: em **Events**, clique em **Rollback** no deploy anterior. Espere ficar **Live**.
-3. Cloudflare: em **Deployments**, escolha a versão anterior → **Rollback**.
+   O rollback **desliga o Auto-Deploy**: religue depois em Settings → Auto-Deploy → *After CI Checks Pass*.
+3. Cloudflare: em **Deployments**, cada publicação aparece em par (versão do commit + "Manually deployed" com o token). Escolha a **"Manually deployed"** anterior → **⋯ → Rollback**; a do commit ficaria sem token.
 4. Confira na URL pública: `/auth/metodos` responde, a entrada abre e uma conta de teste consegue entrar.
 5. Volte para a versão atual: no Render, **Manual Deploy → Deploy latest commit**; no Cloudflare, **Rollback** para a versão mais nova (ou rode o workflow *Deploy Worker*).
 6. Confira de novo o passo 4 e avise o horário de cada etapa para registro.
