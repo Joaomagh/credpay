@@ -115,10 +115,12 @@ O workflow *Demo database backup and restore* copia o banco do Neon, restaura em
 
 Configuração única (fora do chat):
 
-1. Neon → seu projeto → **Roles** → **New role**, nome `credpay_backup`. Copie a senha gerada direto para o próximo passo.
-2. Neon → **SQL Editor**, rode `GRANT pg_read_all_data TO credpay_backup;` (papel só de leitura).
-3. Neon → **Connect**, escolha o papel `credpay_backup` e a conexão **direta** (desligue *Connection pooling*). Copie a URL `postgresql://…`.
-4. GitHub → Settings → Secrets and variables → Actions → **New repository secret**: nome `CREDPAY_BACKUP_DATABASE_URL`, valor a URL do passo 3.
+1. Neon → **SQL Editor** (banco `credpay`). Crie o papel **por SQL**: pela tela **Add role** ele entra em `neon_superuser`, que pode escrever, e isso não pode ser revogado.
+   `CREATE ROLE credpay_backup WITH LOGIN; GRANT pg_read_all_data TO credpay_backup;`
+2. Ainda no SQL Editor, dê uma senha provisória que ninguém vê. Sem senha, a tela não deixa usar Reset password.
+   `DO $$ BEGIN EXECUTE format('ALTER ROLE credpay_backup WITH PASSWORD %L', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')); END $$;`
+3. Neon → **Roles** → ⋮ de `credpay_backup` → **Reset password**. Depois, **Connect** com o papel `credpay_backup` e a conexão **direta** (desligue *Connection pooling*). Copie o endereço completo `postgresql://…`, com a senha. Só a senha não serve.
+4. GitHub → Settings → Secrets and variables → Actions → **New repository secret**: nome `CREDPAY_BACKUP_DATABASE_URL`, valor o endereço do passo 3. O workflow aceita o endereço dentro de `psql '…'`, mas recusa valor sem `postgresql://` ou com `-pooler`.
 5. Actions → *Demo database backup and restore* → **Run workflow**. Verde significa backup restaurado com os mesmos números.
 
 Retenção: o Neon Free também permite restaurar o banco para um instante recente (Restore/branch). O workflow prova que dá para copiar e restaurar; ele não guarda cópias.
