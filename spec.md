@@ -4000,6 +4000,14 @@ Achados corrigidos com red observado (Angular e borda):
 
 Fora deste incremento (docs/MELHORIAS.md): data de recebimento preenchida com hoje, total a receber, edição de cliente, filtro preservado na URL e indicação da conta conectada. As telas sem login não foram reexecutadas neste teste, para não encerrar a sessão do painel.
 
+### 9.204 Prova de backup e restauração do Neon — 07/12/2026
+
+Execução manual 47756810416 do workflow `neon-backup-restore.yml` em main a805ad7, verde: dump de 40K e restauração num PostgreSQL 17 novo, com chaves estrangeiras aplicadas. O resumo saiu igual antes do dump, depois do dump e no banco restaurado: contas=11, clientes=5, cobrancas=4, recebimentos=2, identidades_externas=2, soma_cobrancas=3240.90, versao_schema=18. Nenhuma cópia foi guardada.
+
+Hurdle 1, papel de leitura: um papel criado pela tela do Neon entra automaticamente em `neon_superuser`, que pode escrever, e o `REVOKE` é negado ("Only roles with the ADMIN option…"). O papel feito na tela foi apagado e recriado por SQL com `CREATE ROLE credpay_backup WITH LOGIN; GRANT pg_read_all_data TO credpay_backup;`. Em `pg_auth_members`, o único grupo é `pg_read_all_data`, sem `rolsuper`, `rolcreaterole`, `rolcreatedb` ou `rolbypassrls`. Um papel sem senha não aceita "Reset password" na tela. Por isso o SQL definiu antes uma senha provisória aleatória, que não foi exibida (bloco `DO` com `gen_random_uuid`), e João gerou a definitiva pela tela.
+
+Hurdle 2, formato do secret: duas execuções falharam com o `psql` tentando socket local, porque o valor não começava com `postgresql://`. A PR272 passou a extrair o endereço `postgres(ql)://…` de dentro de `psql '…'`, `DATABASE_URL=` ou de quebras de linha, mascara esse endereço no log e recusa com mensagem clara um valor sem endereço ou com `-pooler`. A terceira execução recusou o valor salvo, que não tinha endereço. Com o endereço completo, a quarta passou.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 
