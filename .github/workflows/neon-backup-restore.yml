@@ -33,6 +33,22 @@ jobs:
             echo '::notice::CREDPAY_BACKUP_DATABASE_URL is not configured; nothing was read.'
             exit 0
           fi
+          # O painel do Neon costuma copiar o endereço dentro de `psql '...'` ou `DATABASE_URL=...`, às vezes com
+          # espaço ou quebra de linha. Fica só o postgresql://..., mascarado no log; nada do valor é impresso.
+          url=$(printf '%s' "$SOURCE_URL" | tr -d '\r\n' | grep -oE "postgres(ql)?://[^'\" ]+" | head -n 1 || true)
+          if [ -z "$url" ]; then
+            echo '::error::CREDPAY_BACKUP_DATABASE_URL does not contain a postgresql:// address (see docs/DEPLOY.md section 8).'
+            exit 1
+          fi
+          echo "::add-mask::$url"
+          case "$url" in
+            *-pooler.*) echo '::error::Use the direct connection: turn off Connection pooling in Neon (no -pooler in the host).'; exit 1 ;;
+          esac
+          if [ "$url" != "$SOURCE_URL" ]; then
+            echo '::notice::Extra text around the address was ignored; consider saving only the postgresql:// address.'
+          fi
+          SOURCE_URL=$url
+          export SOURCE_URL
           work=$(mktemp -d)
           chmod 700 "$work"
           cleanup() { docker rm -f credpay-restore >/dev/null 2>&1 || true; sudo rm -rf "$work"; }
