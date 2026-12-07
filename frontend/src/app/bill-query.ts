@@ -10,6 +10,7 @@ export interface BillDetail extends Bill {
   situacao: BillStatus;
   recebimento: ManualReceipt | null;
   cancelamento: Cancellation | null;
+  alteradaEm: string | null;
 }
 export interface BillPage { itens: BillDetail[]; proximo: string | null }
 export interface BillTotal { quantidade: number; valor: string }
@@ -40,7 +41,7 @@ export function billDetail(value: unknown): BillDetail {
     cancelamento = {canceladaEm:cancellation.canceladaEm};
   } else if (data.cancelamento !== null && data.cancelamento !== undefined) throw invalid();
   return {...bill,id:bill.id.toLowerCase(), clienteNome:data.clienteNome,
-    situacao:data.situacao as BillStatus, recebimento, cancelamento};
+    situacao:data.situacao as BillStatus, recebimento, cancelamento, alteradaEm:changedAt(data.alteradaEm)};
 }
 
 export function billPage(value: unknown, status: BillStatus, after: string | null = null): BillPage {
@@ -58,6 +59,14 @@ export function billPage(value: unknown, status: BillStatus, after: string | nul
   }
   if (data.proximo && data.proximo.toLowerCase() !== itens.at(-1)?.id) throw invalid();
   return {itens,proximo:data.proximo?.toLowerCase() ?? null};
+}
+
+/** Ausente (API anterior) ou nulo significa que a cobrança nunca foi alterada. */
+function changedAt(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string') throw invalid();
+  billInstant(value);
+  return value;
 }
 
 function invalid(): Error { return new Error('Resposta da consulta de cobranças fora do contrato.'); }

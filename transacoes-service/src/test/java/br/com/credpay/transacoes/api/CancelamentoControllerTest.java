@@ -53,7 +53,7 @@ class CancelamentoControllerTest {
         when(cobrancas.cancelar(CONTA, ID)).thenReturn(new Cobrancas.Resultado(
                 ID, CLIENTE, "Cliente Exemplo", "Serviço mensal", new BigDecimal("80.00"), "BRL",
                 LocalDate.of(2026, 11, 20), Instant.parse("2026-11-02T12:00:00Z"), SituacaoCobranca.CANCELADA, null,
-                new Cobrancas.CancelamentoResultado(Instant.parse("2026-11-27T19:00:00.987654Z"))));
+                new Cobrancas.CancelamentoResultado(Instant.parse("2026-11-27T19:00:00.987654Z")), null));
         mvc.perform(cancelar("{}")).andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.situacao").value("CANCELADA"))

@@ -375,6 +375,32 @@ class CobrancaPersistenceIntegrationTest {
     }
 
     @Test
+    void alteracao_devePersistirValoresExatosEInstanteSemTrocarClienteNemCriacao() {
+        var criada = service.criar(conta, UUID.randomUUID(), pedido(cliente));
+        when(relogio.instant()).thenReturn(Instant.parse("2026-11-27T19:00:00.987654321Z"));
+        var alterada = service.alterar(conta, criada.id(), new Cobrancas.Alteracao(
+                "Serviço trimestral", new BigDecimal("12345678901234567.8"), LocalDate.of(2026, 11, 20)));
+        assertThat(alterada.valor()).isEqualTo(new BigDecimal("12345678901234567.80"));
+        assertThat(alterada.situacao()).isEqualTo(SituacaoCobranca.VENCIDA);
+        assertThat(alterada.alteradaEm()).isEqualTo(Instant.parse("2026-11-27T19:00:00.987654Z"));
+        assertThat(alterada.criadaEm()).isEqualTo(criada.criadaEm());
+        assertThat(alterada.clienteId()).isEqualTo(cliente);
+        assertThat(service.buscar(conta, criada.id())).isEqualTo(alterada);
+        assertThat(jdbc.queryForObject("SELECT valor::text FROM cobrancas WHERE id = ?", String.class, criada.id()))
+                .isEqualTo("12345678901234567.80");
+        assertThatThrownBy(() -> service.alterar(outra, criada.id(), new Cobrancas.Alteracao(
+                "Outra", BigDecimal.ONE, LocalDate.of(2026, 12, 1)))).isInstanceOf(CobrancaNaoEncontradaException.class);
+        assertThat(service.buscar(conta, criada.id())).isEqualTo(alterada);
+    }
+
+    @Test
+    void alteracao_bancoRecusaInstanteAnteriorACriacao() {
+        var criada = service.criar(conta, UUID.randomUUID(), pedido(cliente));
+        estadoSql("23514", () -> jdbc.update(
+                "UPDATE cobrancas SET alterada_em = criada_em - interval '1 second' WHERE id = ?", criada.id()));
+    }
+
+    @Test
     void cancelamento_bancoRecusaAutorDivergenteEContaQueNaoEhDona() {
         var criada = criarCom(conta, cliente, "10.00", "2026-11-30");
         estadoSql("23514", () -> jdbc.update("""

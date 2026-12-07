@@ -18,10 +18,14 @@ public interface Cobrancas {
     Resumo resumo(UUID contaId);
     /** Cancela uma cobrança sem recebimento; repetir devolve o cancelamento original. */
     Resultado cancelar(UUID contaId, UUID cobrancaId);
+    /** Altera descrição, valor e vencimento de uma cobrança pendente; o cliente não muda. */
+    Resultado alterar(UUID contaId, UUID cobrancaId, Alteracao alteracao);
+
+    record Alteracao(String descricao, BigDecimal valor, LocalDate vencimento) { }
 
     record Resultado(UUID id, UUID clienteId, String clienteNome, String descricao, BigDecimal valor,
                      String moeda, LocalDate vencimento, Instant criadaEm, SituacaoCobranca situacao,
-                     RecebimentoResultado recebimento, CancelamentoResultado cancelamento) { }
+                     RecebimentoResultado recebimento, CancelamentoResultado cancelamento, Instant alteradaEm) { }
 
     record RecebimentoResultado(LocalDate dataRecebimento, Instant registradoEm, String origem) { }
 

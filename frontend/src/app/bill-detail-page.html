@@ -13,10 +13,40 @@
         <div class="section-line"><p class="eyebrow">Cobrança</p>
           <span class="bill-status" [class.overdue]="bill.situacao==='VENCIDA'" [class.cancelled]="bill.situacao==='CANCELADA'">{{labels[bill.situacao]}}</span></div>
         <h2 class="customer-name">{{bill.clienteNome}}</h2>
-        <p class="bill-description">{{bill.descricao}}</p>
-        <p class="amount-caption">Valor combinado</p><p class="detail-amount">R$ {{displayAmount(bill.valor)}}</p>
-        <dl class="bill-facts"><div><dt>Vencimento</dt><dd><time [attr.datetime]="bill.vencimento">{{bill.vencimento.split('-').reverse().join('/')}}</time></dd></div>
-          <div><dt>Registrada em</dt><dd>{{registeredAt(bill.criadaEm)}} <span class="timezone">(São Paulo)</span></dd></div></dl>
+        @if (editedNow()) { <p class="receipt-success" role="status">Cobrança atualizada.</p> }
+        @if (editing()) {
+          <form class="edit-form" (ngSubmit)="saveEdit()" novalidate [attr.aria-busy]="editSaving()">
+            <p class="helper">O cliente não muda. Para cobrar outro cliente, cancele e crie uma nova cobrança.</p>
+            <label for="edit-description">Descrição</label>
+            <input id="edit-description" name="editDescription" [(ngModel)]="editDescription" maxlength="240" required />
+            <label for="edit-amount">Valor (R$)</label>
+            <input id="edit-amount" name="editAmount" [(ngModel)]="editAmount" inputmode="decimal" required
+              aria-describedby="edit-amount-help" />
+            <p class="helper" id="edit-amount-help">Use vírgula para os centavos. Exemplo: 1.500,00.</p>
+            <label for="edit-due">Vencimento</label>
+            <input id="edit-due" name="editDue" type="date" [(ngModel)]="editDue" min="0001-01-01" max="9999-12-31" required />
+            <p class="error-message" role="alert" [hidden]="!editError()">{{editError()}}</p>
+            <div class="edit-actions">
+              <button class="button primary" type="submit" [disabled]="editSaving() || editNeedsCheck()">
+                {{editSaving() ? 'Salvando…' : 'Salvar alterações'}}</button>
+              <button class="button secondary" type="button" (click)="discardEdit()" [disabled]="editSaving()">Descartar</button>
+            </div>
+            @if (editNeedsCheck()) {
+              <button class="button secondary wide" type="button" (click)="load()">Conferir cobrança</button>
+            }
+          </form>
+        } @else {
+          <p class="bill-description">{{bill.descricao}}</p>
+          <p class="amount-caption">Valor combinado</p><p class="detail-amount">R$ {{displayAmount(bill.valor)}}</p>
+          <dl class="bill-facts"><div><dt>Vencimento</dt><dd><time [attr.datetime]="bill.vencimento">{{bill.vencimento.split('-').reverse().join('/')}}</time></dd></div>
+            <div><dt>Registrada em</dt><dd>{{registeredAt(bill.criadaEm)}} <span class="timezone">(São Paulo)</span></dd></div>
+            @if (bill.alteradaEm) {
+              <div><dt>Alterada em</dt><dd>{{registeredAt(bill.alteradaEm)}} <span class="timezone">(São Paulo)</span></dd></div>
+            }</dl>
+          @if (!bill.recebimento && !bill.cancelamento) {
+            <button class="button secondary edit-link" type="button" (click)="startEdit()" [disabled]="saving() || cancelling()">Editar cobrança</button>
+          }
+        }
       </section>
       <section class="card receipt-info" aria-live="polite">
         @if (bill.cancelamento; as cancellation) {

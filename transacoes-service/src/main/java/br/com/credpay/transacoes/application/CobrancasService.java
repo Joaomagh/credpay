@@ -132,6 +132,27 @@ class CobrancasService implements Cobrancas {
                 .orElseThrow(() -> new IllegalStateException("cobrança ausente após cancelamento"));
     }
 
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Resultado alterar(UUID contaId, UUID cobrancaId, Alteracao alteracao) {
+        if (contaId == null || cobrancaId == null || alteracao == null) {
+            throw new IllegalArgumentException("conta, cobrança e alteração devem ser informadas");
+        }
+        var referencia = Clock.fixed(relogio.instant(), ZoneOffset.UTC);
+        repository.bloquearCobranca(contaId, cobrancaId);
+        var leitura = repository.buscarPorId(contaId, cobrancaId).orElseThrow(CobrancaNaoEncontradaException::new);
+        if (leitura.recebimento() != null) { throw new CobrancaJaRecebidaException("alterada"); }
+        if (leitura.cancelamento() != null) { throw new CobrancaCanceladaException(); }
+        var atual = leitura.cobranca().pedido();
+        // O cliente e a moeda vêm da cobrança gravada: a alteração só escolhe descrição, valor e vencimento.
+        var novo = new PedidoCobranca(atual.clienteId(), alteracao.descricao(), alteracao.valor(), atual.moeda(),
+                alteracao.vencimento());
+        if (novo.equals(atual)) { return resultado(leitura, referencia); }
+        repository.atualizar(contaId, cobrancaId, novo, referencia.instant().truncatedTo(ChronoUnit.MICROS));
+        return repository.buscarPorId(contaId, cobrancaId).map(persistida -> resultado(persistida, referencia))
+                .orElseThrow(() -> new IllegalStateException("cobrança ausente após alteração"));
+    }
+
     private Resultado resultado(CobrancaLeitura leitura, Clock referencia) {
         var cobranca = leitura.cobranca();
         var pedido = cobranca.pedido();
@@ -143,6 +164,6 @@ class CobrancasService implements Cobrancas {
         return new Resultado(cobranca.id(), pedido.clienteId(), leitura.clienteNome(), pedido.descricao(),
                 pedido.valor(), pedido.moeda(), pedido.vencimento(), cobranca.criadaEm(),
                 SituacaoCobranca.classificar(pedido.vencimento(), recebimento != null, cancelamento != null, referencia),
-                historico, cancelada);
+                historico, cancelada, leitura.alteradaEm());
     }
 }

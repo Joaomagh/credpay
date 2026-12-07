@@ -22,6 +22,10 @@ class CobrancaExceptionHandler extends CorpoJsonLimitadoAdvice {
             return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
                     "Informe somente dataRecebimento em data ISO válida, sem query.");
         }
+        if (request.getRequestURI().endsWith("/alteracao")) {
+            return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+                    "Informe somente descricao, valor e vencimento em JSON válido, sem query.");
+        }
         if (request.getRequestURI().endsWith("/cancelamento")) {
             return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Envie um objeto JSON vazio, sem query.");
         }

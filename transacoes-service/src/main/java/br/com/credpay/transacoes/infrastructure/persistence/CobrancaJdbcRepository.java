@@ -27,7 +27,7 @@ class CobrancaJdbcRepository implements CobrancaRepository {
                     rs.getBigDecimal("valor"), rs.getString("moeda"), rs.getObject("vencimento", LocalDate.class)),
             rs.getObject("criada_em", OffsetDateTime.class).toInstant());
     private static final String LEITURA_SELECT = """
-            SELECT b.id, b.conta_id, b.cliente_id, b.descricao, b.valor, b.moeda, b.vencimento, b.criada_em,
+            SELECT b.id, b.conta_id, b.cliente_id, b.descricao, b.valor, b.moeda, b.vencimento, b.criada_em, b.alterada_em,
                    c.nome AS cliente_nome, r.autor_conta_id AS recebimento_autor,
                    r.data_recebimento AS recebimento_data, r.registrado_em AS recebimento_registrado_em,
                    x.autor_conta_id AS cancelamento_autor, x.cancelada_em AS cancelamento_instante
@@ -41,9 +41,11 @@ class CobrancaJdbcRepository implements CobrancaRepository {
         var recebimento = data == null ? null : new Recebimento(rs.getObject("recebimento_autor", UUID.class), data,
                 rs.getObject("recebimento_registrado_em", OffsetDateTime.class).toInstant());
         var canceladaEm = rs.getObject("cancelamento_instante", OffsetDateTime.class);
+        var alterada = rs.getObject("alterada_em", OffsetDateTime.class);
         var cancelamento = canceladaEm == null ? null
                 : new Cancelamento(rs.getObject("cancelamento_autor", UUID.class), canceladaEm.toInstant());
-        return new CobrancaLeitura(COBRANCA.mapRow(rs, linha), rs.getString("cliente_nome"), recebimento, cancelamento);
+        return new CobrancaLeitura(COBRANCA.mapRow(rs, linha), rs.getString("cliente_nome"), recebimento, cancelamento,
+                alterada == null ? null : alterada.toInstant());
     };
     private final JdbcTemplate jdbc;
 
@@ -106,6 +108,16 @@ class CobrancaJdbcRepository implements CobrancaRepository {
     public void bloquearCobranca(UUID contaId, UUID cobrancaId) {
         jdbc.query("SELECT id FROM cobrancas WHERE conta_id = ? AND id = ? FOR NO KEY UPDATE",
                 (rs, linha) -> rs.getObject("id", UUID.class), contaId, cobrancaId);
+    }
+
+    @Override
+    public void atualizar(UUID contaId, UUID cobrancaId, PedidoCobranca pedido, java.time.Instant alteradaEm) {
+        var linhas = jdbc.update("""
+                UPDATE cobrancas SET descricao = ?, valor = ?, vencimento = ?, alterada_em = ?
+                WHERE conta_id = ? AND id = ? AND cliente_id = ?
+                """, pedido.descricao(), pedido.valor(), pedido.vencimento(),
+                OffsetDateTime.ofInstant(alteradaEm, ZoneOffset.UTC), contaId, cobrancaId, pedido.clienteId());
+        if (linhas != 1) { throw new IllegalStateException("cobrança travada não foi alterada"); }
     }
 
     @Override

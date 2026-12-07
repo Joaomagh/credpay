@@ -55,7 +55,7 @@ class RecebimentoControllerTest {
         when(cobrancas.registrarRecebimento(CONTA, ID, DATA)).thenReturn(new Cobrancas.Resultado(
                 ID, CLIENTE, "Cliente Exemplo", "Serviço mensal", new BigDecimal("12345678901234567.89"),
                 "BRL", LocalDate.of(2026, 11, 28), Instant.parse("2026-11-02T12:00:00Z"), SituacaoCobranca.PAGA,
-                new Cobrancas.RecebimentoResultado(DATA, Instant.parse("2026-11-04T12:00:00.123456Z"), "MANUAL"), null));
+                new Cobrancas.RecebimentoResultado(DATA, Instant.parse("2026-11-04T12:00:00.123456Z"), "MANUAL"), null, null));
         mvc.perform(registrar(CORPO)).andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.id").value(ID.toString()))

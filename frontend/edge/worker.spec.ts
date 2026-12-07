@@ -752,3 +752,20 @@ it('encaminha a lista de canceladas', async () => {
   expect(response.status).toBe(200);
   expect((upstream.mock.calls[0][0] as Request).url).toBe(apiOrigin+'/cobrancas?situacao=CANCELADA');
 });
+
+it('encaminha alteração de cobrança só por POST JSON sem query', async () => {
+  const path='/cobrancas/11111111-1111-4111-8111-111111111111/alteracao';
+  const body='{"descricao":"Serviço trimestral","valor":12345678901234567.80,"vencimento":"2026-12-20"}';
+  const upstream=transport(new Response('{"valor":12345678901234567.80}'));
+  const response=await worker.fetch(request(path,'POST',body,{'Content-Type':'application/json',
+    'X-CSRF-TOKEN':'csrf-ensaio',Cookie:'JSESSIONID=fixture'}),env);
+  expect(response.status).toBe(200);
+  expect(await response.text()).toBe('{"valor":12345678901234567.80}');
+  const forwarded=upstream.mock.calls[0][0] as Request;
+  expect(forwarded.url).toBe(apiOrigin+path);
+  expect(await forwarded.text()).toBe(body);
+  upstream.mockClear();
+  expect((await worker.fetch(request(path),env)).status).toBe(405);
+  expect((await worker.fetch(request(path+'?clienteId=x','POST',body,{'Content-Type':'application/json'}),env)).status).toBe(400);
+  expect(upstream).not.toHaveBeenCalled();
+});

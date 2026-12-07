@@ -10,7 +10,7 @@ import { SessionContext } from './session-context';
 const account={id:'11111111-1111-4111-8111-111111111111',usuario:'conta-ensaio',csrf:'csrf-ensaio'};
 const bill: BillDetail={id:'44444444-4444-4444-8444-444444444444',clienteId:'22222222-2222-4222-8222-222222222222',
   clienteNome:'Cliente Exemplo',descricao:'Serviço mensal',valor:'12345678901234567.89',moeda:'BRL',
-  vencimento:'2026-11-28',criadaEm:'2026-11-02T12:00:00Z',situacao:'VENCIDA',recebimento:null,cancelamento:null};
+  vencimento:'2026-11-28',criadaEm:'2026-11-02T12:00:00Z',situacao:'VENCIDA',recebimento:null,cancelamento:null,alteradaEm:null};
 const path='/cobrancas/'+bill.id+'/cancelamento';
 function response(changes: Record<string,unknown>={}): string {
   return JSON.stringify({...bill,valor:'VALOR_EXATO',situacao:'CANCELADA',

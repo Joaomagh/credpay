@@ -3,7 +3,7 @@ import { billDetail, billPage, BillStatus } from './bill-query';
 const id = '44444444-4444-4444-8444-444444444444';
 const item = {id, clienteId:'22222222-2222-4222-8222-222222222222', clienteNome:'Cliente de ensaio',
   descricao:'Serviço mensal', valor:'12345678901234567.89', moeda:'BRL', vencimento:'2026-11-28',
-  criadaEm:'2026-11-28T12:00:00.123456Z', situacao:'VENCIDA', recebimento:null, cancelamento:null};
+  criadaEm:'2026-11-28T12:00:00.123456Z', situacao:'VENCIDA', recebimento:null, cancelamento:null, alteradaEm:null};
 const receipt = {dataRecebimento:'2026-11-28', registradoEm:'2026-11-29T12:00:00.123456Z', origem:'MANUAL'};
 
 describe('Leitura de cobranças', () => {

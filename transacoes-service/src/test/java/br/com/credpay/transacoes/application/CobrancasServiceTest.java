@@ -471,6 +471,89 @@ class CobrancasServiceTest {
         assertThatThrownBy(() -> service.cancelar(CONTA, null)).isInstanceOf(IllegalArgumentException.class);
     }
 
+    private static final Cobrancas.Alteracao TRIMESTRAL = new Cobrancas.Alteracao(
+            " Serviço trimestral ", new BigDecimal("300.5"), LocalDate.of(2026, 12, 20));
+
+    @Test
+    void alterar_deveTrocarDescricaoValorEVencimentoMantendoClienteECriacao() {
+        var criada = service.criar(CONTA, CHAVE, pedido(CLIENTE));
+        var preciso = new CobrancasService(repository, clientes,
+                Clock.fixed(Instant.parse("2026-11-27T19:00:00.987654321Z"), ZoneOffset.UTC), SEM_LIMITE);
+        var alterada = preciso.alterar(CONTA, criada.id(), TRIMESTRAL);
+        assertThat(alterada.descricao()).isEqualTo("Serviço trimestral");
+        assertThat(alterada.valor()).isEqualTo(new BigDecimal("300.50"));
+        assertThat(alterada.vencimento()).isEqualTo(LocalDate.of(2026, 12, 20));
+        assertThat(alterada.clienteId()).isEqualTo(CLIENTE);
+        assertThat(alterada.criadaEm()).isEqualTo(criada.criadaEm());
+        assertThat(alterada.alteradaEm()).isEqualTo(Instant.parse("2026-11-27T19:00:00.987654Z"));
+        assertThat(alterada.situacao()).isEqualTo(SituacaoCobranca.ABERTA);
+        assertThat(service.buscar(CONTA, criada.id())).isEqualTo(alterada);
+        assertThat(service.resumo(CONTA).emAberto()).isEqualTo(new Cobrancas.Total(1, new BigDecimal("300.50")));
+    }
+
+    @Test
+    void alterar_vencimentoNoPassadoTornaVencidaPeloDiaDeSaoPaulo() {
+        var criada = service.criar(CONTA, CHAVE, pedido(CLIENTE));
+        var alterada = service.alterar(CONTA, criada.id(),
+                new Cobrancas.Alteracao("Serviço mensal", new BigDecimal("250"), LocalDate.of(2026, 11, 26)));
+        assertThat(alterada.situacao()).isEqualTo(SituacaoCobranca.VENCIDA);
+        assertThat(service.listar(CONTA, 20, null, SituacaoCobranca.VENCIDA).itens()).containsExactly(alterada);
+    }
+
+    @Test
+    void alterar_semMudancaNaoGravaNemMarcaAlteracao() {
+        var criada = service.criar(CONTA, CHAVE, pedido(CLIENTE));
+        repository.eventos.clear();
+        var mesma = service.alterar(CONTA, criada.id(),
+                new Cobrancas.Alteracao("Serviço mensal", new BigDecimal("250.00"), LocalDate.of(2026, 12, 10)));
+        assertThat(mesma.alteradaEm()).isNull();
+        assertThat(repository.eventos).noneMatch(evento -> evento.startsWith("atualizar"));
+    }
+
+    @Test
+    void alterar_recebidaOuCanceladaConflitaSemGravar() {
+        var paga = criarEm(LocalDate.of(2026, 11, 26));
+        receberNaFixture(paga);
+        assertThatThrownBy(() -> service.alterar(CONTA, paga.id(), TRIMESTRAL))
+                .isInstanceOf(CobrancaJaRecebidaException.class)
+                .hasMessage("Esta cobrança já foi recebida e não pode ser alterada.");
+        var cancelada = criarEm(LocalDate.of(2026, 11, 26));
+        service.cancelar(CONTA, cancelada.id());
+        assertThatThrownBy(() -> service.alterar(CONTA, cancelada.id(), TRIMESTRAL))
+                .isInstanceOf(CobrancaCanceladaException.class);
+        assertThat(repository.eventos).noneMatch(evento -> evento.startsWith("atualizar"));
+    }
+
+    @Test
+    void alterar_alheiaInexistenteOuInvalidaNaoGrava() {
+        var alheia = service.criar(OUTRA, UUID.randomUUID(), pedido(CLIENTE_B));
+        assertThatThrownBy(() -> service.alterar(CONTA, alheia.id(), TRIMESTRAL))
+                .isInstanceOf(CobrancaNaoEncontradaException.class);
+        var propria = service.criar(CONTA, CHAVE, pedido(CLIENTE));
+        assertThatThrownBy(() -> service.alterar(CONTA, propria.id(),
+                new Cobrancas.Alteracao("Serviço", BigDecimal.ZERO, LocalDate.of(2026, 12, 10))))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.alterar(CONTA, propria.id(), null)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(repository.eventos).noneMatch(evento -> evento.startsWith("atualizar"));
+        assertThat(service.buscar(CONTA, propria.id()).valor()).isEqualTo(new BigDecimal("250.00"));
+    }
+
+    @Test
+    void alterar_deveTravarACobrancaAntesDeLerOEstado() {
+        var criada = service.criar(CONTA, CHAVE, pedido(CLIENTE));
+        repository.eventos.clear();
+        service.alterar(CONTA, criada.id(), TRIMESTRAL);
+        assertThat(repository.eventos).first().isEqualTo("bloquear " + criada.id());
+    }
+
+    @Test
+    void criar_repetidoComPedidoOriginalDepoisDaAlteracaoConflita() {
+        var criada = service.criar(CONTA, CHAVE, pedido(CLIENTE));
+        service.alterar(CONTA, criada.id(), TRIMESTRAL);
+        assertThatThrownBy(() -> service.criar(CONTA, CHAVE, pedido(CLIENTE)))
+                .isInstanceOf(ConflitoIdempotenciaException.class);
+    }
+
     private void receberNaFixture(Cobranca cobranca) {
         repository.recebimentos.put(cobranca.id(), new Recebimento(CONTA,
                 LocalDate.of(2026, 11, 27), RELOGIO.instant()));
@@ -490,6 +573,16 @@ class CobrancasServiceTest {
         @Override
         public void inserirCancelamento(UUID contaId, UUID cobrancaId, Cancelamento cancelamento) {
             cancelamentos.putIfAbsent(cobrancaId, cancelamento);
+        }
+
+        private final Map<UUID, Instant> alteracoes = new HashMap<>();
+
+        @Override
+        public void atualizar(UUID contaId, UUID cobrancaId, PedidoCobranca pedido, Instant alteradaEm) {
+            eventos.add("atualizar " + cobrancaId);
+            dados.replaceAll((chave, c) -> c.contaId().equals(contaId) && c.id().equals(cobrancaId)
+                    ? new Cobranca(c.id(), c.contaId(), pedido, c.criadaEm()) : c);
+            alteracoes.put(cobrancaId, alteradaEm);
         }
         @Override
         public Optional<Cobranca> buscarPorChave(UUID contaId, UUID chave) {
@@ -548,7 +641,7 @@ class CobrancasServiceTest {
 
         private CobrancaLeitura leitura(Cobranca cobranca) {
             return new CobrancaLeitura(cobranca, cadastro.get(cobranca.pedido().clienteId()).nome(),
-                    recebimentos.get(cobranca.id()), cancelamentos.get(cobranca.id()));
+                    recebimentos.get(cobranca.id()), cancelamentos.get(cobranca.id()), alteracoes.get(cobranca.id()));
         }
     }
 }
