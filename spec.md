@@ -4008,6 +4008,27 @@ Hurdle 1, papel de leitura: um papel criado pela tela do Neon entra automaticame
 
 Hurdle 2, formato do secret: duas execuções falharam com o `psql` tentando socket local, porque o valor não começava com `postgresql://`. A PR272 passou a extrair o endereço `postgres(ql)://…` de dentro de `psql '…'`, `DATABASE_URL=` ou de quebras de linha, mascara esse endereço no log e recusa com mensagem clara um valor sem endereço ou com `-pooler`. A terceira execução recusou o valor salvo, que não tinha endereço. Com o endereço completo, a quarta passou.
 
+### 9.205 Ensaio de rollback da demo pública — 07/12/2026
+
+Ensaio feito nos painéis de João, com o site público verificado por `curl` entre cada etapa. Dois marcadores mostraram qual versão estava no ar:
+- página 404: HTML no Worker atual, desde a PR271; JSON no Worker anterior;
+- retorno Google falso pelo proxy: 302 para `/entrar?falha=google` na API atual, desde a PR268; 502 na API anterior.
+
+| UTC | Etapa | Observado |
+|---|---|---|
+| 05:33 | Linha de base (Worker d8079ea, API 782ce67) | `/auth/metodos`, `/entrar` e `/privacidade` com 200; 404 em HTML; retorno 302 |
+| 05:36 | Cloudflare: rollback para a versão 5946d5ba (cf7a0ec com segredo) | 404 em JSON; rotas com 200 |
+| 05:38:42 | Render: rollback para o deploy b2f0e68 | retorno 502 (bug antigo de volta); `/auth/metodos` com 200 durante toda a troca |
+| 05:39:58 | Worker restaurado pelo workflow *Deploy Worker* em main | 404 em HTML de novo |
+| 05:40:32 | Render: *Deploy latest commit* | retorno 302 de novo; `/entrar`, `/privacidade` e `/cadastros/clientes` com 200 |
+
+O schema não mudou; a V18 é compatível com as duas versões da API.
+
+Aprendizados (DEPLOY.md atualizado):
+- Na lista de *Deployments* do Cloudflare, cada publicação aparece em pares: a versão do código (commit) e a versão "Manually deployed", que é a mesma com o segredo `API_ORIGIN_TOKEN` gravado. O rollback deve escolher a versão "Manually deployed"; escolher a do código deixaria o Worker sem token.
+- O rollback do Render desliga o Auto-Deploy. Ele foi religado em *After CI Checks Pass*, como no `render.yaml`.
+- A página de *Deployments* do Cloudflare às vezes não carrega o conteúdo. Rodar o workflow *Deploy Worker* em main restaura a versão atual da mesma forma.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 

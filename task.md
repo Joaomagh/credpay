@@ -15,7 +15,8 @@
 - [x] M3 endurecimento (PR264–269): limite por IP real do visitante, cabeçalhos de segurança/CSP, Worker cron acordando a API a cada5min (0,36s após21min ocioso), Google publicado em produção com retorno corrigido atrás do proxy e página /privacidade. João entrou com conta Google fora da lista de testadores em06/12 (spec§9.202).
 - [x] QA manual na URL (06/12): jornada completa passou; 4 achados de interface corrigidos (valor 1.500,50, mensagens, 404 amigável, cobrança inexistente) — spec§9.203.
 - [x] Backup/restore do Neon provado (07/12, run 47756810416): restaurado com contagens, soma e schema iguais; papel `credpay_backup` só leitura criado por SQL (spec§9.204). Roda toda segunda.
-- Próximo em M3: ensaio de rollback (DEPLOY.md, painéis de João). Depois, decisão de João sobre o link no README/currículo (M5).
+- [x] Ensaio de rollback (07/12): Worker e API voltaram à versão anterior e à atual sem queda de `/auth/metodos`; Auto-Deploy religado (spec§9.205). M3 concluído.
+- Próximo (M5): decisão de João sobre link, prints e roteiro no README/currículo.
 - PR247/restore pausada: test-restore.sh preservado no commit local d6e05ca da branch feat/postgres-alpine-restore, sem push/red remoto novo; restore-fixture.sh continua no-op. Não acessar Docker local pelo agente.
 
 ## Dependências e limites
