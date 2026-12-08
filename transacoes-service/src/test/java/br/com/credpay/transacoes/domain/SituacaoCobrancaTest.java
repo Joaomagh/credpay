@@ -47,9 +47,8 @@ class SituacaoCobrancaTest {
     }
 
     @Test
-    void recebidaECanceladaAoMesmoTempoEhEstadoInvalido() {
-        assertThatThrownBy(() -> SituacaoCobranca.classificar(DIA, true, true, AGORA))
-                .isInstanceOf(IllegalStateException.class);
+    void cancelamentoPrevaleceNaClassificacao() {
+        assertThat(SituacaoCobranca.classificar(DIA, true, true, AGORA)).isEqualTo(SituacaoCobranca.CANCELADA);
     }
 
     @Test
