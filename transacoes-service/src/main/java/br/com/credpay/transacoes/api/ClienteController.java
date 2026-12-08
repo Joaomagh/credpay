@@ -48,6 +48,18 @@ public class ClienteController {
         return id;
     }
 
+    @PostMapping("/{id}/alteracao")
+    ResponseEntity<Clientes.Resultado> renomear(@PathVariable String id, @RequestBody ClienteRequest request,
+            @RequestHeader(name = "X-CredPay-Conta", required = false) UUID contaEsperada, Principal principal) {
+        var contaId = conta(principal, contaEsperada);
+        var clienteId = uuid(id, "id");
+        if (request.nome() == null) {
+            throw new RequisicaoClienteInvalidaException("corpo deve conter somente nome");
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(clientes.renomear(contaId, clienteId, request.nome()));
+    }
+
     @GetMapping("/{id}")
     ResponseEntity<Clientes.Resultado> buscar(@PathVariable String id,
             @RequestHeader(name = "X-CredPay-Conta", required = false) UUID contaEsperada, Principal principal) {

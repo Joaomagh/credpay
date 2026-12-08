@@ -4291,3 +4291,11 @@ João escolheu explicitamente a revisão limitada ao material acessível, preser
 B08.2g verificação estrutural: verify local75/zero falhas/erros/skips, Checkstyle0 em22,134s, compilação de todos os testes; não executa infraestrutura nem vale red. Log ignorado .local/evidence/b082g-red-local-verify.log. Revisão sem bloqueantes para publicar draft e provar red, sem implementar fechamento antecipado. git diff --check passou.
 
 B08.2g green mínimo revisado sem bloqueantes: somente import/AFTER_CLASS após red. Verify local75/zero falhas/erros/skips e Checkstyle0 em22,135s, sem executar infraestrutura; foco real/servidor/pool/suíte114/gates pendentes. Log ignorado .local/evidence/b082g-green-local-verify.log.
+
+### 9.209 Alterar o nome do cliente — 08/12/2026
+
+- **Contrato:** `POST /clientes/{id}/alteracao` com exatamente `{"nome"}`, sessão, CSRF e `X-CredPay-Conta`. Devolve 200 com `{id, nome}` e `no-store`. Nome segue a regra do cadastro (1 a 120 caracteres, sem controles, espaços das pontas removidos). Cliente de outra conta ou inexistente dá 404, sem distinguir os casos; nome inválido dá 422; corpo fora do contrato, `nome` nulo ou id inválido dá 400.
+- **Persistência:** `UPDATE clientes SET nome WHERE conta_id AND id`; o repositório informa se exatamente uma linha mudou. Sem migration. As cobranças leem o nome por JOIN, então passam a mostrar o nome atual — escolha deliberada: é um cadastro, não um documento fiscal.
+- **Worker:** `clientChangePath` aceita somente POST na subrota, com as mesmas proteções de origem, CSRF, Content-Type e tamanho das demais escritas.
+- **Tela:** "Editar nome" no cadastro do cliente, com formulário preenchido pelo nome atual, "Salvar nome"/"Salvando…", "Descartar", mensagem "Nome atualizado." e lista atualizada na mesma página.
+- **TDD:** reds observados — serviço 3, controller 7 (rota ausente), Worker 1, Angular 7 (API 4, tela 3). O teste de repositório com PostgreSQL real roda só no CI.

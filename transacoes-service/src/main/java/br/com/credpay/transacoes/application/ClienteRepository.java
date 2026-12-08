@@ -12,4 +12,6 @@ public interface ClienteRepository {
     Optional<Cliente> buscar(UUID contaId, UUID clienteId);
 
     List<Cliente> listar(UUID contaId, int limite, UUID apos);
+
+    boolean atualizar(Cliente cliente);
 }

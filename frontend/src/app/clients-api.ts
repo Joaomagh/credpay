@@ -56,6 +56,24 @@ export class ClientsApi {
     });
   }
 
+  rename(id: string, nome: string, account: AccountSession | null): Observable<Client> {
+    return defer(() => {
+      if (!this.allowed(account)) return throwError(() => this.expired());
+      if (!UUID.test(id)) return throwError(() => new Error('Informe um identificador de cliente válido.'));
+      const body = {nome: normalizeClientName(nome)};
+      const response = this.http.post<unknown>('/clientes/' + encodeURIComponent(id) + '/alteracao', body, {headers: {
+        'Content-Type': 'application/json', 'X-CredPay-Conta': account.id, 'X-CSRF-TOKEN': account.csrf
+      }});
+      return this.read(response, account, value => {
+        const result = client(value);
+        if (result.id.toLowerCase() !== id.toLowerCase() || result.nome !== body.nome) {
+          throw new Error('Resposta de alteração fora do contrato.');
+        }
+        return result;
+      }, true);
+    });
+  }
+
   list(account: AccountSession | null, apos: string | null = null): Observable<ClientPage> {
     return defer(() => {
       if (!this.allowed(account)) return throwError(() => this.expired());

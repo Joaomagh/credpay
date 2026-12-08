@@ -49,6 +49,8 @@ class CobrancasServiceTest {
         }
         @Override
         public List<Cliente> listar(UUID contaId, int limite, UUID apos) { return List.of(); }
+        @Override
+        public boolean atualizar(Cliente cliente) { throw new UnsupportedOperationException(); }
     };
     private final CobrancasService service = new CobrancasService(repository, clientes, RELOGIO, SEM_LIMITE);
 

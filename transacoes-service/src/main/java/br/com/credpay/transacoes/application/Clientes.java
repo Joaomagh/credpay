@@ -11,6 +11,8 @@ public interface Clientes {
 
     Pagina listar(UUID contaId, int limite, UUID apos);
 
+    Resultado renomear(UUID contaId, UUID clienteId, String nome);
+
     record Resultado(UUID id, String nome) {
     }
 
