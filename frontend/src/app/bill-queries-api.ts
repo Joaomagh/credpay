@@ -45,7 +45,7 @@ export class BillQueriesApi {
 
   list(account: AccountSession | null, status: BillStatus = 'ABERTA', after: string | null = null): Observable<BillPage> {
     return this.read(account, session => {
-      if (!['ABERTA','VENCIDA','PAGA'].includes(status) || (after !== null && !UUID.test(after))) {
+      if (!['ABERTA','VENCIDA','PAGA','CANCELADA'].includes(status) || (after !== null && !UUID.test(after))) {
         throw new Error('Filtros de cobrança inválidos.');
       }
       let params=new HttpParams().set('limite','20').set('situacao',status);

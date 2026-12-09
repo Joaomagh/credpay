@@ -10,7 +10,7 @@ const transactionPath = /^\/transacoes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9
 const clientPath = /^\/clientes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const clientChangePath = /^\/clientes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/alteracao$/i;
 const billingPath = /^\/cobrancas\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const receiptPath = /^\/cobrancas\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/recebimento$/i;
+const billingActionPath = /^\/cobrancas\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(?:recebimento|cancelamento|alteracao)$/i;
 const billingShellPath = /^\/financeiro\/cobrancas\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const googleStart = '/auth/externo/google';
@@ -158,7 +158,7 @@ function validQuery(url: URL, method: string): boolean {
     return [...params.keys()].every(key => key === 'limite' || key === 'apos' || key === 'situacao')
       && (!params.has('limite') || /^(?:[1-9]|1[0-9]|20)$/.test(params.get('limite')!))
       && (!params.has('apos') || uuid.test(params.get('apos')!))
-      && (!params.has('situacao') || /^(?:ABERTA|VENCIDA|PAGA)$/.test(params.get('situacao')!));
+      && (!params.has('situacao') || /^(?:ABERTA|VENCIDA|PAGA|CANCELADA)$/.test(params.get('situacao')!));
   }
   if (url.pathname === googleReturn) {
     // O Google acrescenta iss (RFC 9207) e, em contas Workspace, hd; ambos têm formato fixo.
@@ -295,8 +295,7 @@ export default {
     const collection = url.pathname === '/clientes' || url.pathname === '/cobrancas';
     let method = routes.get(url.pathname) ?? (transactionPath.test(url.pathname) || clientPath.test(url.pathname)
       || billingPath.test(url.pathname) ? 'GET' : collection ? (request.method === 'POST' ? 'POST' : 'GET') : undefined);
-    if (receiptPath.test(url.pathname)) method = 'POST';
-    if (clientChangePath.test(url.pathname)) method = 'POST';
+    if (billingActionPath.test(url.pathname) || clientChangePath.test(url.pathname)) method = 'POST';
     if (method) {
       if (!validQuery(url,request.method)) return failure(400);
       if (request.method !== method) return failure(405, { Allow: collection ? 'GET, POST' : method });

@@ -97,6 +97,30 @@ class CobrancaController {
                 .body(cobrancas.registrarRecebimento(contaId, uuid(id), data(request.dataRecebimento())));
     }
 
+    /** Corpo {} explícito: mantém POST com JSON como as demais escritas e não aceita campos escolhidos pelo cliente. */
+    @PostMapping(path = "/cobrancas/{id}/cancelamento", consumes = "application/json")
+    ResponseEntity<Cobrancas.Resultado> cancelar(@PathVariable String id, @RequestBody CancelamentoPedido request,
+            @RequestHeader(name = "X-CredPay-Conta", required = false) UUID esperada,
+            Principal principal, HttpServletRequest http) {
+        var contaId = conta(principal, esperada);
+        if (http.getQueryString() != null || request == null) { throw new RequisicaoCobrancaInvalidaException(); }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(cobrancas.cancelar(contaId, uuid(id)));
+    }
+
+    /** O cliente não faz parte do corpo: a alteração mantém o devedor original da cobrança. */
+    @PostMapping(path = "/cobrancas/{id}/alteracao", consumes = "application/json")
+    ResponseEntity<Cobrancas.Resultado> alterar(@PathVariable String id, @RequestBody AlteracaoPedido request,
+            @RequestHeader(name = "X-CredPay-Conta", required = false) UUID esperada,
+            Principal principal, HttpServletRequest http) {
+        var contaId = conta(principal, esperada);
+        if (http.getQueryString() != null || request == null || request.descricao() == null || request.valor() == null) {
+            throw new RequisicaoCobrancaInvalidaException();
+        }
+        var cobrancaId = uuid(id);
+        var alteracao = new Cobrancas.Alteracao(request.descricao(), request.valor(), data(request.vencimento()));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(cobrancas.alterar(contaId, cobrancaId, alteracao));
+    }
+
     @PostMapping(path = "/cobrancas", consumes = "application/json")
     ResponseEntity<Resposta> criar(@RequestBody Pedido request,
             @RequestHeader("Idempotency-Key") String chave,
@@ -139,6 +163,19 @@ class CobrancaController {
         } catch (DateTimeParseException exception) {
             throw new RequisicaoCobrancaInvalidaException();
         }
+    }
+
+    record AlteracaoPedido(String descricao, BigDecimal valor, String vencimento) {
+        @JsonAnySetter
+        void rejeitarExtra(String campo, Object valor) { throw new RequisicaoCobrancaInvalidaException(); }
+
+        @Override
+        public String toString() { return "AlteracaoCobranca[redigido]"; }
+    }
+
+    record CancelamentoPedido() {
+        @JsonAnySetter
+        void rejeitarExtra(String campo, Object valor) { throw new RequisicaoCobrancaInvalidaException(); }
     }
 
     record RecebimentoPedido(String dataRecebimento) {

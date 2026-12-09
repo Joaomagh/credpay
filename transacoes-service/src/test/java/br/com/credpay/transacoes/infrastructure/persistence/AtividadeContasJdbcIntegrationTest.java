@@ -78,6 +78,10 @@ class AtividadeContasJdbcIntegrationTest {
                 INSERT INTO recebimentos (cobranca_id, conta_id, autor_conta_id, data_recebimento, registrado_em)
                 VALUES (?, ?, ?, DATE '2026-11-20', TIMESTAMPTZ '2026-11-20 12:00:00+00')
                 """, cobranca, inativa, inativa);
+        jdbc.update("""
+                INSERT INTO cancelamentos (cobranca_id, conta_id, autor_conta_id, cancelada_em)
+                VALUES (?, ?, ?, TIMESTAMPTZ '2026-11-21 12:00:00+00')
+                """, cobranca(inativa, cliente), inativa, inativa);
         jdbc.update("INSERT INTO identidades_externas (emissor, sujeito, conta_id) VALUES (?, ?, ?)",
                 "https://accounts.google.com", "sujeito-" + inativa, inativa);
         var ativa = conta(LIMITE.plusSeconds(1));
@@ -93,6 +97,7 @@ class AtividadeContasJdbcIntegrationTest {
         assertThat(contar("clientes", "conta_id", inativa)).isZero();
         assertThat(contar("cobrancas", "conta_id", inativa)).isZero();
         assertThat(contar("recebimentos", "conta_id", inativa)).isZero();
+        assertThat(contar("cancelamentos", "conta_id", inativa)).isZero();
         assertThat(contar("identidades_externas", "conta_id", inativa)).isZero();
         assertThat(contar("contas", "id", ativa)).isEqualTo(1);
         assertThat(contar("clientes", "conta_id", ativa)).isEqualTo(1);
@@ -145,6 +150,7 @@ class AtividadeContasJdbcIntegrationTest {
             case "clientes.conta_id" -> "SELECT count(*) FROM clientes WHERE conta_id = ?";
             case "cobrancas.conta_id" -> "SELECT count(*) FROM cobrancas WHERE conta_id = ?";
             case "recebimentos.conta_id" -> "SELECT count(*) FROM recebimentos WHERE conta_id = ?";
+            case "cancelamentos.conta_id" -> "SELECT count(*) FROM cancelamentos WHERE conta_id = ?";
             case "identidades_externas.conta_id" -> "SELECT count(*) FROM identidades_externas WHERE conta_id = ?";
             default -> throw new IllegalArgumentException(tabela);
         };

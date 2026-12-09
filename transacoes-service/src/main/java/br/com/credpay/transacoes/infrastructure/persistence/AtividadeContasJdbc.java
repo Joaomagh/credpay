@@ -17,6 +17,7 @@ class AtividadeContasJdbc implements AtividadeContas {
     /** Ordem das chaves estrangeiras: dependentes antes da conta. */
     private static final List<String> DEPENDENTES = List.of(
             "DELETE FROM recebimentos WHERE conta_id = ANY (?)",
+            "DELETE FROM cancelamentos WHERE conta_id = ANY (?)",
             "DELETE FROM cobrancas WHERE conta_id = ANY (?)",
             "DELETE FROM clientes WHERE conta_id = ANY (?)",
             "DELETE FROM identidades_externas WHERE conta_id = ANY (?)",

@@ -23,15 +23,16 @@ export class BillListPage implements OnDestroy {
   readonly error=signal('');
   readonly cursor=signal<string|null>(null);
   readonly next=signal<string|null>(null);
-  readonly labels: Record<BillStatus,string>={ABERTA:'Em aberto',VENCIDA:'Vencida',PAGA:'Paga'};
+  readonly labels: Record<BillStatus,string>={ABERTA:'Em aberto',VENCIDA:'Vencida',PAGA:'Paga',CANCELADA:'Cancelada'};
   readonly filters: {value:BillStatus;label:string}[]=[
-    {value:'ABERTA',label:'Em aberto'},{value:'VENCIDA',label:'Vencidas'},{value:'PAGA',label:'Pagas'}
+    {value:'ABERTA',label:'Em aberto'},{value:'VENCIDA',label:'Vencidas'},{value:'PAGA',label:'Pagas'},
+    {value:'CANCELADA',label:'Canceladas'}
   ];
   readonly displayAmount=displayAmount;
   readonly summary=signal<BillSummary|null>(null);
   readonly summaryError=signal('');
   readonly emptyTitle=computed(()=>({ABERTA:'Nenhuma cobrança em aberto',VENCIDA:'Nenhuma cobrança vencida',
-    PAGA:'Nenhum recebimento registrado'})[this.status()]);
+    PAGA:'Nenhum recebimento registrado',CANCELADA:'Nenhuma cobrança cancelada'})[this.status()]);
 
   constructor() { this.load(); this.loadSummary(); }
 

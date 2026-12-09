@@ -26,7 +26,8 @@
     </div>
     <p class="filter-note">{{status()==='ABERTA' ? 'Em aberto inclui cobranças que já passaram do vencimento.'
       : status()==='VENCIDA' ? 'Cobranças em aberto com vencimento anterior a hoje, no horário de São Paulo.'
-      : 'Recebimentos informados manualmente na sua conta.'}}</p>
+      : status()==='PAGA' ? 'Recebimentos informados manualmente na sua conta.'
+      : 'Cobranças canceladas ficam guardadas aqui e não entram nos totais.'}}</p>
     @if (loading()) { <p class="loading-state" role="status">Carregando cobranças…</p> }
     @if (error()) { <p class="error-message" role="alert">{{error()}}</p> }
     @if (items().length) {
@@ -36,7 +37,7 @@
             <div class="bill-customer"><strong>{{bill.clienteNome}}</strong><span>{{bill.descricao}}</span></div>
             <div class="bill-due"><span class="field-caption">Vencimento</span><time [attr.datetime]="bill.vencimento">{{bill.vencimento.split('-').reverse().join('/')}}</time></div>
             <div class="bill-value"><span class="field-caption">Valor</span><strong>R$ {{displayAmount(bill.valor)}}</strong></div>
-            <span class="bill-status" [class.overdue]="bill.situacao==='VENCIDA'">{{labels[bill.situacao]}}</span>
+            <span class="bill-status" [class.overdue]="bill.situacao==='VENCIDA'" [class.cancelled]="bill.situacao==='CANCELADA'">{{labels[bill.situacao]}}</span>
             <a class="button secondary detail-link" [routerLink]="['/financeiro/cobrancas',bill.id]"
               [attr.aria-label]="'Ver cobrança de ' + bill.clienteNome">Ver cobrança <span aria-hidden="true">↗</span></a>
           </li>
@@ -46,7 +47,8 @@
       <div class="billing-empty"><span class="empty-mark" aria-hidden="true">✓</span><h2>{{emptyTitle()}}</h2>
         <p>{{status()==='ABERTA' ? 'Registre o valor combinado com seu cliente para acompanhar por aqui.'
           : status()==='VENCIDA' ? 'Nenhuma cobrança desta conta está em atraso nesta consulta.'
-          : 'As cobranças com recebimento registrado aparecem nesta lista.'}}</p>
+          : status()==='PAGA' ? 'As cobranças com recebimento registrado aparecem nesta lista.'
+          : 'Ao cancelar uma cobrança em aberto, ela aparece aqui com a data do cancelamento.'}}</p>
       </div>
     }
     <div class="billing-pagination">

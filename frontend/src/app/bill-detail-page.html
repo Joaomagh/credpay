@@ -11,15 +11,51 @@
     <div class="detail-layout">
       <section class="card bill-info">
         <div class="section-line"><p class="eyebrow">Cobrança</p>
-          <span class="bill-status" [class.overdue]="bill.situacao==='VENCIDA'">{{labels[bill.situacao]}}</span></div>
+          <span class="bill-status" [class.overdue]="bill.situacao==='VENCIDA'" [class.cancelled]="bill.situacao==='CANCELADA'">{{labels[bill.situacao]}}</span></div>
         <h2 class="customer-name">{{bill.clienteNome}}</h2>
-        <p class="bill-description">{{bill.descricao}}</p>
-        <p class="amount-caption">Valor combinado</p><p class="detail-amount">R$ {{displayAmount(bill.valor)}}</p>
-        <dl class="bill-facts"><div><dt>Vencimento</dt><dd><time [attr.datetime]="bill.vencimento">{{bill.vencimento.split('-').reverse().join('/')}}</time></dd></div>
-          <div><dt>Registrada em</dt><dd>{{registeredAt(bill.criadaEm)}} <span class="timezone">(São Paulo)</span></dd></div></dl>
+        @if (editedNow()) { <p class="receipt-success" role="status">Cobrança atualizada.</p> }
+        @if (editing()) {
+          <form class="edit-form" (ngSubmit)="saveEdit()" novalidate [attr.aria-busy]="editSaving()">
+            <p class="helper">O cliente não muda. Para cobrar outro cliente, cancele e crie uma nova cobrança.</p>
+            <label for="edit-description">Descrição</label>
+            <input id="edit-description" name="editDescription" [(ngModel)]="editDescription" maxlength="240" required />
+            <label for="edit-amount">Valor (R$)</label>
+            <input id="edit-amount" name="editAmount" [(ngModel)]="editAmount" inputmode="decimal" required
+              aria-describedby="edit-amount-help" />
+            <p class="helper" id="edit-amount-help">Use vírgula para os centavos. Exemplo: 1.500,00.</p>
+            <label for="edit-due">Vencimento</label>
+            <input id="edit-due" name="editDue" type="date" [(ngModel)]="editDue" min="0001-01-01" max="9999-12-31" required />
+            <p class="error-message" role="alert" [hidden]="!editError()">{{editError()}}</p>
+            <div class="edit-actions">
+              <button class="button primary" type="submit" [disabled]="editSaving() || editNeedsCheck()">
+                {{editSaving() ? 'Salvando…' : 'Salvar alterações'}}</button>
+              <button class="button secondary" type="button" (click)="discardEdit()" [disabled]="editSaving()">Descartar</button>
+            </div>
+            @if (editNeedsCheck()) {
+              <button class="button secondary wide" type="button" (click)="load()">Conferir cobrança</button>
+            }
+          </form>
+        } @else {
+          <p class="bill-description">{{bill.descricao}}</p>
+          <p class="amount-caption">Valor combinado</p><p class="detail-amount">R$ {{displayAmount(bill.valor)}}</p>
+          <dl class="bill-facts"><div><dt>Vencimento</dt><dd><time [attr.datetime]="bill.vencimento">{{bill.vencimento.split('-').reverse().join('/')}}</time></dd></div>
+            <div><dt>Registrada em</dt><dd>{{registeredAt(bill.criadaEm)}} <span class="timezone">(São Paulo)</span></dd></div>
+            @if (bill.alteradaEm) {
+              <div><dt>Alterada em</dt><dd>{{registeredAt(bill.alteradaEm)}} <span class="timezone">(São Paulo)</span></dd></div>
+            }</dl>
+          @if (!bill.recebimento && !bill.cancelamento) {
+            <button class="button secondary edit-link" type="button" (click)="startEdit()" [disabled]="saving() || cancelling()">Editar cobrança</button>
+          }
+        }
       </section>
       <section class="card receipt-info" aria-live="polite">
-        @if (bill.recebimento; as receipt) {
+        @if (bill.cancelamento; as cancellation) {
+          @if (cancelledNow()) { <p class="receipt-success" role="status">Cobrança cancelada na sua conta.</p> }
+          <span class="receipt-mark cancelled-mark" aria-hidden="true">✕</span><h2>Cobrança cancelada</h2>
+          <dl class="receipt-facts"><div><dt>Cancelada em</dt><dd>{{registeredAt(cancellation.canceladaEm)}} <span class="timezone">(São Paulo)</span></dd></div>
+            <div><dt>Valor combinado</dt><dd>R$ {{displayAmount(bill.valor)}}</dd></div></dl>
+          <p class="receipt-note">A cobrança continua no histórico da sua conta e não entra mais nos totais.</p>
+        } @else if (bill.recebimento; as receipt) {
           @if (registered()) { <p class="receipt-success" role="status">Recebimento registrado na sua conta.</p> }
           <span class="receipt-mark" aria-hidden="true">✓</span><h2>Recebimento informado manualmente</h2>
           <dl class="receipt-facts"><div><dt>Data do recebimento</dt><dd>{{receipt.dataRecebimento.split('-').reverse().join('/')}}</dd></div>
@@ -54,6 +90,22 @@
               <button class="button secondary wide check-receipt" type="button" (click)="load()" [disabled]="saving()">Conferir cobrança</button>
             }
           </form>
+          <div class="cancel-area">
+            @if (!confirmingCancel()) {
+              <button class="button secondary wide" type="button" (click)="askCancel()" [disabled]="saving()">Cancelar cobrança</button>
+            } @else {
+              <p class="cancel-warning">A cobrança sai dos totais e das listas em aberto, mas continua no histórico.</p>
+              <div class="cancel-actions">
+                <button class="button danger" type="button" (click)="cancel()" [disabled]="cancelling() || cancelNeedsCheck()">
+                  {{cancelling() ? 'Cancelando…' : 'Confirmar cancelamento'}}</button>
+                <button class="button secondary" type="button" (click)="keepBill()" [disabled]="cancelling()">Manter cobrança</button>
+              </div>
+            }
+            <p class="error-message" role="alert" [hidden]="!cancelError()">{{cancelError()}}</p>
+            @if (cancelNeedsCheck()) {
+              <button class="button secondary wide" type="button" (click)="load()">Conferir cobrança</button>
+            }
+          </div>
         }
       </section>
     </div>
