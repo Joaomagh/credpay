@@ -37,6 +37,21 @@ class SituacaoCobrancaTest {
     }
 
     @Test
+    void cancelamentoPrevaleceSobreVencimento() {
+        assertThat(SituacaoCobranca.classificar(DIA.minusDays(1), false, true, AGORA))
+                .isEqualTo(SituacaoCobranca.CANCELADA);
+        assertThat(SituacaoCobranca.classificar(DIA.plusDays(1), false, true, AGORA))
+                .isEqualTo(SituacaoCobranca.CANCELADA);
+        assertThat(SituacaoCobranca.classificar(DIA.minusDays(1), false, false, AGORA))
+                .isEqualTo(SituacaoCobranca.VENCIDA);
+    }
+
+    @Test
+    void cancelamentoPrevaleceNaClassificacao() {
+        assertThat(SituacaoCobranca.classificar(DIA, true, true, AGORA)).isEqualTo(SituacaoCobranca.CANCELADA);
+    }
+
+    @Test
     void usaViradaDoDiaEmSaoPauloMesmoComRelogioEmOutroFuso() {
         var antes = Clock.fixed(Instant.parse("2026-11-28T02:59:59Z"), ZoneId.of("Asia/Tokyo"));
         var depois = Clock.fixed(Instant.parse("2026-11-28T03:00:00Z"), ZoneId.of("Asia/Tokyo"));

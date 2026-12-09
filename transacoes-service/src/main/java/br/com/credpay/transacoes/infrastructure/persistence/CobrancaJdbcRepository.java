@@ -10,6 +10,7 @@ import java.time.ZoneOffset;
 import br.com.credpay.transacoes.application.CobrancaRepository;
 import br.com.credpay.transacoes.application.CobrancaLeitura;
 import br.com.credpay.transacoes.application.Cobrancas;
+import br.com.credpay.transacoes.domain.Cancelamento;
 import br.com.credpay.transacoes.domain.Cobranca;
 import br.com.credpay.transacoes.domain.PedidoCobranca;
 import br.com.credpay.transacoes.domain.Recebimento;
@@ -26,18 +27,25 @@ class CobrancaJdbcRepository implements CobrancaRepository {
                     rs.getBigDecimal("valor"), rs.getString("moeda"), rs.getObject("vencimento", LocalDate.class)),
             rs.getObject("criada_em", OffsetDateTime.class).toInstant());
     private static final String LEITURA_SELECT = """
-            SELECT b.id, b.conta_id, b.cliente_id, b.descricao, b.valor, b.moeda, b.vencimento, b.criada_em,
+            SELECT b.id, b.conta_id, b.cliente_id, b.descricao, b.valor, b.moeda, b.vencimento, b.criada_em, b.alterada_em,
                    c.nome AS cliente_nome, r.autor_conta_id AS recebimento_autor,
-                   r.data_recebimento AS recebimento_data, r.registrado_em AS recebimento_registrado_em
+                   r.data_recebimento AS recebimento_data, r.registrado_em AS recebimento_registrado_em,
+                   x.autor_conta_id AS cancelamento_autor, x.cancelada_em AS cancelamento_instante
             FROM cobrancas b
             JOIN clientes c ON c.conta_id = b.conta_id AND c.id = b.cliente_id
             LEFT JOIN recebimentos r ON r.conta_id = b.conta_id AND r.cobranca_id = b.id
+            LEFT JOIN cancelamentos x ON x.conta_id = b.conta_id AND x.cobranca_id = b.id
             """;
     private static final RowMapper<CobrancaLeitura> LEITURA = (rs, linha) -> {
         var data = rs.getObject("recebimento_data", LocalDate.class);
         var recebimento = data == null ? null : new Recebimento(rs.getObject("recebimento_autor", UUID.class), data,
                 rs.getObject("recebimento_registrado_em", OffsetDateTime.class).toInstant());
-        return new CobrancaLeitura(COBRANCA.mapRow(rs, linha), rs.getString("cliente_nome"), recebimento);
+        var canceladaEm = rs.getObject("cancelamento_instante", OffsetDateTime.class);
+        var alterada = rs.getObject("alterada_em", OffsetDateTime.class);
+        var cancelamento = canceladaEm == null ? null
+                : new Cancelamento(rs.getObject("cancelamento_autor", UUID.class), canceladaEm.toInstant());
+        return new CobrancaLeitura(COBRANCA.mapRow(rs, linha), rs.getString("cliente_nome"), recebimento, cancelamento,
+                alterada == null ? null : alterada.toInstant());
     };
     private final JdbcTemplate jdbc;
 
@@ -85,28 +93,60 @@ class CobrancaJdbcRepository implements CobrancaRepository {
     public List<CobrancaLeitura> listar(UUID contaId, int limite, UUID apos, SituacaoCobranca situacao, LocalDate hoje) {
         return jdbc.query(LEITURA_SELECT + """
                 WHERE b.conta_id = ? AND (
-                    (? = 'ABERTA' AND r.cobranca_id IS NULL)
-                    OR (? = 'VENCIDA' AND r.cobranca_id IS NULL AND b.vencimento < ?)
+                    (? = 'ABERTA' AND r.cobranca_id IS NULL AND x.cobranca_id IS NULL)
+                    OR (? = 'VENCIDA' AND r.cobranca_id IS NULL AND x.cobranca_id IS NULL AND b.vencimento < ?)
                     OR (? = 'PAGA' AND r.cobranca_id IS NOT NULL)
+                    OR (? = 'CANCELADA' AND x.cobranca_id IS NOT NULL)
                 ) AND (CAST(? AS uuid) IS NULL OR b.id > CAST(? AS uuid))
                 ORDER BY b.id LIMIT ?
                 """, LEITURA, contaId, situacao.name(), situacao.name(), java.sql.Date.valueOf(hoje),
-                situacao.name(), apos, apos, limite);
+                situacao.name(), situacao.name(), apos, apos, limite);
+    }
+
+    /** NO KEY UPDATE trava contra outro cancelamento/recebimento, mas não bloqueia as checagens de FK de outras tabelas. */
+    @Override
+    public void bloquearCobranca(UUID contaId, UUID cobrancaId) {
+        jdbc.query("SELECT id FROM cobrancas WHERE conta_id = ? AND id = ? FOR NO KEY UPDATE",
+                (rs, linha) -> rs.getObject("id", UUID.class), contaId, cobrancaId);
+    }
+
+    @Override
+    public void atualizar(UUID contaId, UUID cobrancaId, PedidoCobranca pedido, java.time.Instant alteradaEm) {
+        var linhas = jdbc.update("""
+                UPDATE cobrancas SET descricao = ?, valor = ?, vencimento = ?, alterada_em = ?
+                WHERE conta_id = ? AND id = ? AND cliente_id = ?
+                """, pedido.descricao(), pedido.valor(), pedido.vencimento(),
+                OffsetDateTime.ofInstant(alteradaEm, ZoneOffset.UTC), contaId, cobrancaId, pedido.clienteId());
+        if (linhas != 1) { throw new IllegalStateException("cobrança travada não foi alterada"); }
+    }
+
+    @Override
+    public void inserirCancelamento(UUID contaId, UUID cobrancaId, Cancelamento cancelamento) {
+        jdbc.update("""
+                INSERT INTO cancelamentos (cobranca_id, conta_id, autor_conta_id, cancelada_em)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT (cobranca_id) DO NOTHING
+                """, cobrancaId, contaId, cancelamento.autorContaId(),
+                OffsetDateTime.ofInstant(cancelamento.canceladaEm(), ZoneOffset.UTC));
     }
 
     @Override
     public Cobrancas.Resumo resumo(UUID contaId, LocalDate hoje, LocalDate inicioMes, LocalDate fimMes) {
         return jdbc.queryForObject("""
-                SELECT count(*) FILTER (WHERE r.cobranca_id IS NULL) AS abertas_qtd,
-                       COALESCE(sum(b.valor) FILTER (WHERE r.cobranca_id IS NULL), 0) AS abertas_valor,
-                       count(*) FILTER (WHERE r.cobranca_id IS NULL AND b.vencimento < ?) AS vencidas_qtd,
-                       COALESCE(sum(b.valor) FILTER (WHERE r.cobranca_id IS NULL AND b.vencimento < ?), 0)
-                           AS vencidas_valor,
-                       count(*) FILTER (WHERE r.data_recebimento BETWEEN ? AND ?) AS recebidas_qtd,
-                       COALESCE(sum(b.valor) FILTER (WHERE r.data_recebimento BETWEEN ? AND ?), 0) AS recebidas_valor
-                FROM cobrancas b
-                LEFT JOIN recebimentos r ON r.conta_id = b.conta_id AND r.cobranca_id = b.id
-                WHERE b.conta_id = ?
+                SELECT count(*) FILTER (WHERE pendente) AS abertas_qtd,
+                       COALESCE(sum(valor) FILTER (WHERE pendente), 0) AS abertas_valor,
+                       count(*) FILTER (WHERE pendente AND vencimento < ?) AS vencidas_qtd,
+                       COALESCE(sum(valor) FILTER (WHERE pendente AND vencimento < ?), 0) AS vencidas_valor,
+                       count(*) FILTER (WHERE data_recebimento BETWEEN ? AND ?) AS recebidas_qtd,
+                       COALESCE(sum(valor) FILTER (WHERE data_recebimento BETWEEN ? AND ?), 0) AS recebidas_valor
+                FROM (
+                    SELECT b.valor, b.vencimento, r.data_recebimento,
+                           r.cobranca_id IS NULL AND x.cobranca_id IS NULL AS pendente
+                    FROM cobrancas b
+                    LEFT JOIN recebimentos r ON r.conta_id = b.conta_id AND r.cobranca_id = b.id
+                    LEFT JOIN cancelamentos x ON x.conta_id = b.conta_id AND x.cobranca_id = b.id
+                    WHERE b.conta_id = ?
+                ) daConta
                 """, (rs, linha) -> new Cobrancas.Resumo(
                         total(rs.getLong("abertas_qtd"), rs.getBigDecimal("abertas_valor")),
                         total(rs.getLong("vencidas_qtd"), rs.getBigDecimal("vencidas_valor")),

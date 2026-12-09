@@ -55,7 +55,7 @@ class RecebimentoControllerTest {
         when(cobrancas.registrarRecebimento(CONTA, ID, DATA)).thenReturn(new Cobrancas.Resultado(
                 ID, CLIENTE, "Cliente Exemplo", "Serviço mensal", new BigDecimal("12345678901234567.89"),
                 "BRL", LocalDate.of(2026, 11, 28), Instant.parse("2026-11-02T12:00:00Z"), SituacaoCobranca.PAGA,
-                new Cobrancas.RecebimentoResultado(DATA, Instant.parse("2026-11-04T12:00:00.123456Z"), "MANUAL")));
+                new Cobrancas.RecebimentoResultado(DATA, Instant.parse("2026-11-04T12:00:00.123456Z"), "MANUAL"), null, null));
         mvc.perform(registrar(CORPO)).andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.id").value(ID.toString()))
@@ -79,11 +79,12 @@ class RecebimentoControllerTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"ausente,404", "conflito,409", "futuro,422"})
+    @CsvSource({"ausente,404", "conflito,409", "cancelada,409", "futuro,422"})
     void traduzFalhasDeNegocioSemOcultarConflito(String caso, int esperado) throws Exception {
         RuntimeException falha = switch (caso) {
             case "ausente" -> new CobrancaNaoEncontradaException();
             case "conflito" -> new ConflitoRecebimentoException();
+            case "cancelada" -> new br.com.credpay.transacoes.application.CobrancaCanceladaException();
             default -> new IllegalArgumentException("data de recebimento não pode ser futura");
         };
         when(cobrancas.registrarRecebimento(CONTA, ID, DATA)).thenThrow(falha);

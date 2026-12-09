@@ -60,6 +60,7 @@ jobs:
             UNION ALL SELECT 'clientes', count(*)::text FROM clientes
             UNION ALL SELECT 'cobrancas', count(*)::text FROM cobrancas
             UNION ALL SELECT 'recebimentos', count(*)::text FROM recebimentos
+            UNION ALL SELECT 'cancelamentos', count(*)::text FROM cancelamentos
             UNION ALL SELECT 'identidades_externas', count(*)::text FROM identidades_externas
             UNION ALL SELECT 'soma_cobrancas', COALESCE(sum(valor), 0)::text FROM cobrancas
             UNION ALL SELECT 'versao_schema', max(version::int)::text FROM flyway_schema_history WHERE success"
