@@ -35,6 +35,12 @@ class ClienteJdbcRepository implements ClienteRepository {
     }
 
     @Override
+    public boolean atualizar(Cliente cliente) {
+        return jdbc.update("UPDATE clientes SET nome = ? WHERE conta_id = ? AND id = ?",
+                cliente.nome(), cliente.contaId(), cliente.id()) == 1;
+    }
+
+    @Override
     public List<Cliente> listar(UUID contaId, int limite, UUID apos) {
         if (apos == null) {
             return jdbc.query("""

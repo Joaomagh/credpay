@@ -63,6 +63,21 @@ class ClienteRepositoryIntegrationTest {
     }
 
     @Test
+    void atualizar_deveTrocarSomenteONomeDoClienteDaConta() {
+        var conta = conta();
+        var outra = conta();
+        var cliente = new Cliente(UUID.randomUUID(), conta, "Ana");
+        repository.inserir(cliente);
+
+        assertThat(repository.atualizar(new Cliente(cliente.id(), outra, "Invasor"))).isFalse();
+        assertThat(repository.atualizar(new Cliente(UUID.randomUUID(), conta, "Inexistente"))).isFalse();
+        assertThat(repository.buscar(conta, cliente.id())).contains(cliente);
+
+        assertThat(repository.atualizar(new Cliente(cliente.id(), conta, "Ana Souza"))).isTrue();
+        assertThat(repository.buscar(conta, cliente.id())).contains(new Cliente(cliente.id(), conta, "Ana Souza"));
+    }
+
+    @Test
     void inserir_devePreservarClienteAposCommit_eRestringirLeituraAoDono() {
         var conta = conta();
         var outra = conta();

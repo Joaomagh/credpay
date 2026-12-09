@@ -244,4 +244,56 @@ class ClienteControllerTest {
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(clientes);
     }
+
+    @Test
+    void renomear_deveDevolverClienteAtualizado_daContaAutenticada() throws Exception {
+        when(clientes.renomear(CONTA, CLIENTE, "Ana Souza")).thenReturn(new Clientes.Resultado(CLIENTE, "Ana Souza"));
+
+        mvc.perform(post("/clientes/" + CLIENTE + "/alteracao").principal(autenticacao())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"Ana Souza\"}"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.id").value(CLIENTE.toString()))
+                .andExpect(jsonPath("$.nome").value("Ana Souza"));
+    }
+
+    @Test
+    void renomear_deveResponder404_paraClienteDeOutraContaOuInexistente() throws Exception {
+        when(clientes.renomear(CONTA, CLIENTE, "Ana")).thenThrow(new ClienteNaoEncontradoException());
+
+        mvc.perform(post("/clientes/" + CLIENTE + "/alteracao").principal(autenticacao())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"Ana\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void renomear_deveResponder422_paraNomeInvalido() throws Exception {
+        when(clientes.renomear(CONTA, CLIENTE, " "))
+                .thenThrow(new IllegalArgumentException("nome deve conter entre 1 e 120 caracteres, sem controles"));
+
+        mvc.perform(post("/clientes/" + CLIENTE + "/alteracao").principal(autenticacao())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\" \"}"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.detail").value("nome deve conter entre 1 e 120 caracteres, sem controles"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"nome\":\"Ana\",\"contaId\":\"x\"}", "{\"nome\":\"Ana\",\"id\":\"x\"}", "{}", "{\"nome\":null}"})
+    void renomear_deveRecusarCorpoForaDoContrato_antesDeAcessarClientes(String corpo) throws Exception {
+        mvc.perform(post("/clientes/" + CLIENTE + "/alteracao").principal(autenticacao())
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(clientes);
+    }
+
+    @Test
+    void renomear_deveRecusarIdInvalido_eSessaoAusente_antesDeAcessarClientes() throws Exception {
+        mvc.perform(post("/clientes/nao-uuid/alteracao").principal(autenticacao())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"Ana\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/clientes/" + CLIENTE + "/alteracao")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"Ana\"}"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(clientes);
+    }
 }

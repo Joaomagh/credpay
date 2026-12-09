@@ -8,6 +8,7 @@ export interface PublicDemoEnv {
 
 const transactionPath = /^\/transacoes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const clientPath = /^\/clientes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const clientChangePath = /^\/clientes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/alteracao$/i;
 const billingPath = /^\/cobrancas\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const billingActionPath = /^\/cobrancas\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(?:recebimento|cancelamento|alteracao)$/i;
 const billingShellPath = /^\/financeiro\/cobrancas\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -294,7 +295,7 @@ export default {
     const collection = url.pathname === '/clientes' || url.pathname === '/cobrancas';
     let method = routes.get(url.pathname) ?? (transactionPath.test(url.pathname) || clientPath.test(url.pathname)
       || billingPath.test(url.pathname) ? 'GET' : collection ? (request.method === 'POST' ? 'POST' : 'GET') : undefined);
-    if (billingActionPath.test(url.pathname)) method = 'POST';
+    if (billingActionPath.test(url.pathname) || clientChangePath.test(url.pathname)) method = 'POST';
     if (method) {
       if (!validQuery(url,request.method)) return failure(400);
       if (request.method !== method) return failure(405, { Allow: collection ? 'GET, POST' : method });

@@ -25,6 +25,11 @@ export class ClientsPage implements OnDestroy {
   readonly listError = signal('');
   readonly detailError = signal('');
   readonly created = signal<Client | null>(null);
+  readonly renaming = signal(false);
+  readonly renameSaving = signal(false);
+  readonly renameError = signal('');
+  readonly renamed = signal(false);
+  novoNome = '';
   readonly selected = signal<Client | null>(null);
   readonly items = signal<Client[]>([]);
   readonly cursor = signal<string | null>(null);
@@ -32,6 +37,7 @@ export class ClientsPage implements OnDestroy {
   private listRequest?: Subscription;
   private createRequest?: Subscription;
   private detailRequest?: Subscription;
+  private renameRequest?: Subscription;
 
   constructor() { this.load(); }
 
@@ -74,6 +80,8 @@ export class ClientsPage implements OnDestroy {
   consult(id: string): void {
     if (!this.permitted()) return;
     this.detailRequest?.unsubscribe();
+    this.closeRename();
+    this.renamed.set(false);
     this.selected.set(null);
     this.detailError.set('');
     this.loadingDetail.set(true);
@@ -84,7 +92,54 @@ export class ClientsPage implements OnDestroy {
     });
   }
 
+  startRename(): void {
+    const cliente = this.selected();
+    if (!cliente || !this.permitted()) return;
+    this.novoNome = cliente.nome;
+    this.renameError.set('');
+    this.renamed.set(false);
+    this.renaming.set(true);
+  }
+
+  closeRename(): void {
+    this.renameRequest?.unsubscribe();
+    this.renaming.set(false);
+    this.renameSaving.set(false);
+    this.renameError.set('');
+  }
+
+  saveRename(): void {
+    const cliente = this.selected();
+    if (!cliente || !this.permitted() || this.renameSaving()) return;
+    this.renameError.set('');
+    let nome: string;
+    try { nome = normalizeClientName(this.novoNome); }
+    catch {
+      this.renameError.set('Informe o nome do cliente, com até 120 caracteres.');
+      return;
+    }
+    this.renameSaving.set(true);
+    this.renameRequest = this.api.rename(cliente.id, nome, this.account)
+      .pipe(finalize(() => this.renameSaving.set(false))).subscribe({
+        next: atualizado => {
+          this.renaming.set(false);
+          this.renamed.set(true);
+          this.items.update(itens => itens.map(item => item.id === atualizado.id ? atualizado : item));
+          this.reloadKeepingSelection(atualizado);
+        },
+        error: error => this.renameError.set(retryMessage(error, 'salvar o nome novamente')
+          ?? (error.status === 404 ? 'Cliente não encontrado.'
+            : 'Não foi possível confirmar a alteração. Consulte o cliente antes de tentar novamente.'))
+      });
+  }
+
+  private reloadKeepingSelection(cliente: Client): void {
+    this.load(this.cursor());
+    this.selected.set(cliente);
+  }
+
   ngOnDestroy(): void {
+    this.renameRequest?.unsubscribe();
     this.listRequest?.unsubscribe();
     this.createRequest?.unsubscribe();
     this.detailRequest?.unsubscribe();

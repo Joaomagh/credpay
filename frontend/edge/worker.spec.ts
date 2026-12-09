@@ -220,6 +220,27 @@ it('preserva Location relativo do cadastro de clientes', async () => {
   expect(response.headers.get('Location')).toBe(location);
 });
 
+const clientChangePath='/clientes/11111111-1111-4111-8111-111111111111/alteracao';
+
+it('encaminha alteração do nome do cliente com CSRF e recusa GET, query e origem alheia', async () => {
+  const upstream=transport(Response.json({id:'11111111-1111-4111-8111-111111111111',nome:'Ana Souza'}));
+  const response=await worker.fetch(request(clientChangePath,'POST','{"nome":"Ana Souza"}',
+    {'Content-Type':'application/json','X-CSRF-TOKEN':'csrf-ensaio'}),env);
+  expect(response.status).toBe(200);
+  const forwarded=upstream.mock.calls[0][0] as Request;
+  expect(forwarded.url).toBe(apiOrigin+clientChangePath);
+  expect(forwarded.headers.get('X-CSRF-TOKEN')).toBe('csrf-ensaio');
+  upstream.mockClear();
+  expect((await worker.fetch(request(clientChangePath),env)).status).toBe(405);
+  expect((await worker.fetch(request(clientChangePath+'?nome=x','POST','{"nome":"x"}',
+    {'Content-Type':'application/json'}),env)).status).toBe(400);
+  expect((await worker.fetch(new Request(publicOrigin+clientChangePath,{method:'POST',body:'{"nome":"x"}',
+    headers:{'Content-Type':'application/json',Origin:'https://other.example.invalid'}}),env)).status).toBe(403);
+  expect((await worker.fetch(request('/clientes/1-1-1-1-1/alteracao','POST','{"nome":"x"}',
+    {'Content-Type':'application/json'}),env)).status).toBe(404);
+  expect(upstream).not.toHaveBeenCalled();
+});
+
 it('serve a página de clientes sem encaminhar ao backend', async () => {
   const upstream = transport();
   assets.fetch.mockResolvedValue(new Response('shell'));

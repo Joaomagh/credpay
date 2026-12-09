@@ -26,6 +26,23 @@
           @if (loadingDetail()) { <p role="status">Consultando cadastro…</p> }
           @if (selected(); as cliente) {
             <dl><dt>Nome</dt><dd>{{cliente.nome}}</dd></dl>
+            @if (renamed()) { <p class="helper" role="status">Nome atualizado.</p> }
+            @if (renaming()) {
+              <form class="rename-form" (ngSubmit)="saveRename()" novalidate>
+                <label class="eyebrow" for="rename-name">Novo nome</label>
+                <input id="rename-name" name="novoNome" [(ngModel)]="novoNome" [readOnly]="renameSaving()" required
+                  autocomplete="off" aria-describedby="rename-help rename-error"
+                  [attr.aria-invalid]="renameError() ? 'true' : null" />
+                <p class="helper" id="rename-help">As cobranças deste cliente passam a mostrar o novo nome.</p>
+                <div class="error-message" id="rename-error" role="alert" [hidden]="!renameError()">{{renameError()}}</div>
+                <div class="rename-actions">
+                  <button class="button primary" type="submit" [disabled]="renameSaving()">{{renameSaving() ? 'Salvando…' : 'Salvar nome'}}</button>
+                  <button class="button secondary" type="button" (click)="closeRename()" [disabled]="renameSaving()">Descartar</button>
+                </div>
+              </form>
+            } @else {
+              <button class="button secondary" type="button" (click)="startRename()">Editar nome</button>
+            }
           }
           @if (detailError()) { <p class="error-message" role="alert">{{detailError()}}</p> }
         </section>

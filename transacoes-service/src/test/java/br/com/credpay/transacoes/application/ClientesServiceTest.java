@@ -149,6 +149,41 @@ class ClientesServiceTest {
         }).isInstanceOf(IllegalArgumentException.class).hasMessage("conta deve ser informada");
     }
 
+    private static final UUID CLIENTE = UUID.fromString("2f1c7d55-5a3e-4d0b-9d36-0f4f7b3f8a11");
+
+    @Test
+    void renomear_deveGravarNomeNormalizado_eManterIdentidade() {
+        var dados = new ArrayList<>(List.of(new Cliente(CLIENTE, CONTA, "Ana")));
+        var service = new ClientesService(new RepositorioFixture(dados), SEM_LIMITE);
+
+        var resultado = service.renomear(CONTA, CLIENTE, "  Ana Souza ");
+
+        assertThat(resultado).isEqualTo(new Clientes.Resultado(CLIENTE, "Ana Souza"));
+        assertThat(dados).containsExactly(new Cliente(CLIENTE, CONTA, "Ana Souza"));
+    }
+
+    @Test
+    void renomear_deveTratarClienteDeOutraContaComoInexistente_semAlterar() {
+        var outraConta = UUID.fromString("0b6f2a59-1111-4c1d-8f0e-6e1b2c3d4e5f");
+        var dados = new ArrayList<>(List.of(new Cliente(CLIENTE, outraConta, "Ana")));
+        var service = new ClientesService(new RepositorioFixture(dados), SEM_LIMITE);
+
+        assertThatThrownBy(() -> service.renomear(CONTA, CLIENTE, "Invasor"))
+                .isInstanceOf(ClienteNaoEncontradoException.class);
+        assertThat(dados).containsExactly(new Cliente(CLIENTE, outraConta, "Ana"));
+    }
+
+    @Test
+    void renomear_deveRecusarNomeInvalido_semAlterar() {
+        var dados = new ArrayList<>(List.of(new Cliente(CLIENTE, CONTA, "Ana")));
+        var service = new ClientesService(new RepositorioFixture(dados), SEM_LIMITE);
+
+        assertThatThrownBy(() -> service.renomear(CONTA, CLIENTE, " "))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("nome deve conter entre 1 e 120 caracteres, sem controles");
+        assertThat(dados).containsExactly(new Cliente(CLIENTE, CONTA, "Ana"));
+    }
+
     private static class RepositorioFixture implements ClienteRepository {
         private final List<Cliente> dados;
 
@@ -161,6 +196,18 @@ class ClientesServiceTest {
         public Optional<Cliente> buscar(UUID contaId, UUID clienteId) {
             return dados.stream().filter(cliente -> cliente.contaId().equals(contaId)
                     && cliente.id().equals(clienteId)).findFirst();
+        }
+
+        @Override
+        public boolean atualizar(Cliente cliente) {
+            for (int i = 0; i < dados.size(); i++) {
+                var atual = dados.get(i);
+                if (atual.contaId().equals(cliente.contaId()) && atual.id().equals(cliente.id())) {
+                    dados.set(i, cliente);
+                    return true;
+                }
+            }
+            return false;
         }
 
         @Override

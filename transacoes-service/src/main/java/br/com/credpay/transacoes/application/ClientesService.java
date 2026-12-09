@@ -47,6 +47,16 @@ class ClientesService implements Clientes {
         return new Pagina(itens.stream().map(this::resultado).toList(), proximo);
     }
 
+    @Override
+    @Transactional
+    public Resultado renomear(UUID contaId, UUID clienteId, String nome) {
+        var cliente = new Cliente(clienteId, contaId, nome);
+        if (!repository.atualizar(cliente)) {
+            throw new ClienteNaoEncontradoException();
+        }
+        return resultado(cliente);
+    }
+
     private void exigirConta(UUID contaId) {
         if (contaId == null) {
             throw new IllegalArgumentException("conta deve ser informada");

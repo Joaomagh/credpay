@@ -4065,6 +4065,14 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - **Interface:** "Editar cobrança" no detalhe de uma cobrança pendente abre o formulário com os valores atuais (valor no formato 1.500,00) e explica que o cliente não muda. O valor ambíguo "1.500" é recusado antes de enviar. Depois de salvar, aparece "Cobrança atualizada." e o fato "Alterada em" (São Paulo). Em 409, orienta conferir sem reenviar. A resposta sem `alteradaEm` (API anterior) vale como nunca alterada.
 - **TDD:** vermelho por comportamento no serviço (6), no controller (15 × 404), no Worker (1) e no Angular (11). Os testes Testcontainers (persistência exata, CHECK do instante, versão 20 da migration) rodam só no CI; o vermelho deles não foi observado.
 
+### 9.209 Alterar o nome do cliente — 08/12/2026
+
+- **Contrato:** `POST /clientes/{id}/alteracao` com exatamente `{"nome"}`, sessão, CSRF e `X-CredPay-Conta`. Devolve 200 com `{id, nome}` e `no-store`. Nome segue a regra do cadastro (1 a 120 caracteres, sem controles, espaços das pontas removidos). Cliente de outra conta ou inexistente dá 404, sem distinguir os casos; nome inválido dá 422; corpo fora do contrato, `nome` nulo ou id inválido dá 400.
+- **Persistência:** `UPDATE clientes SET nome WHERE conta_id AND id`; o repositório informa se exatamente uma linha mudou. Sem migration. As cobranças leem o nome por JOIN, então passam a mostrar o nome atual — escolha deliberada: é um cadastro, não um documento fiscal.
+- **Worker:** `clientChangePath` aceita somente POST na subrota, com as mesmas proteções de origem, CSRF, Content-Type e tamanho das demais escritas.
+- **Tela:** "Editar nome" no cadastro do cliente, com formulário preenchido pelo nome atual, "Salvar nome"/"Salvando…", "Descartar", mensagem "Nome atualizado." e lista atualizada na mesma página.
+- **TDD:** reds observados — serviço 3, controller 7 (rota ausente), Worker 1, Angular 7 (API 4, tela 3). O teste de repositório com PostgreSQL real roda só no CI.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 
