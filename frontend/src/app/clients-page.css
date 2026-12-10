@@ -3,7 +3,7 @@
 .client-form,.client-directory,.client-detail,.client-receipt { padding:24px }
 .client-form h2 { margin-bottom:24px }
 .client-form label { display:block; margin-bottom:10px }
-.client-form input { width:100%; min-width:0; border:1px solid #c5cedb; border-radius:10px; padding:13px; background:white; color:inherit }
+.client-form input { width:100%; min-width:0; border:1px solid var(--input-line); border-radius:var(--radius-md); padding:13px; background:var(--background); color:inherit }
 .client-form .helper { margin:10px 0 20px }
 .client-receipt,.client-detail { margin-top:20px }
 .client-receipt h2 { margin:10px 0; overflow-wrap:anywhere }

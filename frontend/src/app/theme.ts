@@ -3,10 +3,10 @@ import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
 @Injectable({providedIn: 'root'})
 export class Theme {
   private readonly document = inject(DOCUMENT);
-  readonly mode = signal<'light' | 'dark'>('dark');
+  readonly mode = signal<'light' | 'dark'>('light');
   constructor() {
     try {
-      if (this.document.defaultView?.localStorage.getItem('credpay.theme') === 'light') this.mode.set('light');
+      if (this.document.defaultView?.localStorage.getItem('credpay.theme') === 'dark') this.mode.set('dark');
     } catch { /* Sem armazenamento, a aparência continua funcionando nesta página. */ }
     this.apply();
   }

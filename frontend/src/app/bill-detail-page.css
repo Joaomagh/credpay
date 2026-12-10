@@ -9,28 +9,28 @@
 .amount-caption { font-size:.8125rem; color:var(--muted); margin:30px 0 8px }
 .detail-amount { font-size:clamp(1.6rem,2.7vw,2.5rem); font-weight:650; color:var(--primary); letter-spacing:-1px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; line-height:1.3; margin-bottom:30px }
 .bill-facts { border-top:1px solid var(--line); padding-top:24px; display:grid; grid-template-columns:1fr 1fr; gap:24px; margin:0 }
-.bill-status { border:1px solid var(--line); border-radius:20px; padding:6px 12px; background:var(--soft); color:var(--primary); font-size:.75rem; font-weight:600 }
+.bill-status { border:1px solid var(--line); border-radius:var(--radius-pill); padding:6px 12px; background:var(--soft); color:var(--primary); font-size:.75rem; font-weight:600 }
 .bill-status.overdue { background:transparent; color:var(--danger); border-color:var(--danger) }
 dt { color:var(--muted); font-size:.8125rem; margin-bottom:8px }
 dd { margin:0; line-height:1.6; overflow-wrap:anywhere; font-size:.9375rem }
 .timezone { font-size:.75rem; color:var(--muted) }
-.receipt-mark { display:grid; place-items:center; width:44px; height:44px; border-radius:12px; background:var(--soft); color:var(--primary); margin-bottom:24px; font-size:1.3rem }
+.receipt-mark { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:var(--soft); color:var(--primary); margin-bottom:24px; font-size:1.3rem }
 .receipt-info h2 { line-height:1.5 }
 .receipt-facts { display:grid; gap:22px; margin:28px 0 }
 .receipt-note,.overdue-note { color:var(--muted); font-size:.875rem; line-height:1.8; margin:18px 0 0 }
 .overdue-note { border-top:1px solid var(--line); padding-top:20px }
 .receipt-form { margin-top:26px; padding-top:24px; border-top:1px solid var(--line) }
 .receipt-field label { display:block; font-size:.875rem; font-weight:600; margin-bottom:10px }
-.receipt-field input { width:100%; min-width:0; min-height:48px; padding:12px; border-radius:9px; border:1px solid var(--input-line); background:var(--background); color:var(--text); font:inherit }
+.receipt-field input { width:100%; min-width:0; min-height:48px; padding:12px; border-radius:var(--radius-md); border:1px solid var(--input-line); background:var(--background); color:var(--text); font:inherit }
 .receipt-field .helper { margin:10px 0 22px; line-height:1.6 }
-.receipt-confirmation { display:flex; gap:12px; align-items:flex-start; padding:14px; border:1px solid var(--line); border-radius:10px; background:var(--background); cursor:pointer; font-size:.875rem; line-height:1.6 }
+.receipt-confirmation { display:flex; gap:12px; align-items:flex-start; padding:14px; border:1px solid var(--line); border-radius:var(--radius-md); background:var(--background); cursor:pointer; font-size:.875rem; line-height:1.6 }
 .receipt-confirmation input { width:20px; height:20px; min-width:20px; margin:2px 0; accent-color:var(--primary) }
 .receipt-confirmation span { min-width:0; overflow-wrap:anywhere }
 .manual-note,.pending-note { font-size:.8125rem; line-height:1.7; margin:18px 0 }
 .pending-note { color:var(--primary) }
 .receipt-form .error-message { margin:18px 0 }
 .check-receipt { margin-top:12px }
-.receipt-success { padding:12px 14px; margin:0 0 24px; border-radius:9px; color:var(--primary); background:var(--soft); font-size:.875rem; line-height:1.6 }
+.receipt-success { padding:12px 14px; margin:0 0 24px; border-radius:var(--radius-md); color:var(--primary); background:var(--soft); font-size:.875rem; line-height:1.6 }
 @media(max-width:1100px) { .detail-layout { grid-template-columns:minmax(0,1fr) } }
 @media(max-width:600px) { .bill-info,.receipt-info,.detail-error { padding:22px } .bill-facts { grid-template-columns:1fr } }
 .cancel-area { margin-top:22px; padding-top:20px; border-top:1px solid var(--line) }
@@ -38,14 +38,14 @@ dd { margin:0; line-height:1.6; overflow-wrap:anywhere; font-size:.9375rem }
 .cancel-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px }
 .cancel-area .error-message { margin:14px 0 0 }
 .cancel-area .error-message + .button { margin-top:12px }
-.button.danger { background:var(--danger); color:#fff; border:1px solid var(--danger) }
+.button.danger { background:var(--danger); color:var(--surface); border:1px solid var(--danger) }
 .button.danger:disabled { opacity:.6 }
 .cancelled-mark { color:var(--muted) }
 .bill-status.cancelled { background:transparent; color:var(--muted) }
 @media(max-width:650px) { .cancel-actions { grid-template-columns:1fr } }
 .edit-form { display:grid; gap:8px; margin-top:18px }
 .edit-form label { font-size:.875rem; font-weight:600; margin-top:10px }
-.edit-form input { width:100%; min-width:0; min-height:48px; padding:12px; border-radius:9px; border:1px solid var(--input-line); background:var(--background); color:var(--text); font:inherit }
+.edit-form input { width:100%; min-width:0; min-height:48px; padding:12px; border-radius:var(--radius-md); border:1px solid var(--input-line); background:var(--background); color:var(--text); font:inherit }
 .edit-form .helper { margin:0; line-height:1.6 }
 .edit-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px }
 .edit-link { margin-top:22px }

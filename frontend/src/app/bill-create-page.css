@@ -2,10 +2,10 @@
 .billing-layout { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,.8fr); gap:24px; align-items:start }
 .bill-main,.bill-summary { padding:28px; min-width:0 }
 .section-line { margin-bottom:28px; gap:12px }
-.currency-tag { padding:5px 10px; border-radius:6px; background:var(--soft); color:var(--primary); font-size:.75rem; font-weight:600 }
+.currency-tag { padding:5px 10px; border-radius:var(--radius-pill); background:var(--soft); color:var(--primary); font-size:.75rem; font-weight:600 }
 .field { min-width:0; margin-bottom:24px }
 label { display:block; margin-bottom:10px; font-size:.875rem; font-weight:600 }
-input,select,textarea { width:100%; min-width:0; min-height:48px; padding:13px; border:1px solid var(--input-line); border-radius:10px; background:var(--background); color:var(--text); font:inherit }
+input,select,textarea { width:100%; min-width:0; min-height:48px; padding:13px; border:1px solid var(--input-line); border-radius:var(--radius-md); background:var(--background); color:var(--text); font:inherit }
 textarea { resize:vertical; line-height:1.5 }
 input[readonly],textarea[readonly],select:disabled { opacity:.8 }
 .field-pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px }
@@ -15,7 +15,7 @@ input[readonly],textarea[readonly],select:disabled { opacity:.8 }
 .client-tools { display:flex; gap:12px; justify-content:flex-end; flex-wrap:wrap; align-items:center; margin-top:8px }
 .client-tools a,.text-action { display:inline-flex; align-items:center; min-height:44px; padding:4px 0; color:var(--primary); font-size:.8125rem; font-weight:600 }
 .text-action { border:0; background:transparent }
-.saved-note { padding:14px 16px; border-radius:10px; color:var(--text); background:var(--soft); font-size:.875rem; line-height:1.6; margin-bottom:22px }
+.saved-note { padding:14px 16px; border-radius:var(--radius-md); color:var(--text); background:var(--soft); font-size:.875rem; line-height:1.6; margin-bottom:22px }
 .bill-error { margin-top:20px }
 .summary-amount { margin:18px 0 32px; font-size:clamp(1.65rem,2.6vw,2.2rem); font-weight:650; letter-spacing:-1px; line-height:1.25; overflow-wrap:anywhere }
 .bill-summary h2 { line-height:1.5 }
