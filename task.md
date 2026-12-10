@@ -10,8 +10,10 @@
 ## Agora — gateway de pagamento fictício (épico G aprovado em 10/12)
 
 - [x] G00: proposta aprovada e registrada (PR279). Direção de interface: foco em pessoas e RH, tema claro padrão, ações em pílula, cantos concêntricos.
-- [x] U01: tema claro padrão, ações em pílula, cantos do design system e cores fixas trocadas por tokens (spec§9.210). João antecipou o U01 para os prints já saírem no visual novo.
-- [ ] README curto com link e prints → G01 chaves de API + `POST/GET /v1/pagamentos` → G02 → G03 → G04 → G05 → G06. Detalhes no BACKLOG.
+- [x] U01: tema claro padrão, ações em pílula, cantos do design system e cores fixas trocadas por tokens (PR280, spec§9.210). João antecipou o U01 para os prints já saírem no visual novo.
+- [x] README curto com link da demo e prints no tema claro (dados fictícios).
+- [ ] Ensaio de contas instável: `response.json()` falha às vezes após 201 (linhas 118/211 de `contas.spec.ts`; também na main em 06/12 e em PR de 08/12). Token Docker Hub do CI vencido (não bloqueia; renovar é com João).
+- [ ] G01 chaves de API + `POST/GET /v1/pagamentos` → G02 → G03 → G04 → G05 → G06. Detalhes no BACKLOG.
 
 ## Publicação gratuita (M0 aprovado em04/12) — concluída
 
@@ -22,7 +24,7 @@
 - [x] QA manual na URL (06/12): jornada completa passou; 4 achados de interface corrigidos (valor 1.500,50, mensagens, 404 amigável, cobrança inexistente) — spec§9.203.
 - [x] Backup/restore do Neon provado (07/12, run 47756810416): restaurado com contagens, soma e schema iguais; papel `credpay_backup` só leitura criado por SQL (spec§9.204). Roda toda segunda.
 - [x] Ensaio de rollback (07/12): Worker e API voltaram à versão anterior e à atual sem queda de `/auth/metodos`; Auto-Deploy religado (spec§9.205). M3 concluído.
-- Produto (07/12, terceira opção aprovada por João): [x] painel de totais (PR275, spec§9.206) → [x] cancelar cobrança com histórico (PR276; decisão de João: cancelar, não excluir; spec§9.207) → [x] editar cobrança pendente com cliente fixo (PR277, spec§9.208) → [ ] editar nome do cliente (PR278, spec§9.209) → README curto com link e prints → entrevista simulada.
+- Produto (07/12, terceira opção aprovada por João): [x] painel de totais (PR275, spec§9.206) → [x] cancelar cobrança com histórico (PR276; decisão de João: cancelar, não excluir; spec§9.207) → [x] editar cobrança pendente com cliente fixo (PR277, spec§9.208) → [x] editar nome do cliente (PR278, spec§9.209) → [x] README curto com link e prints → entrevista simulada.
 - PR247/restore pausada: test-restore.sh preservado no commit local d6e05ca da branch feat/postgres-alpine-restore, sem push/red remoto novo; restore-fixture.sh continua no-op. Não acessar Docker local pelo agente.
 
 ## Dependências e limites
