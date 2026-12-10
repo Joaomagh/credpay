@@ -3,7 +3,56 @@
 > Status: **proposta** registrada em 10/12/2026, ainda não aprovada como mudança de escopo. Nada disso está implementado. O backlog e o plano oficiais continuam em `docs/BACKLOG.md` e `CREDPAY_PLAN.md`.
 > O estado atual do CredPay está no README do projeto.
 
-## ⏱️ Escopo para terminar em 3 a 5 dias
+## 🧭 Plano de execução ajustado ao código atual (10/12/2026)
+
+> Esta seção prevalece sobre o "Escopo original" e o system design abaixo quando houver conflito. Ela foi escrita depois de conferir o deploy, o Worker e o schema reais. Decisões marcadas **[João]** precisam de aprovação antes do Dia 1.
+
+### O que o código real muda na proposta
+
+| Fato do repositório | Consequência para o gateway |
+|---|---|
+| A URL pública `https://credpay.joaomagdev.workers.dev` é um Worker que só repassa uma **lista fechada de caminhos** (`frontend/edge/worker.ts`) para **um único serviço** no Render Free (`render.yaml`: só `transacoes-service`) | A API do gateway entra **na mesma URL**, num prefixo novo `/v1/...` adicionado à lista do Worker. Nenhum domínio, serviço ou URL nova |
+| Em produção **não há RabbitMQ nem `processamento-service`** (só Render + Neon) | O processamento do gateway roda **dentro do `transacoes-service`**: tabela de trabalho no PostgreSQL lida por um agendador com `FOR UPDATE SKIP LOCKED`. RabbitMQ continua no simulador legado |
+| `cobrancas` já existe: conta de um **cliente** com vencimento, cancelamento e recebimento manual (V15–V20) | O recurso do gateway se chama **`pagamentos`** (`/v1/pagamentos`), para não misturar com a cobrança do painel |
+| O painel usa sessão + CSRF; contas são purgadas após 7 dias sem acesso e têm cotas | `/v1/**` ganha uma `SecurityFilterChain` própria, **stateless, só API key**. Uso da API key conta como acesso (senão o expurgo apaga o lojista de teste). Cota de pagamentos por conta |
+| `AGENTS.md`: dinheiro é `BigDecimal` | Contrato da API em **centavos inteiros** (como gateways reais); domínio e banco em `BigDecimal`/`numeric`. Conversão só na borda |
+| Render Free tem 750 h/mês por workspace e a API do CredPay já fica acordada pelo cron do Worker | O sistema de pedidos **não** vai para o Render no MVP. Ele roda local (Docker Compose) apontando para o CredPay local; publicar fica para depois |
+| Seed de API key por Flyway colocaria um segredo no Git | Chave gerada pela **própria conta**, mostrada uma vez, guardada como hash SHA-256 com prefixo `cp_test_`. Seed só no perfil local |
+
+### Decisões para João aprovar
+
+1. **[João] Mudança de escopo.** `CREDPAY_PLAN.md` lista estorno e provedor como fora do fechamento atual. Aprovar este plano abre um épico novo (G01–G06) no backlog, com dinheiro **sempre fictício**.
+2. **[João] Ordem.** Recomendado: fechar antes o item pendente do `task.md` (README curto com link e prints) e só depois começar G01.
+3. **[João] Nome do recurso:** `pagamentos` (recomendado) em vez de `cobrancas`.
+4. **[João] Fila no PostgreSQL** dentro do `transacoes-service` (recomendado, cabe no deploy gratuito) em vez de subir RabbitMQ + processador em produção.
+5. **[João] Sistema de pedidos:** repositório separado, Java/Spring Boot, só API REST, rodando local no MVP.
+
+### Simplificações em relação ao system design
+
+- **Estorno síncrono:** `POST /v1/pagamentos/{id}/estornos` faz `APROVADO → ESTORNADO` + lançamento inverso + evento de webhook numa transação só. Sem `ESTORNO_PENDENTE`.
+- **Criação assíncrona:** `POST /v1/pagamentos` responde `202 PENDENTE`. A decisão sai do agendador, o que demonstra outbox e retomada após queda.
+- **Webhook:** 3 tentativas com intervalo fixo, depois `FALHOU`. Reenvio manual pelo painel fica para depois.
+- **Segurança do webhook (SSRF):** como qualquer visitante pode cadastrar uma URL, o envio aceita só `https`, recusa IPs privados/loopback/link-local depois de resolver o DNS, não segue redirect e tem timeout curto. Em perfil local, `http` para a rede do Compose é liberado.
+
+### Épico G — entregas (uma PR por linha, TDD, branch `feat/...`)
+
+| Item | Entrega | Pronto quando (teste) |
+|---|---|---|
+| G00 | Aprovação: merge desta proposta, épico no `BACKLOG.md`, linha no `CREDPAY_PLAN.md`, `task.md` | Documentos revisados e integrados |
+| G01 | Chaves de API (`POST /conta/chaves-api` com sessão, mostrada uma vez) + filtro `/v1/**` stateless + `POST /v1/pagamentos` com `Idempotency-Key` + `GET /v1/pagamentos/{id}` | 10 requisições simultâneas com a mesma chave criam 1 pagamento; payload diferente → `409`; pagamento de outra conta → `404`; sem chave → `401` |
+| G02 | Agendador `SKIP LOCKED` + regra de limite + ledger (`contas_ledger`, `transacoes_ledger`, `lancamentos`) na mesma transação | Débitos = créditos após aprovar; recusa não lança; reprocessar o mesmo trabalho não lança duas vezes (UNIQUE) |
+| G03 | Tela "Integrações" (gerar chave, URL e segredo do webhook) + entregas assinadas HMAC com 3 tentativas + proteção SSRF | Assinatura confere com exemplo fixo; URL privada recusada; 3 falhas → `FALHOU`; `2xx` → `ENTREGUE` |
+| G04 | Estorno total síncrono + webhook `pagamento.estornado` + rota `/v1/*` no Worker + publicação | Estorno de não aprovado → `409`; estorno repetido com a mesma chave devolve o mesmo resultado; ledger zera; `curl` na URL pública cria e consulta um pagamento |
+| G05 | Repositório `pedidos` (novo): pedido → pagamento → webhook idempotente → confirma/cancela; `POST /pedidos/{id}/recusar` dispara estorno (compensação) | Webhook repetido não muda o pedido duas vezes; assinatura inválida → `401`; fluxo completo com Testcontainers + WireMock do CredPay |
+| G06 | `docker-compose` no repositório `pedidos` subindo os dois, README dos dois com diagrama, GIF do fluxo | `docker compose up` e o roteiro roda do zero |
+
+Estimativa: 5 dias de trabalho + 1 de folga. Se apertar, G05 vira um módulo de demonstração e G06 só um README.
+
+### Fica para depois
+
+Painel com lista de pagamentos e saldo do ledger, reenvio manual de webhook, backoff exponencial, rotação de segredo, taxa no ledger, estorno parcial, reconciliação por job, publicação do sistema de pedidos, OAuth2 client credentials, Kafka, provedor real em sandbox.
+
+## ⏱️ Escopo original (substituído pelo plano acima)
 
 O system design mais abaixo é a **visão completa**. Para caber em 3 a 5 dias, o MVP corta tudo o que não muda o fluxo principal. A regra é: **cada dia termina com algo rodando e commitado**.
 
