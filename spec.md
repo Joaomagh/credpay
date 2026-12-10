@@ -4081,6 +4081,13 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - **Celular:** os filtros de situação viram grade 2×2 com raio `22 px + 4 px` (pílula de 44 px + folga), porque uma pílula com duas linhas vira oval.
 - **TDD:** red observado em 3 testes (`theme.spec` 2, `app.spec` 1: esperava `light`, recebeu `dark`); green com a troca do padrão. Suíte Angular 322/322 e build verdes. A conferência visual (claro, escuro, entrada, detalhe, clientes e celular) foi feita com o Angular local e uma API falsa de dados fictícios, fora do repositório, porque Docker estava desligado. Não houve jornada com backend real.
 
+### 9.211 Ensaio de contas instável na leitura do corpo — 10/12/2026
+
+- **Sintoma:** o ensaio de contas falhava às vezes logo após uma resposta 201/200 válida, em `await response.json()` (linhas 118 e 211; também na main em 06/12, no PR de 08/12 e em execuções de 01/12 perto do reenvio do recebimento). O relatório público escondia a mensagem.
+- **Causa provável:** `page.waitForResponse` + `response.json()` pede o corpo ao protocolo Chromium depois do fato, e o buffer pode já ter descartado o corpo. O helper `observarFiltro` já evitava isso para GET.
+- **Correção:** `observarCorpo` intercepta o POST, faz `route.fetch` sem redirect/retry, guarda o texto e devolve a mesma resposta ao app; usado no cadastro de cliente, no reenvio da cobrança e no reenvio do recebimento. O `safe-reporter` passa a imprimir só uma categoria fixa do erro (`browser-protocol`, `timeout`, `assertion`, `other`), sem mensagem nem dados.
+- **Verificação:** `check:e2e` verde, 8 cenários listados, categorias conferidas com mensagens de exemplo. Sem red determinístico possível: é falha intermitente de infraestrutura de teste, e a prova vem das execuções do Compose CI.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 
