@@ -126,6 +126,8 @@ Na retomada, cada entrega deve ter tarefas que caibam em um incremento e termina
 
 Ficam fora deste fechamento: provedor/PIX/cartão reais, parcelamento/juros/recebimento parcial/estorno, piloto com dados reais, novos dashboards/relatórios/exportações, MongoDB, k3s, Grafana/Prometheus e Jenkins, pesquisa de sandbox e publicação do simulador. Confirmação de e-mail/recuperação própria são evolução anterior ao uso real, mantendo seus limites explícitos na demo. O feedback de público mede utilidade e será registrado separadamente; não inventar adoção para concluir o portfólio.
 
+**Atualização de 10/12/2026:** João aprovou o épico G (gateway de pagamento fictício com estorno total), registrado em [docs/BACKLOG.md](docs/BACKLOG.md) e detalhado na [proposta](docs/PROPOSTA_GATEWAY_PAGAMENTO.md). Estorno total fictício deixa de estar fora do escopo; provedor/PIX/cartão reais, estorno parcial e dados reais continuam fora. A URL pública não muda.
+
 ### Definição final de pronto
 
 - URL pública HTTPS abre fora do computador de João, inclusive após inatividade; limitações do gratuito são visíveis.

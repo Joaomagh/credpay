@@ -1,11 +1,11 @@
 # CredPay como gateway de pagamento — proposta de produto e system design
 
-> Status: **proposta** registrada em 10/12/2026, ainda não aprovada como mudança de escopo. Nada disso está implementado. O backlog e o plano oficiais continuam em `docs/BACKLOG.md` e `CREDPAY_PLAN.md`.
+> Status: **aprovada por João em 10/12/2026** como épico G do backlog. Nada disso está implementado ainda. Itens e estado ficam em `docs/BACKLOG.md`; a próxima ação, em `task.md`.
 > O estado atual do CredPay está no README do projeto.
 
 ## 🧭 Plano de execução ajustado ao código atual (10/12/2026)
 
-> Esta seção prevalece sobre o "Escopo original" e o system design abaixo quando houver conflito. Ela foi escrita depois de conferir o deploy, o Worker e o schema reais. Decisões marcadas **[João]** precisam de aprovação antes do Dia 1.
+> Esta seção prevalece sobre o "Escopo original" e o system design abaixo quando houver conflito. Ela foi escrita depois de conferir o deploy, o Worker e o schema reais. As decisões marcadas **[João]** foram aprovadas em 10/12/2026.
 
 ### O que o código real muda na proposta
 
@@ -19,13 +19,20 @@
 | Render Free tem 750 h/mês por workspace e a API do CredPay já fica acordada pelo cron do Worker | O sistema de pedidos **não** vai para o Render no MVP. Ele roda local (Docker Compose) apontando para o CredPay local; publicar fica para depois |
 | Seed de API key por Flyway colocaria um segredo no Git | Chave gerada pela **própria conta**, mostrada uma vez, guardada como hash SHA-256 com prefixo `cp_test_`. Seed só no perfil local |
 
-### Decisões para João aprovar
+### Decisões aprovadas por João em 10/12/2026
 
 1. **[João] Mudança de escopo.** `CREDPAY_PLAN.md` lista estorno e provedor como fora do fechamento atual. Aprovar este plano abre um épico novo (G01–G06) no backlog, com dinheiro **sempre fictício**.
 2. **[João] Ordem.** Recomendado: fechar antes o item pendente do `task.md` (README curto com link e prints) e só depois começar G01.
 3. **[João] Nome do recurso:** `pagamentos` (recomendado) em vez de `cobrancas`.
 4. **[João] Fila no PostgreSQL** dentro do `transacoes-service` (recomendado, cabe no deploy gratuito) em vez de subir RabbitMQ + processador em produção.
 5. **[João] Sistema de pedidos:** repositório separado, Java/Spring Boot, só API REST, rodando local no MVP.
+
+### Direção de interface (João, 10/12/2026)
+
+- **O produto é focado em pessoas e RH**: quem usa a tela não é desenvolvedor.
+- **Tema claro é o padrão.** O escuro continua como opção do usuário. Hoje o código abre no escuro: inverter é o item U01.
+- **Cantos e círculos:** ações (botões, selos, filtros) em pílula ou círculo; campos com canto suave (12 px); cards com canto maior (20 px); formas aninhadas com cantos concêntricos (raio de fora = raio de dentro + folga).
+- Referência visual: design system do CredPay (artifact privado de João, gerado a partir de `frontend/src/styles.css`). Telas novas do gateway seguem esses tokens.
 
 ### Simplificações em relação ao system design
 
@@ -38,8 +45,9 @@
 
 | Item | Entrega | Pronto quando (teste) |
 |---|---|---|
-| G00 | Aprovação: merge desta proposta, épico no `BACKLOG.md`, linha no `CREDPAY_PLAN.md`, `task.md` | Documentos revisados e integrados |
+| G00 | Aprovação: merge desta proposta, épico no `BACKLOG.md`, linha no `CREDPAY_PLAN.md`, `task.md` | Documentos revisados e integrados (PR #279) |
 | G01 | Chaves de API (`POST /conta/chaves-api` com sessão, mostrada uma vez) + filtro `/v1/**` stateless + `POST /v1/pagamentos` com `Idempotency-Key` + `GET /v1/pagamentos/{id}` | 10 requisições simultâneas com a mesma chave criam 1 pagamento; payload diferente → `409`; pagamento de outra conta → `404`; sem chave → `401` |
+| U01 | Interface no padrão do design system: tema claro padrão, botões em pílula, cards 20 px, cores legadas trocadas por tokens | Jornadas desktop/celular verdes; tema claro abre primeiro e a escolha salva é respeitada |
 | G02 | Agendador `SKIP LOCKED` + regra de limite + ledger (`contas_ledger`, `transacoes_ledger`, `lancamentos`) na mesma transação | Débitos = créditos após aprovar; recusa não lança; reprocessar o mesmo trabalho não lança duas vezes (UNIQUE) |
 | G03 | Tela "Integrações" (gerar chave, URL e segredo do webhook) + entregas assinadas HMAC com 3 tentativas + proteção SSRF | Assinatura confere com exemplo fixo; URL privada recusada; 3 falhas → `FALHOU`; `2xx` → `ENTREGUE` |
 | G04 | Estorno total síncrono + webhook `pagamento.estornado` + rota `/v1/*` no Worker + publicação | Estorno de não aprovado → `409`; estorno repetido com a mesma chave devolve o mesmo resultado; ledger zera; `curl` na URL pública cria e consulta um pagamento |

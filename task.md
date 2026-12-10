@@ -7,7 +7,12 @@
 - PR256/main c27d9e3: pins da candidata PostgreSQL e ws transitivo corrigidos;11checks e quality gate verdes no head f335851. Compose8jornadas de contas+6legadas; audit0. Candidata não promovida, banco local preservado, nenhuma publicação. Evidências em spec§9.196–9.198.
 - C01–C04/C07–C09 integrados: clientes, cobranças, filtros, recebimento manual, Google/e-mail e experiência principal. Ensaio pessoal da versão atual e publicação ainda pendentes.
 
-## Agora — publicação gratuita (M0 aprovado em04/12)
+## Agora — gateway de pagamento fictício (épico G aprovado em 10/12)
+
+- [x] G00: proposta aprovada e registrada (PR279). Direção de interface: foco em pessoas e RH, tema claro padrão, ações em pílula, cantos concêntricos.
+- [ ] README curto com link e prints (pendente da fila anterior) → G01 chaves de API + `POST/GET /v1/pagamentos` → G02 → U01 → G03 → G04 → G05 → G06. Detalhes no BACKLOG.
+
+## Publicação gratuita (M0 aprovado em04/12) — concluída
 
 - João aprovou o recorte: somente cobranças em Cloudflare Workers + Render Free + Neon Free; legado preservado no repositório/CI e fechado na URL. Guia em docs/DEPLOY.md.
 - [x] M2 publicado (PR257–259): https://credpay.joaomagdev.workers.dev → Render Free → Neon Free. Aceite externo com contas fictícias passou: cadastro/login ~1,5s, cliente, cobrança vencida, recebimento e isolamento entre contas (spec§9.200). Keep-awake ativo.
