@@ -1,6 +1,21 @@
 # CredPay — Backlog do produto
 
-Atualizado em 2026-12-01. Fonte da direção: [plano](../CREDPAY_PLAN.md). Fatos e evidências: [spec](../spec.md). Aceites da base v1: [roteiro](MVP_CLOSURE_RUNBOOK.md). Uma única ação executável: [task](../task.md). Papéis: [P.O.](roles/product-owner.md), [dev sênior](roles/senior-developer.md) e [Scrum Master](roles/scrum-master.md).
+Atualizado em 2026-12-10. Fonte da direção: [plano](../CREDPAY_PLAN.md). Fatos e evidências: [spec](../spec.md). Aceites da base v1: [roteiro](MVP_CLOSURE_RUNBOOK.md). Uma única ação executável: [task](../task.md). Papéis: [P.O.](roles/product-owner.md), [dev sênior](roles/senior-developer.md) e [Scrum Master](roles/scrum-master.md).
+
+## Gateway de pagamento fictício — épico G (aprovado em 10/12/2026)
+
+João aprovou a [proposta do gateway](PROPOSTA_GATEWAY_PAGAMENTO.md): o CredPay passa a oferecer uma API `/v1/pagamentos` na **mesma URL pública**, consumida por um sistema de pedidos em repositório separado. Dinheiro sempre fictício; sem provedor real. Processamento por fila no PostgreSQL dentro do `transacoes-service` (cabe no deploy gratuito); RabbitMQ segue no simulador legado. Direção de interface: produto focado em pessoas e RH, tema claro padrão, ações em pílula e cantos concêntricos.
+
+| ID | Resultado | Critério de aceite | Dependência | Estado |
+| --- | --- | --- | --- | --- |
+| G00 | Aprovação registrada | Proposta, backlog, plano e task coerentes | Aprovação de João (10/12) | Concluído na PR279 |
+| G01 | Chaves de API e criação/consulta de pagamento | `/v1/**` stateless só com API key (hash, mostrada uma vez); `POST /v1/pagamentos` com `Idempotency-Key` responde `202 PENDENTE`; 10 requisições simultâneas com a mesma chave criam 1 pagamento; payload diferente → 409; outra conta → 404; sem chave → 401; uso da chave conta como acesso para o expurgo | G00 | Próximo |
+| G02 | Decisão assíncrona e ledger | Agendador com `FOR UPDATE SKIP LOCKED`; regra de limite; lançamentos em partidas dobradas na mesma transação; débitos = créditos; reprocessar não lança duas vezes | G01 | Não iniciado |
+| U01 | Interface no padrão do design system | Tema claro abre por padrão e a escolha salva é respeitada; botões em pílula, cards 20 px, cores fixas legadas trocadas por tokens; campo de cliente correto no escuro; jornadas desktop/celular verdes | Design system (10/12) | Não iniciado; antes de G03 para a tela nova já nascer no padrão |
+| G03 | Integrações e webhook assinado | Tela para gerar chave e configurar URL/segredo; HMAC verificável; 3 tentativas e `FALHOU`; só `https` e IP público (SSRF) | G02, U01 | Não iniciado |
+| G04 | Estorno total e publicação | Estorno síncrono com lançamento inverso e idempotência; rota `/v1/*` no Worker; `curl` na URL pública cria e consulta | G03 | Não iniciado |
+| G05 | Sistema de pedidos (repositório novo) | Pedido → pagamento → webhook idempotente → confirma/cancela; recusa do restaurante dispara estorno | G04 | Não iniciado |
+| G06 | Demonstração dos dois sistemas | `docker compose up` roda o fluxo do zero; READMEs com diagrama e GIF | G05 | Não iniciado |
 
 ## Evolução do produto — gestão de cobranças (26/11/2026)
 
