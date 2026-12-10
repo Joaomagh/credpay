@@ -12,7 +12,7 @@
 - [x] G00: proposta aprovada e registrada (PR279). Direção de interface: foco em pessoas e RH, tema claro padrão, ações em pílula, cantos concêntricos.
 - [x] U01: tema claro padrão, ações em pílula, cantos do design system e cores fixas trocadas por tokens (PR280, spec§9.210). João antecipou o U01 para os prints já saírem no visual novo.
 - [x] README curto com link da demo e prints no tema claro (dados fictícios).
-- [ ] Ensaio de contas instável: `response.json()` falha às vezes após 201 (linhas 118/211 de `contas.spec.ts`; também na main em 06/12 e em PR de 08/12). Token Docker Hub do CI vencido (não bloqueia; renovar é com João).
+- [x] Ensaio de contas instável: corpo lido na interceptação em vez de `response.json()` tardio (spec§9.211); comprovação depende de execuções do CI. Token Docker Hub do CI vencido (não bloqueia; renovar é com João).
 - [ ] G01 chaves de API + `POST/GET /v1/pagamentos` → G02 → G03 → G04 → G05 → G06. Detalhes no BACKLOG.
 
 ## Publicação gratuita (M0 aprovado em04/12) — concluída

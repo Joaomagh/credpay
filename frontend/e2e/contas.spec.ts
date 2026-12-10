@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 
 const senhaA = process.env['CREDPAY_CI_PASSWORD_A'];
 const senhaB = process.env['CREDPAY_CI_PASSWORD_B'];
@@ -56,6 +56,29 @@ async function observarFiltro(page: Page, situacao: 'ABERTA'|'VENCIDA', acao: ()
   return leituras[0]!;
 }
 
+// Lê o corpo na própria interceptação. Ler depois com response.json() depende do buffer de corpos
+// do protocolo Chromium, que às vezes já descartou o corpo de uma resposta 201 válida.
+async function observarCorpo(page: Page, metodo: 'POST', caminho: string, acao: ()=>Promise<void>) {
+  const origin=new URL(page.url()).origin;
+  const matches=(url: URL)=>url.origin===origin && url.pathname===caminho;
+  const textos: string[]=[];
+  const handler=async (route: Route)=>{
+    if (route.request().method()!==metodo) return route.fallback();
+    const response=await route.fetch({maxRedirects:0,maxRetries:0,timeout:8000});
+    const body=await response.body();
+    textos.push(body.toString('utf8'));
+    await route.fulfill({response,body});
+  };
+  await page.route(matches,handler);
+  try {
+    const recebida=page.waitForResponse(response=>response.request().method()===metodo
+      && matches(new URL(response.url())));
+    const [response]=await Promise.all([recebida,acao()]);
+    expect(textos).toHaveLength(1);
+    return {response,texto:textos[0]!};
+  } finally { await page.unroute(matches,handler); }
+}
+
 test('cadastro por e-mail cria conta vazia e recupera clientes após reentrada', async ({page}, testInfo) => {
   if (!senhaA) throw new Error('A senha descartável do ensaio não foi preparada.');
   const email = 'cadastro-' + testInfo.project.name + '-' + crypto.randomUUID() + '@example.com';
@@ -110,12 +133,10 @@ test('duas contas isolam cadastro e consulta de clientes', async ({page}, testIn
     });
     await test.step('enviar cliente e confirmar resposta de criação', async () => {
       await page.getByLabel('Nome do cliente', {exact: true}).fill(nomeCliente);
-      const created = page.waitForResponse(response => response.request().method() === 'POST'
-        && new URL(response.url()).pathname === '/clientes');
-      await page.getByRole('button', {name: 'Cadastrar cliente', exact: true}).click();
-      const response = await created;
+      const {response, texto} = await observarCorpo(page, 'POST', '/clientes',
+        () => page.getByRole('button', {name: 'Cadastrar cliente', exact: true}).click());
       expect(response.status()).toBe(201);
-      clienteId = (await response.json() as {id: string}).id;
+      clienteId = (JSON.parse(texto) as {id: string}).id;
       await expect(page.getByText('Cliente cadastrado', {exact: true})).toBeVisible();
     });
     const list = page.getByRole('list', {name: 'Clientes da sua conta'});
@@ -203,12 +224,10 @@ test('cobrança preserva pedido após resposta perdida e isola a recuperação p
   await test.step('recarregar e reenviar exatamente o pedido original',async()=>{
     await page.reload();
     await expect(page.getByText('Pedido recuperado desta aba.',{exact:false})).toBeVisible();
-    const replay=page.waitForResponse(response=>response.request().method()==='POST'
-      && new URL(response.url()).pathname==='/cobrancas');
-    await page.getByRole('button',{name:'Tentar confirmar novamente',exact:true}).click();
-    const resposta=await replay;
+    const {response:resposta,texto}=await observarCorpo(page,'POST','/cobrancas',
+      ()=>page.getByRole('button',{name:'Tentar confirmar novamente',exact:true}).click());
     expect(resposta.status()).toBe(201);
-    cobrancaId=(await resposta.json() as {id:string}).id;
+    cobrancaId=(JSON.parse(texto) as {id:string}).id;
     await expect(page.getByRole('heading',{name:'Cobrança criada',exact:true})).toBeVisible();
     expect(requests.length).toBe(2);
     expect(requests[0].key===requests[1].key).toBe(true);
@@ -258,12 +277,10 @@ test('cobrança preserva pedido após resposta perdida e isola a recuperação p
     await page.unroute(caminho);
   });
   await test.step('repetir recebimento preserva a data e o instante, reload não grava novamente',async()=>{
-    const replay=page.waitForResponse(response=>response.request().method()==='POST'
-      && new URL(response.url()).pathname==='/cobrancas/'+cobrancaId+'/recebimento');
-    await page.getByRole('button',{name:'Tentar registrar novamente',exact:true}).click();
-    const response=await replay;
+    const {response,texto}=await observarCorpo(page,'POST','/cobrancas/'+cobrancaId+'/recebimento',
+      ()=>page.getByRole('button',{name:'Tentar registrar novamente',exact:true}).click());
     expect(response.status()).toBe(200);
-    const dados=await response.json() as {situacao:string,recebimento:{dataRecebimento:string,registradoEm:string}};
+    const dados=JSON.parse(texto) as {situacao:string,recebimento:{dataRecebimento:string,registradoEm:string}};
     expect(dados.situacao).toBe('PAGA');
     expect(dados.recebimento.dataRecebimento===vencimento).toBe(true);
     expect(dados.recebimento.registradoEm===instanteOriginal).toBe(true);

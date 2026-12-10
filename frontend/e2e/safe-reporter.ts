@@ -1,6 +1,15 @@
 import type { FullResult, Reporter, TestCase, TestResult, TestStep } from '@playwright/test/reporter';
 
 // Keep public CI output limited to static scenario/step names and aggregate counts.
+// Only a fixed category of the error is printed, never its message, values or request data.
+export function errorKind(message = ''): string {
+  if (/Protocol error|No resource with given identifier|No data found for resource|body is unavailable/i.test(message)) {
+    return 'browser-protocol';
+  }
+  if (/Timeout|timed out/i.test(message)) return 'timeout';
+  if (/expect\(/.test(message)) return 'assertion';
+  return 'other';
+}
 export default class SafeReporter implements Reporter {
   private passed = 0;
   private failed = 0;
@@ -14,7 +23,7 @@ export default class SafeReporter implements Reporter {
     console.log(`Browser: ${result.status} — ${test.parent.project()?.name} / ${test.title}`);
     for (const error of result.errors) {
       const source = error.stack?.match(/contas\.spec\.ts:(\d+):\d+/);
-      if (source) console.log(`Browser: contas.spec.ts line ${source[1]}; error values omitted.`);
+      if (source) console.log(`Browser: contas.spec.ts line ${source[1]}; kind=${errorKind(error.message)}; error values omitted.`);
     }
   }
   onStepEnd(_test: TestCase, _result: TestResult, step: TestStep): void {
