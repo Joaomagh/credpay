@@ -20,10 +20,10 @@ describe('Área de trabalho do produto', () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(root.textContent).not.toContain('google-interno');
     expect(root.querySelector('nav a[href="/nova"]')).toBeNull();
-    const toggle = root.querySelector<HTMLButtonElement>('button[aria-label="Ativar tema claro"]');
+    const toggle = root.querySelector<HTMLButtonElement>('button[aria-label="Ativar tema escuro"]');
     expect(toggle).not.toBeNull();
     toggle!.click(); fixture.detectChanges();
-    expect(root.querySelector('button[aria-label="Ativar tema escuro"]')).not.toBeNull();
+    expect(root.querySelector('button[aria-label="Ativar tema claro"]')).not.toBeNull();
     const logout = root.querySelector<HTMLButtonElement>('button[aria-label="Sair da conta"]');
     expect(logout).not.toBeNull();
     logout!.click(); fixture.detectChanges();
