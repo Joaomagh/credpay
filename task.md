@@ -10,7 +10,8 @@
 ## Agora — gateway de pagamento fictício (épico G aprovado em 10/12)
 
 - [x] G00: proposta aprovada e registrada (PR279). Direção de interface: foco em pessoas e RH, tema claro padrão, ações em pílula, cantos concêntricos.
-- [ ] README curto com link e prints (pendente da fila anterior) → G01 chaves de API + `POST/GET /v1/pagamentos` → G02 → U01 → G03 → G04 → G05 → G06. Detalhes no BACKLOG.
+- [x] U01: tema claro padrão, ações em pílula, cantos do design system e cores fixas trocadas por tokens (spec§9.210). João antecipou o U01 para os prints já saírem no visual novo.
+- [ ] README curto com link e prints → G01 chaves de API + `POST/GET /v1/pagamentos` → G02 → G03 → G04 → G05 → G06. Detalhes no BACKLOG.
 
 ## Publicação gratuita (M0 aprovado em04/12) — concluída
 

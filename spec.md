@@ -4073,6 +4073,14 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - **Tela:** "Editar nome" no cadastro do cliente, com formulário preenchido pelo nome atual, "Salvar nome"/"Salvando…", "Descartar", mensagem "Nome atualizado." e lista atualizada na mesma página.
 - **TDD:** reds observados — serviço 3, controller 7 (rota ausente), Worker 1, Angular 7 (API 4, tela 3). O teste de repositório com PostgreSQL real roda só no CI.
 
+### 9.210 Interface no padrão do design system — U01, 10/12/2026
+
+- **Decisão de João:** o produto é para pessoas e RH, então o tema claro é o padrão; o escuro fica como escolha da pessoa. Ações seguem "cantos e círculos": agir = pílula (botão só de ícone vira círculo), preencher = 12 px, agrupar = 20 px, e raio externo = raio interno + folga.
+- **Tema:** `Theme` começa em `light` e só fica escuro se `credpay.theme` guardar `dark`. Quem já tinha escolhido escuro continua no escuro; valor inválido ou ausente cai no claro. `:root` passou a ter os valores claros, e o escuro mora em `:root[data-theme="dark"]`.
+- **Tokens:** `--radius-sm/md/lg/xl/pill`, `--warning(-surface)`, `--brand-mark` e `--brand-panel*` no CSS global. As cores fixas do CSS legado (azuis claros e cinzas da primeira versão) viraram tokens, o que também corrige o campo de cliente branco no escuro e o texto branco sobre o botão de perigo rosado no escuro. O botão do Google mantém as cores da marca Google.
+- **Celular:** os filtros de situação viram grade 2×2 com raio `22 px + 4 px` (pílula de 44 px + folga), porque uma pílula com duas linhas vira oval.
+- **TDD:** red observado em 3 testes (`theme.spec` 2, `app.spec` 1: esperava `light`, recebeu `dark`); green com a troca do padrão. Suíte Angular 322/322 e build verdes. A conferência visual (claro, escuro, entrada, detalhe, clientes e celular) foi feita com o Angular local e uma API falsa de dados fictícios, fora do repositório, porque Docker estava desligado. Não houve jornada com backend real.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 
