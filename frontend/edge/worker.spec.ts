@@ -790,3 +790,25 @@ it('encaminha alteração de cobrança só por POST JSON sem query', async () =>
   expect((await worker.fetch(request(path+'?clienteId=x','POST',body,{'Content-Type':'application/json'}),env)).status).toBe(400);
   expect(upstream).not.toHaveBeenCalled();
 });
+
+it.each(['/conta/chaves-api','/conta/webhook'])('encaminha consulta e geração em %s só com origem própria', async path => {
+  const upstream=transport(Response.json({prefixo:'cp_test_AbCd'}));
+  expect((await worker.fetch(request(path),env)).status).toBe(200);
+  expect((await worker.fetch(request(path,'POST','{}',{'Content-Type':'application/json','X-CSRF-TOKEN':'csrf-ensaio'}),
+    env)).status).toBe(200);
+  expect((upstream.mock.calls[1][0] as Request).headers.get('X-CSRF-TOKEN')).toBe('csrf-ensaio');
+  upstream.mockClear();
+  const recusada=await worker.fetch(request(path,'DELETE'),env);
+  expect(recusada.status).toBe(405);
+  expect(recusada.headers.get('Allow')).toBe('GET, POST');
+  expect((await worker.fetch(request(path+'?x=1'),env)).status).toBe(400);
+  expect((await worker.fetch(new Request(publicOrigin+path,{method:'POST',body:'{}'}),env)).status).toBe(403);
+  expect(upstream).not.toHaveBeenCalled();
+});
+
+it('serve a tela de integrações pelo shell', async () => {
+  const upstream=transport();
+  assets.fetch.mockResolvedValue(new Response('shell'));
+  expect((await worker.fetch(request('/conta/integracoes'),env)).status).toBe(200);
+  expect(upstream).not.toHaveBeenCalled();
+});
