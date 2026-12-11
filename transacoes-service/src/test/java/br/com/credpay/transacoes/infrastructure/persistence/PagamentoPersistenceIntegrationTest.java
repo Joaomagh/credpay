@@ -58,6 +58,10 @@ class PagamentoPersistenceIntegrationTest {
     static class Relogio {
         @Bean
         Clock clock() { return Clock.systemUTC(); }
+
+        /** Cota sem limite aqui; a contagem real é coberta em ContagemContaJdbcIntegrationTest. */
+        @Bean
+        br.com.credpay.transacoes.application.LimitesConta limites() { return (conta, recurso) -> { }; }
     }
 
     @Container

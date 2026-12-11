@@ -27,7 +27,13 @@ class ProcessamentoPagamentosTest {
     private final LedgerEmMemoria ledger = new LedgerEmMemoria();
     private final List<Pagamento> avisados = new ArrayList<>();
     private final ProcessamentoPagamentos processamento =
-            new ProcessamentoPagamentos(fila, ledger, avisados::add, Clock.fixed(AGORA, ZoneOffset.UTC));
+            new ProcessamentoPagamentos(fila, ledger, new EventosWebhook() {
+                @Override
+                public void pagamentoDecidido(Pagamento decidido) { avisados.add(decidido); }
+
+                @Override
+                public void pagamentoEstornado(Pagamento estornado) { throw new UnsupportedOperationException(); }
+            }, Clock.fixed(AGORA, ZoneOffset.UTC));
 
     @Test
     void aprovaOPendenteELancaPartidasDobradasUmaVez() {
@@ -95,6 +101,11 @@ class ProcessamentoPagamentosTest {
         @Override
         public void lancarAprovacao(UUID contaId, UUID pagamentoId, List<LancamentoLedger> lancamentos, Instant instante) {
             transacoes.add(new Lancada(contaId, pagamentoId, lancamentos, instante));
+        }
+
+        @Override
+        public void lancarEstorno(UUID contaId, UUID pagamentoId, List<LancamentoLedger> lancamentos, Instant instante) {
+            throw new UnsupportedOperationException();
         }
     }
 }

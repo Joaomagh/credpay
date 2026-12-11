@@ -22,6 +22,7 @@ import br.com.credpay.transacoes.application.ProcessamentoPagamentos;
 import br.com.credpay.transacoes.domain.ChaveIdempotencia;
 import br.com.credpay.transacoes.domain.ContaLedger;
 import br.com.credpay.transacoes.domain.LancamentoLedger;
+import br.com.credpay.transacoes.domain.Pagamento;
 import br.com.credpay.transacoes.domain.PedidoPagamento;
 import br.com.credpay.transacoes.domain.SituacaoPagamento;
 import org.junit.jupiter.api.Test;
@@ -67,6 +68,10 @@ class ProcessamentoPagamentosIntegrationTest {
 
         @Bean
         tools.jackson.databind.ObjectMapper json() { return tools.jackson.databind.json.JsonMapper.builder().build(); }
+
+        /** Cota sem limite aqui; a contagem real é coberta em ContagemContaJdbcIntegrationTest. */
+        @Bean
+        br.com.credpay.transacoes.application.LimitesConta limites() { return (conta, recurso) -> { }; }
     }
 
     @Container
@@ -212,6 +217,61 @@ class ProcessamentoPagamentosIntegrationTest {
                 .isInstanceOf(DataAccessException.class);
         assertThatThrownBy(() -> jdbc.update(
                 "UPDATE pagamentos SET situacao = 'PENDENTE', decidido_em = now() WHERE id = ?", criado.id()))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void estornosSimultaneosDoMesmoPagamentoGeramUmEstornoQueZeraOSaldoEAvisaUmaVez() throws Exception {
+        var conta = conta();
+        jdbc.update("INSERT INTO webhooks_conta (conta_id, url, segredo, atualizado_em) VALUES (?, ?, ?, now())",
+                conta, "https://pedidos.exemplo.com/w", "whsec_" + "s".repeat(43));
+        var criado = pagamentos.criar(conta, new ChaveIdempotencia("estorno"), new PedidoPagamento(7550, null));
+        while (processamento.processarProximo()) { /* esvazia a fila */ }
+        var largada = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(6);
+        var resultados = new ArrayList<Pagamento>();
+        try {
+            var tarefas = new ArrayList<Future<Pagamento>>();
+            for (int t = 0; t < 6; t++) {
+                tarefas.add(executor.submit((Callable<Pagamento>) () -> {
+                    largada.await();
+                    return pagamentos.estornar(conta, criado.id());
+                }));
+            }
+            largada.countDown();
+            for (var tarefa : tarefas) { resultados.add(tarefa.get(60, TimeUnit.SECONDS)); }
+        } finally {
+            executor.shutdownNow();
+        }
+
+        assertThat(resultados).allSatisfy(r -> assertThat(r.situacao()).isEqualTo(SituacaoPagamento.ESTORNADO));
+        assertThat(resultados).extracting(Pagamento::estornadoEm).containsOnly(resultados.get(0).estornadoEm());
+        assertThat(pagamentos.buscar(conta, criado.id()).estornadoEm()).isEqualTo(resultados.get(0).estornadoEm());
+        assertThat(jdbc.queryForList("SELECT tipo FROM transacoes_ledger WHERE pagamento_id = ? ORDER BY tipo",
+                String.class, criado.id())).containsExactly("APROVACAO", "ESTORNO");
+        assertThat(jdbc.queryForObject("""
+                SELECT sum(credito) - sum(debito) FROM lancamentos WHERE conta_id = ? AND conta_ledger = 'LOJISTA_A_RECEBER'
+                """, BigDecimal.class, conta)).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(jdbc.queryForList("SELECT evento FROM entregas_webhook WHERE pagamento_id = ? ORDER BY evento",
+                String.class, criado.id())).containsExactly("pagamento.aprovado", "pagamento.estornado");
+    }
+
+    @Test
+    void bancoRecusaEstornoSemInstanteOuAntesDaDecisaoESegundoEstornoNoLedger() {
+        var conta = conta();
+        var criado = pagamentos.criar(conta, new ChaveIdempotencia("guarda"), new PedidoPagamento(5000, null));
+        while (processamento.processarProximo()) { /* esvazia a fila */ }
+
+        assertThatThrownBy(() -> jdbc.update("UPDATE pagamentos SET situacao = 'ESTORNADO' WHERE id = ?", criado.id()))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("""
+                UPDATE pagamentos SET situacao = 'ESTORNADO', estornado_em = decidido_em - interval '1 second' WHERE id = ?
+                """, criado.id())).isInstanceOf(DataIntegrityViolationException.class);
+        pagamentos.estornar(conta, criado.id());
+        var linhas = List.of(LancamentoLedger.debito(ContaLedger.LOJISTA_A_RECEBER, new BigDecimal("50.00")),
+                LancamentoLedger.credito(ContaLedger.PAGADORES_EXTERNOS, new BigDecimal("50.00")));
+        assertThatThrownBy(() -> new TransactionTemplate(transacoes).executeWithoutResult(status ->
+                ledger.lancarEstorno(conta, criado.id(), linhas, Instant.now())))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 

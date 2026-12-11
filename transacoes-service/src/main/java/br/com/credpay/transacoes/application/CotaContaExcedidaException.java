@@ -9,6 +9,7 @@ public class CotaContaExcedidaException extends RuntimeException {
         super(switch (recurso) {
             case CLIENTES -> "Limite da demonstração: até " + limite + " clientes por conta.";
             case COBRANCAS -> "Limite da demonstração: até " + limite + " cobranças por conta.";
+            case PAGAMENTOS -> "Limite da demonstração: até " + limite + " pagamentos por conta.";
         });
         this.recurso = recurso;
         this.limite = limite;

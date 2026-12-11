@@ -28,7 +28,7 @@ class CotasDemoTest {
 
     @Test
     void exigirVaga_deveAceitarAteUmAbaixoDoLimite() {
-        var cotas = new CotasDemo(contagem(Map.of(Recurso.CLIENTES, 9L, Recurso.COBRANCAS, 29L)), 10, 30);
+        var cotas = new CotasDemo(contagem(Map.of(Recurso.CLIENTES, 9L, Recurso.COBRANCAS, 29L)), 10, 30, 100);
 
         assertThatCode(() -> cotas.exigirVaga(CONTA, Recurso.CLIENTES)).doesNotThrowAnyException();
         assertThatCode(() -> cotas.exigirVaga(CONTA, Recurso.COBRANCAS)).doesNotThrowAnyException();
@@ -37,7 +37,8 @@ class CotasDemoTest {
 
     @Test
     void exigirVaga_deveRecusarAoAtingirOLimiteDeCadaRecurso() {
-        var cotas = new CotasDemo(contagem(Map.of(Recurso.CLIENTES, 10L, Recurso.COBRANCAS, 30L)), 10, 30);
+        var cotas = new CotasDemo(contagem(Map.of(Recurso.CLIENTES, 10L, Recurso.COBRANCAS, 30L,
+                Recurso.PAGAMENTOS, 100L)), 10, 30, 100);
 
         assertThatThrownBy(() -> cotas.exigirVaga(CONTA, Recurso.CLIENTES))
                 .isInstanceOfSatisfying(CotaContaExcedidaException.class, erro -> {
@@ -47,11 +48,14 @@ class CotasDemoTest {
         assertThatThrownBy(() -> cotas.exigirVaga(CONTA, Recurso.COBRANCAS))
                 .isInstanceOf(CotaContaExcedidaException.class)
                 .hasMessage("Limite da demonstração: até 30 cobranças por conta.");
+        assertThatThrownBy(() -> cotas.exigirVaga(CONTA, Recurso.PAGAMENTOS))
+                .isInstanceOf(CotaContaExcedidaException.class)
+                .hasMessage("Limite da demonstração: até 100 pagamentos por conta.");
     }
 
     @Test
     void exigirVaga_semLimiteConfigurado_naoDeveConsultarBanco() {
-        var cotas = new CotasDemo(contagem(Map.of()), Integer.MAX_VALUE, Integer.MAX_VALUE);
+        var cotas = new CotasDemo(contagem(Map.of()), Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);
 
         cotas.exigirVaga(CONTA, Recurso.CLIENTES);
         cotas.exigirVaga(CONTA, Recurso.COBRANCAS);
@@ -61,9 +65,11 @@ class CotasDemoTest {
 
     @Test
     void criar_deveRecusarLimiteNaoPositivo() {
-        assertThatThrownBy(() -> new CotasDemo(contagem(Map.of()), 0, 30))
+        assertThatThrownBy(() -> new CotasDemo(contagem(Map.of()), 0, 30, 100))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new CotasDemo(contagem(Map.of()), 10, -1))
+        assertThatThrownBy(() -> new CotasDemo(contagem(Map.of()), 10, -1, 100))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new CotasDemo(contagem(Map.of()), 10, 30, 0))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

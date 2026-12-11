@@ -21,14 +21,24 @@ class LedgerJdbcRepository implements LedgerRepository {
 
     @Override
     public void lancarAprovacao(UUID contaId, UUID pagamentoId, List<LancamentoLedger> lancamentos, Instant instante) {
+        lancar("APROVACAO", contaId, pagamentoId, lancamentos, instante);
+    }
+
+    @Override
+    public void lancarEstorno(UUID contaId, UUID pagamentoId, List<LancamentoLedger> lancamentos, Instant instante) {
+        lancar("ESTORNO", contaId, pagamentoId, lancamentos, instante);
+    }
+
+    private void lancar(String tipo, UUID contaId, UUID pagamentoId, List<LancamentoLedger> lancamentos,
+            Instant instante) {
         if (lancamentos.isEmpty()) {
             throw new IllegalArgumentException("transação do ledger sem lançamentos");
         }
         var transacao = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO transacoes_ledger (id, conta_id, pagamento_id, tipo, criada_em)
-                VALUES (?, ?, ?, 'APROVACAO', ?)
-                """, transacao, contaId, pagamentoId, OffsetDateTime.ofInstant(instante, ZoneOffset.UTC));
+                VALUES (?, ?, ?, ?, ?)
+                """, transacao, contaId, pagamentoId, tipo, OffsetDateTime.ofInstant(instante, ZoneOffset.UTC));
         // Um único INSERT: o gatilho do banco confere que débitos e créditos fecham ao fim dele.
         var parametros = new ArrayList<Object>();
         for (var lancamento : lancamentos) {

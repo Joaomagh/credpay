@@ -1,5 +1,6 @@
 package br.com.credpay.transacoes.infrastructure.persistence;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
@@ -28,13 +29,22 @@ class EventosWebhookJdbc implements EventosWebhook {
 
     @Override
     public void pagamentoDecidido(Pagamento decidido) {
+        agendar(decidido, decidido.situacao() == SituacaoPagamento.APROVADO ? "pagamento.aprovado" : "pagamento.recusado",
+                decidido.decididoEm());
+    }
+
+    @Override
+    public void pagamentoEstornado(Pagamento estornado) {
+        agendar(estornado, "pagamento.estornado", estornado.estornadoEm());
+    }
+
+    private void agendar(Pagamento decidido, String evento, Instant quando) {
         var configurado = !jdbc.queryForList("SELECT 1 FROM webhooks_conta WHERE conta_id = ?", Integer.class,
                 decidido.contaId()).isEmpty();
         if (!configurado) {
             return;
         }
         var id = UUID.randomUUID();
-        var evento = decidido.situacao() == SituacaoPagamento.APROVADO ? "pagamento.aprovado" : "pagamento.recusado";
         // Corpo congelado no momento do evento: reenvios mandam exatamente os mesmos bytes assinados.
         var dados = new LinkedHashMap<String, Object>();
         dados.put("id", decidido.id().toString());
@@ -44,12 +54,15 @@ class EventosWebhookJdbc implements EventosWebhook {
         dados.put("referenciaExterna", decidido.pedido().referenciaExterna());
         dados.put("criadoEm", decidido.criadoEm().toString());
         dados.put("decididoEm", decidido.decididoEm().toString());
+        if (decidido.estornadoEm() != null) {
+            dados.put("estornadoEm", decidido.estornadoEm().toString());
+        }
         var envelope = new LinkedHashMap<String, Object>();
         envelope.put("id", id.toString());
         envelope.put("evento", evento);
-        envelope.put("criadoEm", decidido.decididoEm().toString());
+        envelope.put("criadoEm", quando.toString());
         envelope.put("dados", dados);
-        var instante = OffsetDateTime.ofInstant(decidido.decididoEm(), ZoneOffset.UTC);
+        var instante = OffsetDateTime.ofInstant(quando, ZoneOffset.UTC);
         jdbc.update("""
                 INSERT INTO entregas_webhook (id, conta_id, pagamento_id, evento, corpo, situacao, tentativas,
                                               proxima_tentativa_em, criada_em, atualizada_em)

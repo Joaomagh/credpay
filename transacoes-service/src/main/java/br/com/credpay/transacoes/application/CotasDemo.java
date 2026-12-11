@@ -15,21 +15,28 @@ class CotasDemo implements LimitesConta {
     private final ContagemConta contagem;
     private final int clientes;
     private final int cobrancas;
+    private final int pagamentos;
 
     CotasDemo(ContagemConta contagem,
             @Value("${credpay.demo.cotas.clientes:" + Integer.MAX_VALUE + "}") int clientes,
-            @Value("${credpay.demo.cotas.cobrancas:" + Integer.MAX_VALUE + "}") int cobrancas) {
-        if (clientes < 1 || cobrancas < 1) {
+            @Value("${credpay.demo.cotas.cobrancas:" + Integer.MAX_VALUE + "}") int cobrancas,
+            @Value("${credpay.demo.cotas.pagamentos:" + Integer.MAX_VALUE + "}") int pagamentos) {
+        if (clientes < 1 || cobrancas < 1 || pagamentos < 1) {
             throw new IllegalArgumentException("cotas da demonstração devem ser positivas");
         }
         this.contagem = contagem;
         this.clientes = clientes;
         this.cobrancas = cobrancas;
+        this.pagamentos = pagamentos;
     }
 
     @Override
     public void exigirVaga(UUID contaId, Recurso recurso) {
-        int limite = recurso == Recurso.CLIENTES ? clientes : cobrancas;
+        int limite = switch (recurso) {
+            case CLIENTES -> clientes;
+            case COBRANCAS -> cobrancas;
+            case PAGAMENTOS -> pagamentos;
+        };
         if (limite == Integer.MAX_VALUE) {
             return;
         }

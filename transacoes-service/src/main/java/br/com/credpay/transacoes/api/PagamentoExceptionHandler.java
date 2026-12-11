@@ -1,6 +1,8 @@
 package br.com.credpay.transacoes.api;
 
 import br.com.credpay.transacoes.application.ConflitoIdempotenciaException;
+import br.com.credpay.transacoes.application.CotaContaExcedidaException;
+import br.com.credpay.transacoes.application.EstornoNaoPermitidoException;
 import br.com.credpay.transacoes.application.PagamentoNaoEncontradoException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -47,6 +49,16 @@ class PagamentoExceptionHandler extends CorpoJsonLimitadoAdvice {
 
     @ExceptionHandler(ConflitoIdempotenciaException.class)
     ProblemDetail conflito(ConflitoIdempotenciaException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler(CotaContaExcedidaException.class)
+    ProblemDetail cota(CotaContaExcedidaException exception) {
+        return CotaProblema.de(exception);
+    }
+
+    @ExceptionHandler(EstornoNaoPermitidoException.class)
+    ProblemDetail estornoNaoPermitido(EstornoNaoPermitidoException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }
 

@@ -28,6 +28,7 @@ class ContagemContaJdbc implements ContagemConta {
         var sql = switch (recurso) {
             case CLIENTES -> "SELECT count(*) FROM clientes WHERE conta_id = ?";
             case COBRANCAS -> "SELECT count(*) FROM cobrancas WHERE conta_id = ?";
+            case PAGAMENTOS -> "SELECT count(*) FROM pagamentos WHERE conta_id = ?";
         };
         return jdbc.queryForObject(sql, Long.class, contaId);
     }

@@ -42,6 +42,7 @@ credpay:
     cotas:
       clientes: 10
       cobrancas: 30
+      pagamentos: 100
     # Contas sem login há 7 dias são apagadas com seus dados (expurgo de hora em hora).
     expurgo:
       inatividade: P7D

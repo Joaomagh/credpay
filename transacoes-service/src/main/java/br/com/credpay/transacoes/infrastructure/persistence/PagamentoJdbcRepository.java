@@ -19,7 +19,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 class PagamentoJdbcRepository implements PagamentoRepository, FilaPagamentos {
     private static final String SELECT = """
-            SELECT id, conta_id, valor, referencia_externa, situacao, criado_em, decidido_em FROM pagamentos
+            SELECT id, conta_id, valor, referencia_externa, situacao, criado_em, decidido_em, estornado_em FROM pagamentos
             """;
     /** O banco guarda reais com duas casas; o contrato volta a centavos sem arredondar. */
     private static final RowMapper<Pagamento> PAGAMENTO = (rs, linha) -> new Pagamento(
@@ -27,7 +27,8 @@ class PagamentoJdbcRepository implements PagamentoRepository, FilaPagamentos {
             new PedidoPagamento(rs.getBigDecimal("valor").movePointRight(2).longValueExact(),
                     rs.getString("referencia_externa")),
             SituacaoPagamento.valueOf(rs.getString("situacao")),
-            rs.getObject("criado_em", OffsetDateTime.class).toInstant(), instante(rs.getObject("decidido_em", OffsetDateTime.class)));
+            rs.getObject("criado_em", OffsetDateTime.class).toInstant(), instante(rs.getObject("decidido_em", OffsetDateTime.class)),
+            instante(rs.getObject("estornado_em", OffsetDateTime.class)));
 
     private final JdbcTemplate jdbc;
 
@@ -59,6 +60,22 @@ class PagamentoJdbcRepository implements PagamentoRepository, FilaPagamentos {
     @Override
     public Optional<Pagamento> buscarPorId(UUID contaId, UUID pagamentoId) {
         return jdbc.query(SELECT + "WHERE conta_id = ? AND id = ?", PAGAMENTO, contaId, pagamentoId).stream().findFirst();
+    }
+
+    @Override
+    public Optional<Pagamento> bloquearPorId(UUID contaId, UUID pagamentoId) {
+        return jdbc.query(SELECT + "WHERE conta_id = ? AND id = ? FOR UPDATE", PAGAMENTO, contaId, pagamentoId)
+                .stream().findFirst();
+    }
+
+    @Override
+    public void registrarEstorno(Pagamento estornado) {
+        int alteradas = jdbc.update("""
+                UPDATE pagamentos SET situacao = 'ESTORNADO', estornado_em = ? WHERE id = ? AND situacao = 'APROVADO'
+                """, OffsetDateTime.ofInstant(estornado.estornadoEm(), ZoneOffset.UTC), estornado.id());
+        if (alteradas != 1) {
+            throw new IllegalStateException("pagamento não está mais aprovado");
+        }
     }
 
     /** SKIP LOCKED: processadores simultâneos pegam pendentes diferentes em vez de esperar um pelo outro. */

@@ -9,7 +9,7 @@ import java.util.UUID;
 @FunctionalInterface
 public interface LimitesConta {
 
-    enum Recurso { CLIENTES, COBRANCAS }
+    enum Recurso { CLIENTES, COBRANCAS, PAGAMENTOS }
 
     /** Lança {@link CotaContaExcedidaException} se a conta já atingiu o limite do recurso. */
     void exigirVaga(UUID contaId, Recurso recurso);

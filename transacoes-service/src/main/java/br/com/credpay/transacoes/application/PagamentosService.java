@@ -20,12 +20,18 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class PagamentosService implements Pagamentos {
     private final PagamentoRepository repository;
+    private final LimitesConta limites;
+    private final LedgerRepository ledger;
+    private final EventosWebhook webhooks;
     private final Clock relogio;
     private final ApplicationEventPublisher eventos;
 
-    PagamentosService(PagamentoRepository repository, @Qualifier("clock") Clock relogio,
-                      ApplicationEventPublisher eventos) {
+    PagamentosService(PagamentoRepository repository, LimitesConta limites, LedgerRepository ledger,
+                      EventosWebhook webhooks, @Qualifier("clock") Clock relogio, ApplicationEventPublisher eventos) {
         this.repository = repository;
+        this.limites = limites;
+        this.ledger = ledger;
+        this.webhooks = webhooks;
         this.relogio = relogio;
         this.eventos = eventos;
     }
@@ -43,6 +49,8 @@ class PagamentosService implements Pagamentos {
             if (!original.pedido().equals(pedido)) { throw new ConflitoIdempotenciaException(); }
             return original;
         }
+        // Depois da busca pela chave: repetir um pedido já gravado nunca esbarra na cota.
+        limites.exigirVaga(contaId, LimitesConta.Recurso.PAGAMENTOS);
         var pagamento = new Pagamento(UUID.randomUUID(), contaId, pedido, SituacaoPagamento.PENDENTE,
                 relogio.instant().truncatedTo(ChronoUnit.MICROS));
         repository.inserir(chave, pagamento);
@@ -57,5 +65,26 @@ class PagamentosService implements Pagamentos {
             throw new IllegalArgumentException("conta e pagamento devem ser informados");
         }
         return repository.buscarPorId(contaId, pagamentoId).orElseThrow(PagamentoNaoEncontradoException::new);
+    }
+
+    @Override
+    @Transactional
+    public Pagamento estornar(UUID contaId, UUID pagamentoId) {
+        if (contaId == null || pagamentoId == null) {
+            throw new IllegalArgumentException("conta e pagamento devem ser informados");
+        }
+        // A trava da linha enfileira estornos simultâneos: o segundo já lê ESTORNADO e só devolve o resultado.
+        var atual = repository.bloquearPorId(contaId, pagamentoId).orElseThrow(PagamentoNaoEncontradoException::new);
+        if (atual.situacao() == SituacaoPagamento.ESTORNADO) {
+            return atual;
+        }
+        if (atual.situacao() != SituacaoPagamento.APROVADO) {
+            throw new EstornoNaoPermitidoException(atual.situacao());
+        }
+        var estornado = atual.estornar(relogio.instant().truncatedTo(ChronoUnit.MICROS));
+        repository.registrarEstorno(estornado);
+        ledger.lancarEstorno(contaId, pagamentoId, estornado.lancamentosDoEstorno(), estornado.estornadoEm());
+        webhooks.pagamentoEstornado(estornado);
+        return estornado;
     }
 }
