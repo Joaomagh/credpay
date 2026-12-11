@@ -17,7 +17,7 @@
 - [x] G02: decisão assíncrona (SKIP LOCKED, aviso pós-commit para o Neon poder suspender) e ledger em partidas dobradas com garantias no banco (spec§9.213).
 - [x] G03: webhook com HMAC, 3 tentativas, SSRF no DNS e tela de integrações (spec§9.214).
 - [x] G04 (código): estorno total idempotente, cota de pagamentos e /v1 no Worker (spec§9.215). Falta o curl público após merge e deploy.
-- [ ] G05 → G06. Detalhes no BACKLOG.
+- [x] G05/G06 (código local): repositório `credpay-pedidos` com saga, webhook idempotente, estorno por recusa do restaurante e Compose dos dois sistemas com seed (spec§9.216). Falta João aprovar a criação do repositório no GitHub; CI do Compose depende do G04 em main.
 
 ## Publicação gratuita (M0 aprovado em04/12) — concluída
 

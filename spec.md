@@ -4130,6 +4130,15 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - **Verificação local:** domínio do estorno 4/4, serviço 12/12, API 35/35, cotas 4/4, Worker 167/167 (cobertura de linhas 98,99%), typecheck do edge e do app ok. Suíte Java sem Docker: 913 verdes. No CI: estornos simultâneos (6 threads, um único `ESTORNO`, saldo a receber zerado, um único evento), guardas do V24, contagem de pagamentos na cota.
 - **Pendente:** o `curl` na URL pública depende do merge na `main` e do deploy (Render faz deploy automático da `main`).
 
+### 9.216 Sistema de pedidos que consome o gateway e demonstração dos dois sistemas — G05/G06, 11/12/2026
+
+- **Repositório separado** `credpay-pedidos` (local; criação no GitHub depende de João): restaurante fictício que é o lojista do CredPay. Java 21, Boot 4, RestClient, JdbcTemplate, PostgreSQL/Flyway. Nenhum código do CredPay é compartilhado: o contrato é só a API `/v1` e o webhook.
+- **Saga:** pedido salvo como `AGUARDANDO_PAGAMENTO` antes de chamar o CredPay; HTTP sempre fora das transações do banco. Falha do gateway devolve 503 e deixa o pedido sem pagamento; `POST /pedidos/{id}/cobranca` repete com a mesma `Idempotency-Key: pedido-<id>` e reencontra o mesmo pagamento. Recusa do restaurante (`POST /pedidos/{id}/recusa`) grava `ESTORNO_SOLICITADO`, pede o estorno e só então marca `ESTORNADO` (compensação; repetir é seguro porque o estorno do CredPay é idempotente).
+- **Webhook:** assinatura conferida sobre os bytes recebidos (HMAC-SHA256 de `t.corpo`, janela de 5 min, comparação em tempo constante) antes de ler o JSON; 401 sem tocar no pedido. Só campos do corpo assinado são usados (`id` da entrega, `dados.id`, `dados.referenciaExterna`). Entrega registrada em `webhooks_recebidos` com `ON CONFLICT DO NOTHING` na mesma transação que muda o pedido, com `FOR UPDATE` no pedido: reenvio ou entregas simultâneas aplicam uma vez. Evento de outro pagamento ou pedido desconhecido é ignorado com log e 204 (o CredPay não precisa reenviar).
+- **Banco:** constraints de faixa de valor, situação válida e pedido decidido sempre com pagamento; `pagamento_id` único.
+- **G06:** `compose.yaml` do repositório de pedidos constrói o CredPay do repositório público (`infra/render/transacoes.Dockerfile`, perfil `sessao-demo`, sem as travas da hospedagem pública) e um passo `credpay-seed` cria conta fictícia, chave `cp_test_` e webhook `http://pedidos:8090`, gravando chave/segredo só num volume lido como `configtree`. `credpay.webhooks.permitir-rede-local=true` vale só nessa rede; a instância pública continua exigindo HTTPS público. `demo/smoke.sh` cobre confirmado, cancelado (acima de R$ 1.000,00) e estornado; o job *Two-system demo* do CI repete o caminho do zero.
+- **Evidência local:** 49 testes verdes sem Docker (domínio 11, assinatura 14, serviço 8, API 12, cliente HTTP 4 com MockRestServiceServer); `PedidosFluxoIntegrationTest` (4, Testcontainers) e o Compose só rodam no CI, que depende do repositório no GitHub e do G04 em main. Sem alegação de execução remota até lá.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 
