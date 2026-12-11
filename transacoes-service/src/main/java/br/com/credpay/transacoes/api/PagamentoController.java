@@ -76,11 +76,12 @@ class PagamentoController {
         }
     }
 
-    record Resposta(UUID id, String status, long valor, String moeda, String referenciaExterna, Instant criadoEm) {
+    record Resposta(UUID id, String status, long valor, String moeda, String referenciaExterna, Instant criadoEm,
+                    Instant decididoEm) {
         static Resposta de(Pagamento pagamento) {
             var pedido = pagamento.pedido();
             return new Resposta(pagamento.id(), pagamento.situacao().name(), pedido.valorCentavos(), "BRL",
-                    pedido.referenciaExterna(), pagamento.criadoEm());
+                    pedido.referenciaExterna(), pagamento.criadoEm(), pagamento.decididoEm());
         }
     }
 }

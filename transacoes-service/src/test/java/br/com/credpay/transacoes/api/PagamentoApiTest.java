@@ -154,7 +154,18 @@ class PagamentoApiTest {
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.status").value("PENDENTE"))
                 .andExpect(jsonPath("$.valor").value(5000))
-                .andExpect(jsonPath("$.referenciaExterna").isEmpty());
+                .andExpect(jsonPath("$.referenciaExterna").isEmpty())
+                .andExpect(jsonPath("$.decididoEm").isEmpty());
+    }
+
+    @Test
+    void consultaDePagamentoDecididoTrazSituacaoEInstante() throws Exception {
+        when(pagamentos.buscar(CONTA, PAGAMENTO)).thenReturn(pagamento(null).decidir(CRIADO.plusSeconds(2)));
+
+        mvc.perform(get("/v1/pagamentos/" + PAGAMENTO).header("Authorization", "Bearer " + CHAVE))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APROVADO"))
+                .andExpect(jsonPath("$.decididoEm").value("2026-12-11T13:00:02.123456Z"));
     }
 
     @Test

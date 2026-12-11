@@ -86,10 +86,18 @@ class AtividadeContasJdbcIntegrationTest {
                 "https://accounts.google.com", "sujeito-" + inativa, inativa);
         jdbc.update("INSERT INTO chaves_api (conta_id, prefixo, hash, criada_em) VALUES (?, 'cp_test_AAAA', ?, now())",
                 inativa, "c".repeat(64));
+        var pagamento = UUID.randomUUID();
+        var transacaoLedger = UUID.randomUUID();
         jdbc.update("""
-                INSERT INTO pagamentos (id, conta_id, chave_idempotencia, valor, moeda, situacao, criado_em)
-                VALUES (?, ?, 'pedido-1', 50.00, 'BRL', 'PENDENTE', now())
-                """, UUID.randomUUID(), inativa);
+                INSERT INTO pagamentos (id, conta_id, chave_idempotencia, valor, moeda, situacao, criado_em, decidido_em)
+                VALUES (?, ?, 'pedido-1', 50.00, 'BRL', 'APROVADO', now(), now())
+                """, pagamento, inativa);
+        jdbc.update("INSERT INTO transacoes_ledger (id, conta_id, pagamento_id, tipo, criada_em) VALUES (?, ?, ?, 'APROVACAO', now())",
+                transacaoLedger, inativa, pagamento);
+        jdbc.update("""
+                INSERT INTO lancamentos (transacao_id, conta_id, conta_ledger, debito, credito)
+                VALUES (?, ?, 'PAGADORES_EXTERNOS', 50.00, 0.00), (?, ?, 'LOJISTA_A_RECEBER', 0.00, 50.00)
+                """, transacaoLedger, inativa, transacaoLedger, inativa);
         var ativa = conta(LIMITE.plusSeconds(1));
         var clienteAtivo = cliente(ativa);
         cobranca(ativa, clienteAtivo);
@@ -107,6 +115,8 @@ class AtividadeContasJdbcIntegrationTest {
         assertThat(contar("identidades_externas", "conta_id", inativa)).isZero();
         assertThat(contar("chaves_api", "conta_id", inativa)).isZero();
         assertThat(contar("pagamentos", "conta_id", inativa)).isZero();
+        assertThat(contar("transacoes_ledger", "conta_id", inativa)).isZero();
+        assertThat(contar("lancamentos", "conta_id", inativa)).isZero();
         assertThat(contar("contas", "id", ativa)).isEqualTo(1);
         assertThat(contar("clientes", "conta_id", ativa)).isEqualTo(1);
         assertThat(contar("cobrancas", "conta_id", ativa)).isEqualTo(1);
@@ -162,6 +172,8 @@ class AtividadeContasJdbcIntegrationTest {
             case "identidades_externas.conta_id" -> "SELECT count(*) FROM identidades_externas WHERE conta_id = ?";
             case "chaves_api.conta_id" -> "SELECT count(*) FROM chaves_api WHERE conta_id = ?";
             case "pagamentos.conta_id" -> "SELECT count(*) FROM pagamentos WHERE conta_id = ?";
+            case "transacoes_ledger.conta_id" -> "SELECT count(*) FROM transacoes_ledger WHERE conta_id = ?";
+            case "lancamentos.conta_id" -> "SELECT count(*) FROM lancamentos WHERE conta_id = ?";
             default -> throw new IllegalArgumentException(tabela);
         };
         return jdbc.queryForObject(sql, Integer.class, conta);

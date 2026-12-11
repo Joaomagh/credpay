@@ -1,10 +1,12 @@
 package br.com.credpay.transacoes.infrastructure.persistence;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 
+import br.com.credpay.transacoes.application.FilaPagamentos;
 import br.com.credpay.transacoes.application.PagamentoRepository;
 import br.com.credpay.transacoes.domain.ChaveIdempotencia;
 import br.com.credpay.transacoes.domain.Pagamento;
@@ -15,9 +17,9 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 @Repository
-class PagamentoJdbcRepository implements PagamentoRepository {
+class PagamentoJdbcRepository implements PagamentoRepository, FilaPagamentos {
     private static final String SELECT = """
-            SELECT id, conta_id, valor, referencia_externa, situacao, criado_em FROM pagamentos
+            SELECT id, conta_id, valor, referencia_externa, situacao, criado_em, decidido_em FROM pagamentos
             """;
     /** O banco guarda reais com duas casas; o contrato volta a centavos sem arredondar. */
     private static final RowMapper<Pagamento> PAGAMENTO = (rs, linha) -> new Pagamento(
@@ -25,7 +27,7 @@ class PagamentoJdbcRepository implements PagamentoRepository {
             new PedidoPagamento(rs.getBigDecimal("valor").movePointRight(2).longValueExact(),
                     rs.getString("referencia_externa")),
             SituacaoPagamento.valueOf(rs.getString("situacao")),
-            rs.getObject("criado_em", OffsetDateTime.class).toInstant());
+            rs.getObject("criado_em", OffsetDateTime.class).toInstant(), instante(rs.getObject("decidido_em", OffsetDateTime.class)));
 
     private final JdbcTemplate jdbc;
 
@@ -57,5 +59,28 @@ class PagamentoJdbcRepository implements PagamentoRepository {
     @Override
     public Optional<Pagamento> buscarPorId(UUID contaId, UUID pagamentoId) {
         return jdbc.query(SELECT + "WHERE conta_id = ? AND id = ?", PAGAMENTO, contaId, pagamentoId).stream().findFirst();
+    }
+
+    /** SKIP LOCKED: processadores simultâneos pegam pendentes diferentes em vez de esperar um pelo outro. */
+    @Override
+    public Optional<Pagamento> reservarProximoPendente() {
+        return jdbc.query(SELECT + """
+                WHERE situacao = 'PENDENTE' ORDER BY criado_em, id LIMIT 1 FOR UPDATE SKIP LOCKED
+                """, PAGAMENTO).stream().findFirst();
+    }
+
+    @Override
+    public void registrarDecisao(Pagamento decidido) {
+        int alteradas = jdbc.update("""
+                UPDATE pagamentos SET situacao = ?, decidido_em = ? WHERE id = ? AND situacao = 'PENDENTE'
+                """, decidido.situacao().name(), OffsetDateTime.ofInstant(decidido.decididoEm(), ZoneOffset.UTC),
+                decidido.id());
+        if (alteradas != 1) {
+            throw new IllegalStateException("pagamento não está mais pendente");
+        }
+    }
+
+    private static Instant instante(OffsetDateTime valor) {
+        return valor == null ? null : valor.toInstant();
     }
 }

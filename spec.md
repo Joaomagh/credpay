@@ -4098,6 +4098,15 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - **Fora do G01:** rota `/v1` no Worker e cota de pagamentos por conta ficam para o G04; a URL pública não muda.
 - **Verificação local:** domínio 33/33, serviços 12/12, HTTP 35/35 (`PagamentoApiTest`, `ChaveApiControllerTest`), `SessaoDemoPublicaTest` 10/10. Suíte: 805 testes sem Docker verdes; as 30 classes Testcontainers (incluindo `PagamentoPersistenceIntegrationTest`, com 10 threads e a mesma chave criando 1 linha) só rodam no CI.
 
+### 9.213 Decisão assíncrona e ledger em partidas dobradas — G02, 11/12/2026
+
+- **Fluxo:** `POST /v1/pagamentos` continua respondendo `202 PENDENTE`. Um agendador dentro do `transacoes-service` reserva o pendente mais antigo com `FOR UPDATE SKIP LOCKED`, decide (aprova até R$ 1.000,00, recusa acima) e, se aprovado, lança no ledger na **mesma transação** da mudança de situação. `GET` passa a mostrar `APROVADO`/`RECUSADO` e `decididoEm`.
+- **Ledger:** `transacoes_ledger` (uma por pagamento e tipo, `UNIQUE (pagamento_id, tipo)`) e `lancamentos` (uma linha por conta, exatamente um lado positivo, escala 2). A aprovação debita `PAGADORES_EXTERNOS` e credita `LOJISTA_A_RECEBER` da conta. Recusa não lança.
+- **Garantias no banco:** gatilho de instrução confere ao fim de cada `INSERT` que débitos = créditos por transação (as linhas de uma transação entram num único `INSERT`); gatilhos recusam `UPDATE` em `lancamentos` e `transacoes_ledger` (correção é lançamento novo); `CHECK` impede pagamento decidido sem instante ou de volta a `PENDENTE`; `registrarDecisao` só altera linha ainda pendente e falha caso contrário. O expurgo da conta inteira continua apagando ledger e pagamentos.
+- **Custo zero:** consultar o banco a cada 2 s impediria o Neon gratuito de suspender. O agendador só consulta quando avisado: o aviso nasce depois do commit da criação (`@TransactionalEventListener`), na partida (para pendentes de antes de um reinício) e numa varredura a cada 1 h. Lote cheio religa o aviso; falha vai para o log e espera novo aviso ou a varredura, sem laço.
+- **Fora do G02:** estorno (lançamento inverso) e webhook ficam no G03/G04.
+- **Verificação local:** domínio 6/6 (`PagamentoDecisaoTest`), serviço 3/3, agenda 6/6, API 31/31 e criação com aviso 6/6. Suíte sem Docker: 821 testes verdes. No CI (Testcontainers): `ProcessamentoPagamentosIntegrationTest` (6 processadores simultâneos sobre 30 pendentes, cada um decidido uma vez, 20 transações no ledger, todas fechando e saldo = soma aprovada; segunda aprovação recusada pelo UNIQUE; lançamento desbalanceado e edição recusados pelo banco) e expurgo estendido.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 

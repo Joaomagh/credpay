@@ -14,7 +14,8 @@
 - [x] README curto com link da demo e prints no tema claro (dados fictícios).
 - [x] Ensaio de contas instável: corpo lido na interceptação em vez de `response.json()` tardio (spec§9.211); comprovação depende de execuções do CI. Token Docker Hub do CI vencido (não bloqueia; renovar é com João).
 - [x] G01: chaves de API e `POST/GET /v1/pagamentos` com idempotência (spec§9.212). Rota `/v1` no Worker e cota de pagamentos ficam para o G04.
-- [ ] G02 decisão assíncrona e ledger → G03 → G04 → G05 → G06. Detalhes no BACKLOG.
+- [x] G02: decisão assíncrona (SKIP LOCKED, aviso pós-commit para o Neon poder suspender) e ledger em partidas dobradas com garantias no banco (spec§9.213).
+- [ ] G03 tela de integrações e webhook assinado → G04 → G05 → G06. Detalhes no BACKLOG.
 
 ## Publicação gratuita (M0 aprovado em04/12) — concluída
 
