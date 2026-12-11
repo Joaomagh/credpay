@@ -812,3 +812,57 @@ it('serve a tela de integrações pelo shell', async () => {
   expect((await worker.fetch(request('/conta/integracoes'),env)).status).toBe(200);
   expect(upstream).not.toHaveBeenCalled();
 });
+
+const v1Payment='/v1/pagamentos/11111111-1111-4111-8111-111111111111';
+const apiKey='Bearer cp_test_'+'a'.repeat(43);
+
+function serverCall(path: string, method = 'GET', body?: string, extra: Record<string, string> = {}) {
+  return new Request(publicOrigin + path, { method, body, headers: { Authorization: apiKey, ...extra } });
+}
+
+it('encaminha a API /v1 de outro sistema com Bearer e Idempotency-Key, sem Origin e sem cookie', async () => {
+  const upstream=transport(Response.json({id:v1Payment.split('/').at(-1),status:'PENDENTE'},
+    {status:202,headers:{Location:v1Payment}}));
+  const response=await worker.fetch(serverCall('/v1/pagamentos','POST','{"valor":5000}',{'Content-Type':'application/json',
+    'Idempotency-Key':'pedido-1042',Cookie:'JSESSIONID=painel'}),env);
+  expect(response.status).toBe(202);
+  expect(response.headers.get('Location')).toBe(v1Payment);
+  const forwarded=upstream.mock.calls[0][0] as Request;
+  expect(forwarded.url).toBe(apiOrigin+'/v1/pagamentos');
+  expect(forwarded.headers.get('Authorization')).toBe(apiKey);
+  expect(forwarded.headers.get('Idempotency-Key')).toBe('pedido-1042');
+  expect(forwarded.headers.get('Cookie')).toBeNull();
+  expect(forwarded.headers.get('X-CredPay-Origin')).toBe(originToken);
+});
+
+it('consulta e estorna pela /v1; estorno sem corpo não exige Content-Type', async () => {
+  const upstream=transport(Response.json({status:'ESTORNADO'}));
+  expect((await worker.fetch(serverCall(v1Payment),env)).status).toBe(200);
+  expect((await worker.fetch(serverCall(v1Payment+'/estorno','POST'),env)).status).toBe(200);
+  expect((upstream.mock.calls[1][0] as Request).url).toBe(apiOrigin+v1Payment+'/estorno');
+  upstream.mockClear();
+  expect((await worker.fetch(serverCall(v1Payment+'/estorno','POST','{"x":1}',{'Content-Type':'application/json'}),env))
+    .status).toBe(400);
+  expect(upstream).not.toHaveBeenCalled();
+});
+
+it('recusa na /v1 navegador de outro site, método, query e caminho fora do contrato', async () => {
+  const upstream=transport();
+  expect((await worker.fetch(serverCall(v1Payment,'GET',undefined,{Origin:'https://outro.example.invalid'}),env)).status).toBe(403);
+  expect((await worker.fetch(serverCall(v1Payment,'GET',undefined,{'Sec-Fetch-Site':'cross-site'}),env)).status).toBe(403);
+  const metodo=await worker.fetch(serverCall('/v1/pagamentos'),env);
+  expect(metodo.status).toBe(405);
+  expect(metodo.headers.get('Allow')).toBe('POST');
+  expect((await worker.fetch(serverCall(v1Payment+'?x=1'),env)).status).toBe(400);
+  expect((await worker.fetch(serverCall('/v1/pagamentos/nao-uuid'),env)).status).toBe(404);
+  expect((await worker.fetch(serverCall('/v1/outra'),env)).status).toBe(404);
+  expect(upstream).not.toHaveBeenCalled();
+});
+
+it('não devolve cookie pela /v1 nem repassa Authorization fora dela', async () => {
+  transport(new Response('{}',{headers:{'Set-Cookie':'JSESSIONID=x; Path=/; Secure; HttpOnly; SameSite=Lax'}}));
+  expect((await worker.fetch(serverCall(v1Payment),env)).status).toBe(502);
+  const upstream=transport(Response.json({itens:[],proximo:null}));
+  await worker.fetch(serverCall('/clientes'),env);
+  expect((upstream.mock.calls[0][0] as Request).headers.get('Authorization')).toBeNull();
+});
