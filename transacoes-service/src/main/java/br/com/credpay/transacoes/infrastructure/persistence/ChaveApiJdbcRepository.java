@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import br.com.credpay.transacoes.application.ChaveApiRepository;
+import br.com.credpay.transacoes.application.ChavesApi;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -24,6 +25,13 @@ class ChaveApiJdbcRepository implements ChaveApiRepository {
                 ON CONFLICT (conta_id) DO UPDATE
                 SET prefixo = EXCLUDED.prefixo, hash = EXCLUDED.hash, criada_em = EXCLUDED.criada_em
                 """, contaId, prefixo, hash, OffsetDateTime.ofInstant(criadaEm, ZoneOffset.UTC));
+    }
+
+    @Override
+    public Optional<ChavesApi.Resumo> resumo(UUID contaId) {
+        return jdbc.query("SELECT prefixo, criada_em FROM chaves_api WHERE conta_id = ?", (rs, linha) ->
+                new ChavesApi.Resumo(rs.getString("prefixo"), rs.getObject("criada_em", OffsetDateTime.class).toInstant()),
+                contaId).stream().findFirst();
     }
 
     @Override

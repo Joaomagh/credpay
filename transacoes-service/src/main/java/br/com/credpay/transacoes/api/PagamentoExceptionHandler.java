@@ -10,7 +10,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-@RestControllerAdvice(assignableTypes = {PagamentoController.class, ChaveApiController.class})
+@RestControllerAdvice(assignableTypes = {PagamentoController.class, ChaveApiController.class,
+        WebhookContaController.class})
 class PagamentoExceptionHandler extends CorpoJsonLimitadoAdvice {
 
     @ExceptionHandler(RequisicaoPagamentoInvalidaException.class)

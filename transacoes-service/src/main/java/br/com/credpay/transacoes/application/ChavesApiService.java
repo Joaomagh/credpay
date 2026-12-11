@@ -35,6 +35,12 @@ class ChavesApiService implements ChavesApi {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<Resumo> consultar(UUID contaId) {
+        return repository.resumo(contaId);
+    }
+
+    @Override
     @Transactional
     public Optional<UUID> autenticar(String textoChave) {
         var conta = ChaveApi.hashDe(textoChave).flatMap(repository::contaDoHash);

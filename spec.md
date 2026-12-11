@@ -4107,6 +4107,17 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - **Fora do G02:** estorno (lançamento inverso) e webhook ficam no G03/G04.
 - **Verificação local:** domínio 6/6 (`PagamentoDecisaoTest`), serviço 3/3, agenda 6/6, API 31/31 e criação com aviso 6/6. Suíte sem Docker: 821 testes verdes. No CI (Testcontainers): `ProcessamentoPagamentosIntegrationTest` (6 processadores simultâneos sobre 30 pendentes, cada um decidido uma vez, 20 transações no ledger, todas fechando e saldo = soma aprovada; segunda aprovação recusada pelo UNIQUE; lançamento desbalanceado e edição recusados pelo banco) e expurgo estendido.
 
+### 9.214 Webhook assinado com reenvio e defesa contra SSRF — G03 (backend), 11/12/2026
+
+- **Configuração:** `POST /conta/webhook` (sessão + CSRF) com `{"url"}` grava a URL e gera um segredo `whsec_…` mostrado só nessa resposta; configurar de novo troca o segredo. `GET /conta/webhook` mostra URL e data, sem o segredo. `GET /conta/chaves-api` mostra prefixo e data da chave ativa, sem o texto. URL fora da regra → 422; corpo fora do contrato → 400.
+- **Evento:** a decisão do pagamento grava a entrega (`entregas_webhook`, outbox) na mesma transação, só se a conta tiver webhook; corpo JSON congelado `{id, evento: pagamento.aprovado|pagamento.recusado, criadoEm, dados: {id, status, valor, moeda, referenciaExterna, criadoEm, decididoEm}}`; `UNIQUE (pagamento_id, evento)`.
+- **Envio:** `POST` com `CredPay-Evento`, `CredPay-Entrega` (id para o receptor deduplicar) e `CredPay-Assinatura: t=<epoch>,v1=<hex HMAC-SHA256 de "t.corpo">`. Só 2xx conta como entregue; 3 tentativas com 1 min entre elas e depois `FALHOU`. Reserva com `SKIP LOCKED` numa transação curta (tentativa contada, prazo de 30 s); o HTTP acontece fora dela.
+- **SSRF:** no cadastro, só `https`, sem usuário/senha/fragmento, sem `localhost` ou IP interno literal. No envio (barreira definitiva), o resolvedor de DNS do Apache HttpClient 5 recusa o host se **qualquer** endereço for interno (loopback, privado, link-local/metadados, CGNAT, ULA, multicast etc.) e a conexão usa exatamente os endereços validados, sem segunda consulta que um DNS rebinding pudesse trocar. Sem redirect, sem retry automático, sem cookies, tempo limite de 5 s e resposta fechada sem ler o corpo. `credpay.webhooks.permitir-rede-local=true` só para o Compose local.
+- **Dependência nova:** `org.apache.httpcomponents.client5:httpclient5` 5.5.2 (core 5.3.6), versão gerenciada pelo Spring Boot. Motivo: o `HttpClient` do JDK não permite trocar o resolvedor de DNS, então não fixa o IP validado.
+- **Segredo em claro no banco:** o HMAC precisa do segredo legível (diferente da chave de API, que é só hash). Proteção atual: credencial do banco fora do repositório e troca do segredo a qualquer momento. Cifrar com chave da aplicação fica como melhoria se houver dado real.
+- **Custo zero:** o agendador de envio também não consulta o banco ocioso; acorda com o aviso pós-commit, na partida e na varredura de 1 h; com pendentes futuros, olha a cada 30 s até a fila zerar; falha espera 30 s.
+- **Verificação local:** domínio 45/45 (`WebhookSegurancaTest`), cliente HTTP 4/4 contra servidor de loopback (bloqueio de IP interno inclusive via `localhost`, cabeçalhos assinados, sem redirect, tempo esgotado), entregas 6/6, configuração 4/4, agendas 4/4, HTTP 11/11. Suíte sem Docker: 896 verdes. No CI: `WebhookPersistenceIntegrationTest` (corpo congelado, UNIQUE, reservas simultâneas sem duplicata, constraints) e expurgo estendido.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 

@@ -21,6 +21,8 @@ class AtividadeContasJdbc implements AtividadeContas {
             "DELETE FROM cobrancas WHERE conta_id = ANY (?)",
             "DELETE FROM clientes WHERE conta_id = ANY (?)",
             "DELETE FROM identidades_externas WHERE conta_id = ANY (?)",
+            "DELETE FROM entregas_webhook WHERE conta_id = ANY (?)",
+            "DELETE FROM webhooks_conta WHERE conta_id = ANY (?)",
             "DELETE FROM lancamentos WHERE conta_id = ANY (?)",
             "DELETE FROM transacoes_ledger WHERE conta_id = ANY (?)",
             "DELETE FROM pagamentos WHERE conta_id = ANY (?)",

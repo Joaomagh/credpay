@@ -25,8 +25,9 @@ class ProcessamentoPagamentosTest {
     private static final Instant AGORA = Instant.parse("2026-12-11T14:00:00.123456Z");
     private final FilaEmMemoria fila = new FilaEmMemoria();
     private final LedgerEmMemoria ledger = new LedgerEmMemoria();
+    private final List<Pagamento> avisados = new ArrayList<>();
     private final ProcessamentoPagamentos processamento =
-            new ProcessamentoPagamentos(fila, ledger, Clock.fixed(AGORA, ZoneOffset.UTC));
+            new ProcessamentoPagamentos(fila, ledger, avisados::add, Clock.fixed(AGORA, ZoneOffset.UTC));
 
     @Test
     void aprovaOPendenteELancaPartidasDobradasUmaVez() {
@@ -41,6 +42,7 @@ class ProcessamentoPagamentosTest {
                 LancamentoLedger.credito(ContaLedger.LOJISTA_A_RECEBER, new BigDecimal("50.00"))), AGORA));
         assertThat(processamento.processarProximo()).isFalse();
         assertThat(ledger.transacoes).hasSize(1);
+        assertThat(avisados).containsExactly(fila.decisoes.get(pagamento.id()));
     }
 
     @Test
@@ -51,6 +53,7 @@ class ProcessamentoPagamentosTest {
 
         assertThat(fila.situacao(pagamento.id())).isEqualTo(SituacaoPagamento.RECUSADO);
         assertThat(ledger.transacoes).isEmpty();
+        assertThat(avisados).extracting(Pagamento::situacao).containsExactly(SituacaoPagamento.RECUSADO);
     }
 
     @Test

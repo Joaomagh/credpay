@@ -78,12 +78,14 @@ class SessaoDemoConfiguration {
         var legado = !ambiente.acceptsProfiles(Profiles.of("public-platform"));
         var consultasAutenticadas = legado
                 ? new String[] {"/auth/sessao", "/transacoes/{id}", "/clientes", "/clientes/{id}", "/cobrancas",
-                    "/cobrancas/{id}"}
-                : new String[] {"/auth/sessao", "/clientes", "/clientes/{id}", "/cobrancas", "/cobrancas/{id}"};
+                    "/cobrancas/{id}", "/conta/chaves-api", "/conta/webhook"}
+                : new String[] {"/auth/sessao", "/clientes", "/clientes/{id}", "/cobrancas", "/cobrancas/{id}",
+                    "/conta/chaves-api", "/conta/webhook"};
         var escritasAutenticadas = legado
                 ? new String[] {"/transacoes", "/clientes", "/cobrancas", "/cobrancas/{id}/recebimento",
-                    "/conta/chaves-api"}
-                : new String[] {"/clientes", "/cobrancas", "/cobrancas/{id}/recebimento", "/conta/chaves-api"};
+                    "/conta/chaves-api", "/conta/webhook"}
+                : new String[] {"/clientes", "/cobrancas", "/cobrancas/{id}/recebimento", "/conta/chaves-api",
+                    "/conta/webhook"};
         var autenticador = new DaoAuthenticationProvider(usuario -> {
             var entrada = usuario.contains("@") ? usuario.trim().toLowerCase(Locale.ROOT) : usuario;
             return jdbc.query("""
