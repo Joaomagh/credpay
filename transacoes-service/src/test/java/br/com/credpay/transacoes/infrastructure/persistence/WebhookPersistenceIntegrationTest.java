@@ -147,7 +147,8 @@ class WebhookPersistenceIntegrationTest {
         fila.registrar(id, 204, SituacaoEntrega.ENTREGUE, null, agora);
         assertThat(jdbc.queryForObject("SELECT situacao FROM entregas_webhook WHERE id = ?", String.class, id))
                 .isEqualTo("ENTREGUE");
-        assertThat(fila.reservarProxima(agora.plus(Duration.ofMinutes(5)))).isEmpty();
+        // Outras entregas da base (de outros testes) voltam quando a reserva vence; a entregue nunca volta.
+        assertThat(drenarAte(agora.plus(Duration.ofMinutes(5)))).noneMatch(corpo -> corpo.contains(decidido.id().toString()));
     }
 
     @Test
