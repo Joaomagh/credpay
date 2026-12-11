@@ -22,25 +22,31 @@ import org.springframework.transaction.event.TransactionalEventListener;
 /**
  * Envio dos webhooks. Como o processamento de pagamentos, não consulta o banco ocioso (o Neon gratuito pode
  * suspender): acorda com o aviso de entrega agendada, na partida e na varredura; com pendentes para depois
- * (reenvio ou reserva vencida), volta a olhar a cada 30 segundos até a fila zerar.
+ * (reenvio ou reserva vencida), volta a olhar a cada 30 segundos até a fila zerar. O cliente HTTP existe em todos
+ * os perfis (o serviço de entregas depende dele); só o agendador fica restrito ao perfil da demonstração.
  */
 @Configuration(proxyBeanMethods = false)
-@Profile("sessao-demo")
-@EnableScheduling
 class EntregaWebhooksConfiguration {
+    /** Receptor lento não segura a fila: conexão e resposta somam no máximo isso por tentativa. */
+    static final Duration TEMPO_LIMITE = Duration.ofSeconds(5);
+
 
     @Bean(destroyMethod = "close")
-    ClienteWebhookHttp clienteWebhook(@Value("${credpay.webhooks.permitir-rede-local:false}") boolean permitirRedeLocal,
-            @Value("${credpay.webhooks.tempo-limite:PT5S}") Duration tempoLimite) {
-        return new ClienteWebhookHttp(permitirRedeLocal, tempoLimite);
+    ClienteWebhookHttp clienteWebhook(@Value("${credpay.webhooks.permitir-rede-local:false}") boolean permitirRedeLocal) {
+        return new ClienteWebhookHttp(permitirRedeLocal, TEMPO_LIMITE);
     }
 
-    @Bean
+    @Configuration(proxyBeanMethods = false)
+    @Profile("sessao-demo")
+    @EnableScheduling
     @ConditionalOnProperty(prefix = "credpay.webhooks.envio", name = "habilitado", havingValue = "true",
             matchIfMissing = true)
-    AgendaWebhooks agendaWebhooks(EntregasWebhook entregas, @Qualifier("clock") Clock relogio,
-            @Value("${credpay.webhooks.envio.lote:20}") int lote) {
-        return new AgendaWebhooks(entregas, relogio, lote);
+    static class Agendamento {
+        @Bean
+        AgendaWebhooks agendaWebhooks(EntregasWebhook entregas, @Qualifier("clock") Clock relogio,
+                @Value("${credpay.webhooks.envio.lote:20}") int lote) {
+            return new AgendaWebhooks(entregas, relogio, lote);
+        }
     }
 
     static class AgendaWebhooks {
