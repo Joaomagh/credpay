@@ -125,7 +125,7 @@ class ContagemContaJdbcIntegrationTest {
         var id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO pagamentos (id, conta_id, chave_idempotencia, valor, moeda, situacao, criado_em)
-                VALUES (?, ?, ?, 5000, 'BRL', 'PENDENTE', now())
+                VALUES (?, ?, ?, 50.00, 'BRL', 'PENDENTE', now())
                 """, id, conta, "k-" + id);
     }
 
