@@ -13,7 +13,7 @@ João aprovou a [proposta do gateway](PROPOSTA_GATEWAY_PAGAMENTO.md): o CredPay 
 | G02 | Decisão assíncrona e ledger | Agendador com `FOR UPDATE SKIP LOCKED`; regra de limite; lançamentos em partidas dobradas na mesma transação; débitos = créditos; reprocessar não lança duas vezes | G01 | Feito (spec§9.213) |
 | U01 | Interface no padrão do design system | Tema claro abre por padrão e a escolha salva é respeitada; botões em pílula, cards 20 px, cores fixas legadas trocadas por tokens; campo de cliente correto no escuro; jornadas desktop/celular verdes | Design system (10/12) | Concluído (PR280, spec§9.210); antecipado por João para os prints do README |
 | G03 | Integrações e webhook assinado | Tela para gerar chave e configurar URL/segredo; HMAC verificável; 3 tentativas e `FALHOU`; só `https` e IP público (SSRF) | G02, U01 | Feito (spec§9.214) |
-| G04 | Estorno total e publicação | Estorno síncrono com lançamento inverso e idempotência; rota `/v1/*` no Worker; cota de pagamentos por conta; `curl` na URL pública cria e consulta | G03 | Próximo |
+| G04 | Estorno total e publicação | Estorno síncrono com lançamento inverso e idempotência; rota `/v1/*` no Worker; cota de pagamentos por conta; `curl` na URL pública cria e consulta | G03 | Código feito (spec§9.215); `curl` público após merge e deploy |
 | G05 | Sistema de pedidos (repositório novo) | Pedido → pagamento → webhook idempotente → confirma/cancela; recusa do restaurante dispara estorno | G04 | Não iniciado |
 | G06 | Demonstração dos dois sistemas | `docker compose up` roda o fluxo do zero; READMEs com diagrama e GIF | G05 | Não iniciado |
 
