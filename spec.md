@@ -4088,6 +4088,16 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - **Correção:** `observarCorpo` intercepta o POST, faz `route.fetch` sem redirect/retry, guarda o texto e devolve a mesma resposta ao app; usado no cadastro de cliente, no reenvio da cobrança e no reenvio do recebimento. O `safe-reporter` passa a imprimir só uma categoria fixa do erro (`browser-protocol`, `timeout`, `assertion`, `other`), sem mensagem nem dados.
 - **Verificação:** `check:e2e` verde, 8 cenários listados, categorias conferidas com mensagens de exemplo. Sem red determinístico possível: é falha intermitente de infraestrutura de teste, e a prova vem das execuções do Compose CI.
 
+### 9.212 Chaves de API e pagamentos `/v1` — G01, 11/12/2026
+
+- **Contrato:** `POST /v1/pagamentos` com `Authorization: Bearer cp_test_…` e `Idempotency-Key` (1–100 caracteres `[A-Za-z0-9._:-]`), corpo `{"valor": <centavos inteiros 1..100000000>, "referenciaExterna"?: <mesmo formato>}` → `202 PENDENTE` com `Location`, `id`, `status`, `valor` (centavos), `moeda: BRL`, `referenciaExterna`, `criadoEm`. `GET /v1/pagamentos/{id}` → 200 ou 404 (inexistente ou de outra conta). Respostas `no-store`, sem cookie.
+- **Erros:** sem chave ou chave inválida → 401 (`WWW-Authenticate: Bearer`); rota/método fora do contrato → 403; corpo fora do formato (decimal, texto, `5000.0`, campo extra, `null`) ou `Idempotency-Key` ausente/inválida → 400 sem chegar ao serviço; valor ou referência fora das regras → 422; mesma chave de idempotência com outro corpo → 409.
+- **Chave de API:** `POST /conta/chaves-api` (sessão do painel + CSRF) gera `cp_test_` + 32 bytes aleatórios em base64url e mostra o texto uma única vez. O banco guarda só SHA-256 hex e prefixo de 12 caracteres (`chaves_api`, uma linha por conta; gerar de novo invalida a anterior). Usar a chave registra acesso da conta para o expurgo.
+- **Segurança:** cadeia `/v1/**` própria (`@Order(1)`): stateless, sem CSRF, contexto só no atributo da requisição. A sessão do painel não autentica `/v1` e a chave não autentica o painel (testado nos dois sentidos). Nos perfis públicos a cadeia exige o mesmo token de origem e HTTPS do proxy, extraído para `SessaoDemoPublica.permitirOrigem` sem o prazo de sessão. Limite por conta: criação 12/min e consulta 45/min, com contadores separados dos do painel.
+- **Persistência:** migration V21 (`chaves_api`, `pagamentos`) com constraints de formato, valor 0,01–1.000.000,00 com escala 2, moeda BRL, situação `PENDENTE` e única `(conta_id, chave_idempotencia)`. Idempotência igual à de cobranças: `pg_advisory_xact_lock` por conta+chave → busca → compara → insere. Expurgo apaga pagamentos e chave antes da conta.
+- **Fora do G01:** rota `/v1` no Worker e cota de pagamentos por conta ficam para o G04; a URL pública não muda.
+- **Verificação local:** domínio 33/33, serviços 12/12, HTTP 35/35 (`PagamentoApiTest`, `ChaveApiControllerTest`), `SessaoDemoPublicaTest` 10/10. Suíte: 805 testes sem Docker verdes; as 30 classes Testcontainers (incluindo `PagamentoPersistenceIntegrationTest`, com 10 threads e a mesma chave criando 1 linha) só rodam no CI.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 

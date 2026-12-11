@@ -46,15 +46,27 @@ final class SessaoDemoPublica {
         }
     }
 
+    /**
+     * Só a parte de transporte: HTTPS e token do proxy. A API /v1 não tem sessão e usa apenas esta checagem;
+     * o painel usa {@link #permitir}, que também aplica o prazo absoluto da sessão.
+     */
+    boolean permitirOrigem(HttpServletRequest requisicao, HttpServletResponse resposta) {
+        resposta.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        var headers = Collections.list(requisicao.getHeaders("X-CredPay-Origin"));
+        if (!transporteSeguro(requisicao) || headers.size() != 1 || headers.getFirst().length() > 128
+                || !MessageDigest.isEqual(origem, headers.getFirst().getBytes(StandardCharsets.UTF_8))) {
+            resposta.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            return false;
+        }
+        return true;
+    }
+
     boolean permitir(HttpServletRequest requisicao, HttpServletResponse resposta) {
         resposta.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         if ("GET".equals(requisicao.getMethod()) && "/actuator/health".equals(requisicao.getRequestURI())) {
             return true;
         }
-        var headers = Collections.list(requisicao.getHeaders("X-CredPay-Origin"));
-        if (!transporteSeguro(requisicao) || headers.size() != 1 || headers.getFirst().length() > 128
-                || !MessageDigest.isEqual(origem, headers.getFirst().getBytes(StandardCharsets.UTF_8))) {
-            resposta.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        if (!permitirOrigem(requisicao, resposta)) {
             return false;
         }
         var autenticacao = SecurityContextHolder.getContext().getAuthentication();
