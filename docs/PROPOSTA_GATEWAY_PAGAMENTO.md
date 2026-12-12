@@ -56,6 +56,8 @@
 
 Estimativa: 5 dias de trabalho + 1 de folga. Se apertar, G05 vira um módulo de demonstração e G06 só um README.
 
+> Atualização de 11/12/2026: João retirou G05 e G06 do CredPay. O sistema de pedidos é um projeto separado, ainda não iniciado; a tabela acima fica como registro da proposta aprovada em 10/12.
+
 ### Fica para depois
 
 Painel com lista de pagamentos e saldo do ledger, reenvio manual de webhook, backoff exponencial, rotação de segredo, taxa no ledger, estorno parcial, reconciliação por job, publicação do sistema de pedidos, OAuth2 client credentials, Kafka, provedor real em sandbox.
