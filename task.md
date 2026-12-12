@@ -16,8 +16,9 @@
 - [x] G01: chaves de API e `POST/GET /v1/pagamentos` com idempotência (spec§9.212). Rota `/v1` no Worker e cota de pagamentos ficam para o G04.
 - [x] G02: decisão assíncrona (SKIP LOCKED, aviso pós-commit para o Neon poder suspender) e ledger em partidas dobradas com garantias no banco (spec§9.213).
 - [x] G03: webhook com HMAC, 3 tentativas, SSRF no DNS e tela de integrações (spec§9.214).
-- [x] G04 (código): estorno total idempotente, cota de pagamentos e /v1 no Worker (spec§9.215). Falta o curl público após merge e deploy.
-- G05/G06 retirados em 11/12 por decisão de João: sistema de pedidos é projeto separado. Falta fechar o G04 (Sonar da PR284, merges e `curl` público).
+- [x] G04: estorno total idempotente, cota de pagamentos e /v1 no Worker (spec§9.215). G01–G04 na `main` e publicados em 12/12; `/v1` público responde 401 sem chave válida. Render voltou a publicar depois do S6470 marcado como falso positivo por decisão de João (spec§9.216).
+- [ ] Fechar G04: João gera uma chave `cp_test_` em Integrações e roda `.local\smoke-v1-publico.ps1` (cria, repete, consulta e estorna).
+- G05/G06 retirados em 11/12 por decisão de João: sistema de pedidos é projeto separado.
 
 ## Publicação gratuita (M0 aprovado em04/12) — concluída
 

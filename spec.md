@@ -4128,7 +4128,15 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - **Cota:** `credpay.demo.cotas.pagamentos` (100 no `public-platform`, ilimitada sem a propriedade) é conferida depois da busca pela chave de idempotência: repetir um pedido já gravado nunca esbarra na cota. Cota cheia: 409 `{cota: "pagamentos", limite}`.
 - **Worker:** encaminha `POST /v1/pagamentos`, `GET /v1/pagamentos/{uuid}` e `POST /v1/pagamentos/{uuid}/estorno`. Repassa `Authorization: Bearer` só nessas rotas; nunca repassa cookie para elas nem devolve `Set-Cookie` delas (502 se vier). Sem `Origin`, a chamada é aceita (servidor ou `curl`); um navegador de outro site, ou `Sec-Fetch-Site: cross-site`, recebe 403. Estorno com corpo dá 400; query dá 400; formato fora disso dá 404.
 - **Verificação local:** domínio do estorno 4/4, serviço 12/12, API 35/35, cotas 4/4, Worker 167/167 (cobertura de linhas 98,99%), typecheck do edge e do app ok. Suíte Java sem Docker: 913 verdes. No CI: estornos simultâneos (6 threads, um único `ESTORNO`, saldo a receber zerado, um único evento), guardas do V24, contagem de pagamentos na cota.
-- **Pendente:** o `curl` na URL pública depende do merge na `main` e do deploy (Render faz deploy automático da `main`).
+- **Publicado (12/12):** G01–G04 integrados na `main` (PR284–287, head 071b00c). Worker publicado pelo workflow; API publicada pelo Render às 02:24 depois que o Sonar da `main` voltou a passar (§9.216). Na URL pública, sem chave válida: `POST /v1/pagamentos` 401, `GET /v1/pagamentos/{id}` 401, `POST …/estorno` 401, POST com `Origin` de outro site 403, `/auth/metodos` 200.
+- **Pendente:** criar, consultar e estornar com uma chave `cp_test_` real. A chave é gerada por João na tela Integrações e não passa pelo chat.
+
+### 9.216 Gate do Sonar na `main` e deploy parado do Render — 12/12/2026
+
+- **Observado:** depois dos merges do G, o `/v1` público respondia 502. A API antiga não tinha a cadeia `/v1`, caía na cadeia de sessão, que devolve `Set-Cookie`, e o Worker barra isso com 502.
+- **Causa:** o Render publica só "After CI Checks Pass", e a análise SonarQube da `main` falhava desde 09/12 (c4c9c2b) em `new_security_rating`. A API provavelmente não recebeu deploy entre 09/12 e 12/12. O único achado aberto era `docker:S6470` em `infra/security/postgres-candidate/Dockerfile:22` (`COPY --from=prepared / /`): um antigo *security hotspot* que a SonarCloud converteu em issue (tag `former-hotspot`) e que nunca tinha sido revisado.
+- **Decisão de João (12/12):** marcar como falso positivo. O `COPY` copia o sistema de arquivos de uma etapa interna do próprio build (imagem PostgreSQL fixada por digest mais pacotes) para uma camada única, de modo que o scanner veja os bytes publicados. Não copia o contexto do host, então arquivos locais e segredos não entram. A justificativa está no comentário do achado, sem compartilhamento com a Sonar. Não muda os seis riscos históricos, que continuam sem waiver.
+- **Resultado:** gate da `main` OK. Rerun da análise no 071b00c verde (run 48921700971). Render publicou e o `/v1` passou de 502 para 401 com chave inválida.
 
 ## 10. Observabilidade e SLOs de aprendizado
 
