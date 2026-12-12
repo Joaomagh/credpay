@@ -1,6 +1,6 @@
 package br.com.credpay.transacoes.domain;
 
-/** G01 só cria pagamentos pendentes; a decisão (aprovado/recusado) chega no G02. */
+/** PENDENTE até o agendador decidir; APROVADO e RECUSADO são finais. */
 public enum SituacaoPagamento {
-    PENDENTE
+    PENDENTE, APROVADO, RECUSADO
 }

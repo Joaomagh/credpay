@@ -9,6 +9,7 @@ import br.com.credpay.transacoes.domain.Pagamento;
 import br.com.credpay.transacoes.domain.PedidoPagamento;
 import br.com.credpay.transacoes.domain.SituacaoPagamento;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,10 +21,13 @@ import org.springframework.transaction.annotation.Transactional;
 class PagamentosService implements Pagamentos {
     private final PagamentoRepository repository;
     private final Clock relogio;
+    private final ApplicationEventPublisher eventos;
 
-    PagamentosService(PagamentoRepository repository, @Qualifier("clock") Clock relogio) {
+    PagamentosService(PagamentoRepository repository, @Qualifier("clock") Clock relogio,
+                      ApplicationEventPublisher eventos) {
         this.repository = repository;
         this.relogio = relogio;
+        this.eventos = eventos;
     }
 
     @Override
@@ -42,6 +46,7 @@ class PagamentosService implements Pagamentos {
         var pagamento = new Pagamento(UUID.randomUUID(), contaId, pedido, SituacaoPagamento.PENDENTE,
                 relogio.instant().truncatedTo(ChronoUnit.MICROS));
         repository.inserir(chave, pagamento);
+        eventos.publishEvent(new PagamentoCriado(pagamento.id()));
         return pagamento;
     }
 

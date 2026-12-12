@@ -24,7 +24,8 @@ class PagamentosServiceTest {
     private static final Clock RELOGIO = Clock.fixed(Instant.parse("2026-12-11T13:00:00.123456789Z"), ZoneOffset.UTC);
 
     private final Memoria repository = new Memoria();
-    private final PagamentosService service = new PagamentosService(repository, RELOGIO);
+    private final java.util.List<Object> eventos = new java.util.ArrayList<>();
+    private final PagamentosService service = new PagamentosService(repository, RELOGIO, eventos::add);
 
     @Test
     void criaPagamentoPendenteComInstanteDoRelogio() {
@@ -42,6 +43,7 @@ class PagamentosServiceTest {
     void mesmaChaveEMesmoPedidoDevolvemOPagamentoOriginalSemCriarOutro() {
         var primeiro = service.criar(CONTA, CHAVE, new PedidoPagamento(5000, null));
         var repetido = service.criar(CONTA, CHAVE, new PedidoPagamento(5000, null));
+        assertThat(eventos).containsExactly(new PagamentoCriado(primeiro.id()));
 
         assertThat(repetido).isEqualTo(primeiro);
         assertThat(repository.linhas).hasSize(1);
