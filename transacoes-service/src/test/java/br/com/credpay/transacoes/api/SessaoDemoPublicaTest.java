@@ -144,6 +144,28 @@ class SessaoDemoPublicaTest {
     }
 
     @Test
+    void apiSemSessaoPassaSoPelaChecagemDeOrigemENaoCriaSessao() {
+        var requisicao = requisicao();
+        requisicao.setRequestURI("/v1/pagamentos");
+        var resposta = new MockHttpServletResponse();
+
+        assertThat(politica.permitirOrigem(requisicao, resposta)).isTrue();
+        assertThat(requisicao.getSession(false)).isNull();
+        assertThat(resposta.getHeader("Cache-Control")).isEqualTo("no-store");
+
+        requisicao.removeHeader(HEADER_ORIGEM);
+        var semOrigem = new MockHttpServletResponse();
+        assertThat(politica.permitirOrigem(requisicao, semOrigem)).isFalse();
+        assertThat(semOrigem.getStatus()).isEqualTo(403);
+
+        var http = requisicao();
+        http.setSecure(false);
+        var semTls = new MockHttpServletResponse();
+        assertThat(politica.permitirOrigem(http, semTls)).isFalse();
+        assertThat(semTls.getStatus()).isEqualTo(403);
+    }
+
+    @Test
     void configuracaoInvalidaDeveFalharSemExporValor() {
         for (String valor : new String[] {null, "", "curto-ficticio", token + "!", "x".repeat(129)}) {
             assertThatThrownBy(() -> new SessaoDemoPublica(relogio, valor))

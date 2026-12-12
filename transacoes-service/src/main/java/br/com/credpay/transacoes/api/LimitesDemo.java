@@ -49,6 +49,12 @@ final class LimitesDemo {
             PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/cobrancas");
     private static final PathPatternRequestMatcher REGISTRO_RECEBIMENTO =
             PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/cobrancas/{id}/recebimento");
+    private static final PathPatternRequestMatcher CHAVE_API =
+            PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/conta/chaves-api");
+    private static final PathPatternRequestMatcher CRIACAO_PAGAMENTO =
+            PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/v1/pagamentos");
+    private static final PathPatternRequestMatcher CONSULTA_PAGAMENTO =
+            PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/v1/pagamentos/{id}");
     private static final PathPatternRequestMatcher LISTA_CLIENTES =
             PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/clientes");
     private static final PathPatternRequestMatcher CONSULTA_CLIENTE =
@@ -110,10 +116,11 @@ final class LimitesDemo {
         var http = (HttpServletRequest) requisicao;
         Operacao operacao;
         if (CRIACAO.matches(http) || CADASTRO_CLIENTE.matches(http) || CRIACAO_COBRANCA.matches(http)
-                || REGISTRO_RECEBIMENTO.matches(http)) {
+                || REGISTRO_RECEBIMENTO.matches(http) || CHAVE_API.matches(http) || CRIACAO_PAGAMENTO.matches(http)) {
             operacao = Operacao.CRIACAO;
         } else if (CONSULTA.matches(http) || LISTA_CLIENTES.matches(http) || CONSULTA_CLIENTE.matches(http)
-                || LISTA_COBRANCAS.matches(http) || CONSULTA_COBRANCA.matches(http)) {
+                || LISTA_COBRANCAS.matches(http) || CONSULTA_COBRANCA.matches(http)
+                || CONSULTA_PAGAMENTO.matches(http)) {
             operacao = Operacao.CONSULTA;
         } else {
             proximo.doFilter(requisicao, resposta);

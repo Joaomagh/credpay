@@ -81,8 +81,9 @@ class SessaoDemoConfiguration {
                     "/cobrancas/{id}"}
                 : new String[] {"/auth/sessao", "/clientes", "/clientes/{id}", "/cobrancas", "/cobrancas/{id}"};
         var escritasAutenticadas = legado
-                ? new String[] {"/transacoes", "/clientes", "/cobrancas", "/cobrancas/{id}/recebimento"}
-                : new String[] {"/clientes", "/cobrancas", "/cobrancas/{id}/recebimento"};
+                ? new String[] {"/transacoes", "/clientes", "/cobrancas", "/cobrancas/{id}/recebimento",
+                    "/conta/chaves-api"}
+                : new String[] {"/clientes", "/cobrancas", "/cobrancas/{id}/recebimento", "/conta/chaves-api"};
         var autenticador = new DaoAuthenticationProvider(usuario -> {
             var entrada = usuario.contains("@") ? usuario.trim().toLowerCase(Locale.ROOT) : usuario;
             return jdbc.query("""

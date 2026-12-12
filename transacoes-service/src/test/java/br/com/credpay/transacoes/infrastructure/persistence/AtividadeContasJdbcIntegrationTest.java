@@ -84,6 +84,12 @@ class AtividadeContasJdbcIntegrationTest {
                 """, cobranca(inativa, cliente), inativa, inativa);
         jdbc.update("INSERT INTO identidades_externas (emissor, sujeito, conta_id) VALUES (?, ?, ?)",
                 "https://accounts.google.com", "sujeito-" + inativa, inativa);
+        jdbc.update("INSERT INTO chaves_api (conta_id, prefixo, hash, criada_em) VALUES (?, 'cp_test_AAAA', ?, now())",
+                inativa, "c".repeat(64));
+        jdbc.update("""
+                INSERT INTO pagamentos (id, conta_id, chave_idempotencia, valor, moeda, situacao, criado_em)
+                VALUES (?, ?, 'pedido-1', 50.00, 'BRL', 'PENDENTE', now())
+                """, UUID.randomUUID(), inativa);
         var ativa = conta(LIMITE.plusSeconds(1));
         var clienteAtivo = cliente(ativa);
         cobranca(ativa, clienteAtivo);
@@ -99,6 +105,8 @@ class AtividadeContasJdbcIntegrationTest {
         assertThat(contar("recebimentos", "conta_id", inativa)).isZero();
         assertThat(contar("cancelamentos", "conta_id", inativa)).isZero();
         assertThat(contar("identidades_externas", "conta_id", inativa)).isZero();
+        assertThat(contar("chaves_api", "conta_id", inativa)).isZero();
+        assertThat(contar("pagamentos", "conta_id", inativa)).isZero();
         assertThat(contar("contas", "id", ativa)).isEqualTo(1);
         assertThat(contar("clientes", "conta_id", ativa)).isEqualTo(1);
         assertThat(contar("cobrancas", "conta_id", ativa)).isEqualTo(1);
@@ -152,6 +160,8 @@ class AtividadeContasJdbcIntegrationTest {
             case "recebimentos.conta_id" -> "SELECT count(*) FROM recebimentos WHERE conta_id = ?";
             case "cancelamentos.conta_id" -> "SELECT count(*) FROM cancelamentos WHERE conta_id = ?";
             case "identidades_externas.conta_id" -> "SELECT count(*) FROM identidades_externas WHERE conta_id = ?";
+            case "chaves_api.conta_id" -> "SELECT count(*) FROM chaves_api WHERE conta_id = ?";
+            case "pagamentos.conta_id" -> "SELECT count(*) FROM pagamentos WHERE conta_id = ?";
             default -> throw new IllegalArgumentException(tabela);
         };
         return jdbc.queryForObject(sql, Integer.class, conta);
