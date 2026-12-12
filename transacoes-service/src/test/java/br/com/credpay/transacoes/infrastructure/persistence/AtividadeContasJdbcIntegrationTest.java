@@ -98,6 +98,13 @@ class AtividadeContasJdbcIntegrationTest {
                 INSERT INTO lancamentos (transacao_id, conta_id, conta_ledger, debito, credito)
                 VALUES (?, ?, 'PAGADORES_EXTERNOS', 50.00, 0.00), (?, ?, 'LOJISTA_A_RECEBER', 0.00, 50.00)
                 """, transacaoLedger, inativa, transacaoLedger, inativa);
+        jdbc.update("INSERT INTO webhooks_conta (conta_id, url, segredo, atualizado_em) VALUES (?, 'https://e.com/w', ?, now())",
+                inativa, "whsec_" + "s".repeat(43));
+        jdbc.update("""
+                INSERT INTO entregas_webhook (id, conta_id, pagamento_id, evento, corpo, situacao, tentativas,
+                                              proxima_tentativa_em, criada_em, atualizada_em)
+                VALUES (?, ?, ?, 'pagamento.aprovado', '{}', 'PENDENTE', 0, now(), now(), now())
+                """, UUID.randomUUID(), inativa, pagamento);
         var ativa = conta(LIMITE.plusSeconds(1));
         var clienteAtivo = cliente(ativa);
         cobranca(ativa, clienteAtivo);
@@ -117,6 +124,8 @@ class AtividadeContasJdbcIntegrationTest {
         assertThat(contar("pagamentos", "conta_id", inativa)).isZero();
         assertThat(contar("transacoes_ledger", "conta_id", inativa)).isZero();
         assertThat(contar("lancamentos", "conta_id", inativa)).isZero();
+        assertThat(contar("webhooks_conta", "conta_id", inativa)).isZero();
+        assertThat(contar("entregas_webhook", "conta_id", inativa)).isZero();
         assertThat(contar("contas", "id", ativa)).isEqualTo(1);
         assertThat(contar("clientes", "conta_id", ativa)).isEqualTo(1);
         assertThat(contar("cobrancas", "conta_id", ativa)).isEqualTo(1);
@@ -174,6 +183,8 @@ class AtividadeContasJdbcIntegrationTest {
             case "pagamentos.conta_id" -> "SELECT count(*) FROM pagamentos WHERE conta_id = ?";
             case "transacoes_ledger.conta_id" -> "SELECT count(*) FROM transacoes_ledger WHERE conta_id = ?";
             case "lancamentos.conta_id" -> "SELECT count(*) FROM lancamentos WHERE conta_id = ?";
+            case "webhooks_conta.conta_id" -> "SELECT count(*) FROM webhooks_conta WHERE conta_id = ?";
+            case "entregas_webhook.conta_id" -> "SELECT count(*) FROM entregas_webhook WHERE conta_id = ?";
             default -> throw new IllegalArgumentException(tabela);
         };
         return jdbc.queryForObject(sql, Integer.class, conta);

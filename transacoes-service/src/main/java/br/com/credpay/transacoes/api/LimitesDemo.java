@@ -51,6 +51,12 @@ final class LimitesDemo {
             PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/cobrancas/{id}/recebimento");
     private static final PathPatternRequestMatcher CHAVE_API =
             PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/conta/chaves-api");
+    private static final PathPatternRequestMatcher WEBHOOK =
+            PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/conta/webhook");
+    private static final PathPatternRequestMatcher CONSULTA_INTEGRACOES_CHAVE =
+            PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/conta/chaves-api");
+    private static final PathPatternRequestMatcher CONSULTA_INTEGRACOES_WEBHOOK =
+            PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/conta/webhook");
     private static final PathPatternRequestMatcher CRIACAO_PAGAMENTO =
             PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/v1/pagamentos");
     private static final PathPatternRequestMatcher CONSULTA_PAGAMENTO =
@@ -116,11 +122,13 @@ final class LimitesDemo {
         var http = (HttpServletRequest) requisicao;
         Operacao operacao;
         if (CRIACAO.matches(http) || CADASTRO_CLIENTE.matches(http) || CRIACAO_COBRANCA.matches(http)
-                || REGISTRO_RECEBIMENTO.matches(http) || CHAVE_API.matches(http) || CRIACAO_PAGAMENTO.matches(http)) {
+                || REGISTRO_RECEBIMENTO.matches(http) || CHAVE_API.matches(http) || CRIACAO_PAGAMENTO.matches(http)
+                || WEBHOOK.matches(http)) {
             operacao = Operacao.CRIACAO;
         } else if (CONSULTA.matches(http) || LISTA_CLIENTES.matches(http) || CONSULTA_CLIENTE.matches(http)
                 || LISTA_COBRANCAS.matches(http) || CONSULTA_COBRANCA.matches(http)
-                || CONSULTA_PAGAMENTO.matches(http)) {
+                || CONSULTA_PAGAMENTO.matches(http) || CONSULTA_INTEGRACOES_CHAVE.matches(http)
+                || CONSULTA_INTEGRACOES_WEBHOOK.matches(http)) {
             operacao = Operacao.CONSULTA;
         } else {
             proximo.doFilter(requisicao, resposta);

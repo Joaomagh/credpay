@@ -1,0 +1,26 @@
+:host { display:block }
+.integrations-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; align-items:start }
+.integration-card { padding:24px; display:grid; gap:20px }
+.integration-head { display:flex; gap:14px; align-items:flex-start }
+.integration-head h2 { margin:0 0 4px }
+.integration-head .helper { margin:0 }
+.integration-icon { flex:none; display:grid; place-items:center; width:40px; height:40px; border-radius:var(--radius-pill); background:var(--soft); color:var(--primary) }
+.integration-icon cp-icon { width:20px; height:20px }
+.integration-facts { margin:0; display:grid; gap:12px }
+.integration-facts dt { font-size:.8rem; color:var(--muted) }
+.integration-facts dd { margin:4px 0 0; overflow-wrap:anywhere }
+.integration-empty { margin:0; color:var(--muted) }
+code { font: .85em/1.5 ui-monospace,monospace; overflow-wrap:anywhere }
+.reveal,.confirm { display:grid; gap:10px; padding:16px; border:1px solid var(--line); border-radius:var(--radius-md); background:var(--background) }
+.confirm p { margin:0 }
+.reveal .helper { margin:0 }
+.reveal-field { display:flex; gap:8px }
+.reveal-field input { flex:1; min-width:0; font: .85rem/1.5 ui-monospace,monospace }
+.reveal .button,.confirm .button,.generate-key { justify-self:start }
+.actions { display:flex; flex-wrap:wrap; gap:8px }
+.webhook-form { display:grid; gap:10px }
+.webhook-form .button { justify-self:start; margin-top:6px }
+input { width:100%; min-width:0; min-height:48px; border:1px solid var(--input-line); border-radius:var(--radius-md); padding:12px 13px; background:var(--background); color:var(--text) }
+.helper { margin:0 }
+@media(max-width:1000px) { .integrations-grid { grid-template-columns:minmax(0,1fr) } }
+@media(max-width:520px) { .integration-card { padding:20px } .reveal-field { flex-direction:column } }

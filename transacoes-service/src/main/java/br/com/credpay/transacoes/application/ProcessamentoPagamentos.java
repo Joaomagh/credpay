@@ -13,11 +13,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProcessamentoPagamentos {
     private final FilaPagamentos fila;
     private final LedgerRepository ledger;
+    private final EventosWebhook eventos;
     private final Clock relogio;
 
-    ProcessamentoPagamentos(FilaPagamentos fila, LedgerRepository ledger, @Qualifier("clock") Clock relogio) {
+    ProcessamentoPagamentos(FilaPagamentos fila, LedgerRepository ledger, EventosWebhook eventos,
+                            @Qualifier("clock") Clock relogio) {
         this.fila = fila;
         this.ledger = ledger;
+        this.eventos = eventos;
         this.relogio = relogio;
     }
 
@@ -35,6 +38,7 @@ public class ProcessamentoPagamentos {
             ledger.lancarAprovacao(decidido.contaId(), decidido.id(), decidido.lancamentosDaAprovacao(),
                     decidido.decididoEm());
         }
+        eventos.pagamentoDecidido(decidido);
         return true;
     }
 }

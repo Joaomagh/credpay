@@ -32,6 +32,17 @@ class ChavesApiServiceTest {
             new ChavesApiService(repository, Clock.fixed(AGORA, ZoneOffset.UTC), atividade);
 
     @Test
+    void consultaMostraSoPrefixoEDataDaChaveAtiva() {
+        assertThat(service.consultar(CONTA)).isEmpty();
+        var chave = service.gerar(CONTA);
+
+        assertThat(service.consultar(CONTA)).hasValueSatisfying(resumo -> {
+            assertThat(resumo.prefixo()).isEqualTo(chave.prefixo());
+            assertThat(resumo.criadaEm()).isNotNull();
+        });
+    }
+
+    @Test
     void gerarDevolveOTextoUmaVezEGuardaSoHashEPrefixo() {
         var chave = service.gerar(CONTA);
 
@@ -86,6 +97,11 @@ class ChavesApiServiceTest {
         @Override
         public void substituir(UUID contaId, String prefixo, String hash, Instant criadaEm) {
             porConta.put(contaId, new Registro(prefixo, hash, criadaEm));
+        }
+
+        @Override
+        public Optional<ChavesApi.Resumo> resumo(UUID contaId) {
+            return Optional.ofNullable(porConta.get(contaId)).map(r -> new ChavesApi.Resumo(r.prefixo(), r.criadaEm()));
         }
 
         @Override

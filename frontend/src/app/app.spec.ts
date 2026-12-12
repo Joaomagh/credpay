@@ -20,6 +20,7 @@ describe('Área de trabalho do produto', () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(root.textContent).not.toContain('google-interno');
     expect(root.querySelector('nav a[href="/nova"]')).toBeNull();
+    expect(root.querySelector('nav a[href="/conta/integracoes"]')?.textContent).toContain('Integrações');
     const toggle = root.querySelector<HTMLButtonElement>('button[aria-label="Ativar tema escuro"]');
     expect(toggle).not.toBeNull();
     toggle!.click(); fixture.detectChanges();

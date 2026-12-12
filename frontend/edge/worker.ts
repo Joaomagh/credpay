@@ -21,7 +21,9 @@ const routes = new Map([
   [googleStart, 'GET'], [googleReturn, 'GET'], ['/cobrancas/resumo', 'GET']
 ]);
 const shell = new Set(['/', '/entrar', '/criar-conta', '/privacidade', '/nova', '/consultar', '/cadastros/clientes',
-  '/financeiro/cobrancas/nova', '/financeiro/cobrancas']);
+  '/financeiro/cobrancas/nova', '/financeiro/cobrancas', '/conta/integracoes']);
+// Integrações da conta: GET mostra só dados não secretos; POST gera chave/segredo (sessão + CSRF no backend).
+const accountIntegrations = new Set(['/conta/chaves-api', '/conta/webhook']);
 const legacyShell = new Set(['/nova', '/consultar']);
 const passwordHashPaths = new Set(['/auth/registro', '/auth/login']);
 const publicAsset = /^\/[a-z0-9_/-]+\.(?:js|css|svg|ico|png|webp|woff2)$/i;
@@ -292,7 +294,8 @@ export default {
     if (url.protocol !== 'https:') return failure(400);
     if (env.PUBLIC_PROFILE === 'billing' && (url.pathname === '/transacoes' || transactionPath.test(url.pathname)
         || legacyShell.has(url.pathname))) return failure(404);
-    const collection = url.pathname === '/clientes' || url.pathname === '/cobrancas';
+    const collection = url.pathname === '/clientes' || url.pathname === '/cobrancas'
+      || accountIntegrations.has(url.pathname);
     let method = routes.get(url.pathname) ?? (transactionPath.test(url.pathname) || clientPath.test(url.pathname)
       || billingPath.test(url.pathname) ? 'GET' : collection ? (request.method === 'POST' ? 'POST' : 'GET') : undefined);
     if (billingActionPath.test(url.pathname) || clientChangePath.test(url.pathname)) method = 'POST';

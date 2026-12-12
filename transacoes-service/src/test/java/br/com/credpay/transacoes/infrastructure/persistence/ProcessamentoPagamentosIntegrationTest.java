@@ -49,7 +49,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @DataJpaTest(showSql = false)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({PagamentoJdbcRepository.class, LedgerJdbcRepository.class,
+@Import({PagamentoJdbcRepository.class, LedgerJdbcRepository.class, EventosWebhookJdbc.class,
         ProcessamentoPagamentosIntegrationTest.Servicos.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
@@ -64,6 +64,9 @@ class ProcessamentoPagamentosIntegrationTest {
     static class Servicos {
         @Bean
         Clock clock() { return Clock.systemUTC(); }
+
+        @Bean
+        tools.jackson.databind.ObjectMapper json() { return tools.jackson.databind.json.JsonMapper.builder().build(); }
     }
 
     @Container

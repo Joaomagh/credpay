@@ -1,0 +1,67 @@
+@if (permitted()) {
+  <div class="page-heading"><div><p class="eyebrow">Gateway de pagamentos</p><h1>Integrações<span>.</span></h1></div></div>
+  <p class="page-description">Conecte o seu sistema à API de pagamentos. A chave autentica as chamadas; o webhook avisa quando cada pagamento for decidido.</p>
+  @if (loadError()) { <p class="error-message" role="alert">{{loadError()}}</p> }
+  <div class="integrations-grid" [attr.aria-busy]="loading()">
+    <section class="card integration-card" aria-labelledby="key-title">
+      <div class="integration-head"><span class="integration-icon"><cp-icon name="shield" /></span>
+        <div><h2 id="key-title">Chave de API</h2><p class="helper">Envie no cabeçalho <code>Authorization: Bearer</code>.</p></div></div>
+      @if (loading()) { <p role="status">Carregando…</p> }
+      @else {
+        @if (key(); as atual) {
+          <dl class="integration-facts"><div><dt>Chave ativa</dt><dd><code>{{atual.prefixo}}…</code></dd></div>
+            <div><dt>Gerada em</dt><dd>{{date(atual.criadaEm)}}</dd></div></dl>
+        } @else { <p class="integration-empty">Nenhuma chave gerada ainda.</p> }
+        @if (newKey(); as texto) {
+          <div class="reveal" role="status">
+            <label class="eyebrow" for="new-key">Sua nova chave</label>
+            <div class="reveal-field"><input id="new-key" [value]="texto" readonly autocomplete="off" spellcheck="false" />
+              <button class="button secondary" type="button" (click)="copy(texto, 'chave')"><cp-icon name="copy" /> {{copied() === 'chave' ? 'Copiada' : 'Copiar'}}</button></div>
+            <p class="helper">Guarde-a agora em um cofre de segredos: ela não será exibida de novo.</p>
+            <button class="button secondary dismiss-key" type="button" (click)="dismissKey()">Já guardei</button>
+          </div>
+        } @else if (confirmingKey()) {
+          <div class="confirm" role="alert">
+            <p>Ao gerar outra, a chave atual para de funcionar imediatamente.</p>
+            <div class="actions"><button class="button primary confirm-key" type="button" (click)="generateKey()">Gerar e invalidar a atual</button>
+              <button class="button secondary" type="button" (click)="cancelKey()">Manter a atual</button></div>
+          </div>
+        } @else {
+          <button class="button primary generate-key" type="button" (click)="generateKey()" [disabled]="generatingKey()">
+            {{generatingKey() ? 'Gerando…' : key() ? 'Gerar nova chave' : 'Gerar chave'}}</button>
+        }
+        <div class="error-message" role="alert" [hidden]="!keyError()">{{keyError()}}</div>
+      }
+    </section>
+
+    <section class="card integration-card" aria-labelledby="webhook-title">
+      <div class="integration-head"><span class="integration-icon"><cp-icon name="bolt" /></span>
+        <div><h2 id="webhook-title">Webhook</h2><p class="helper">Recebe <code>pagamento.aprovado</code> e <code>pagamento.recusado</code>, assinados com HMAC-SHA256.</p></div></div>
+      @if (loading()) { <p role="status">Carregando…</p> }
+      @else {
+        @if (webhook(); as atual) {
+          <dl class="integration-facts"><div><dt>Endereço</dt><dd class="url">{{atual.url}}</dd></div>
+            <div><dt>Atualizado em</dt><dd>{{date(atual.atualizadoEm)}}</dd></div></dl>
+        } @else { <p class="integration-empty">Nenhum webhook configurado ainda.</p> }
+        @if (newSecret(); as segredo) {
+          <div class="reveal" role="status">
+            <label class="eyebrow" for="new-secret">Segredo de assinatura</label>
+            <div class="reveal-field"><input id="new-secret" [value]="segredo" readonly autocomplete="off" spellcheck="false" />
+              <button class="button secondary" type="button" (click)="copy(segredo, 'segredo')"><cp-icon name="copy" /> {{copied() === 'segredo' ? 'Copiado' : 'Copiar'}}</button></div>
+            <p class="helper">Use-o para conferir o cabeçalho <code>CredPay-Assinatura</code>. Ele não será exibido de novo.</p>
+            <button class="button secondary dismiss-secret" type="button" (click)="dismissSecret()">Já guardei</button>
+          </div>
+        }
+        <form class="webhook-form" (ngSubmit)="saveWebhook()" novalidate>
+          <label class="eyebrow" for="webhook-url">{{webhook() ? 'Novo endereço' : 'Endereço do seu sistema'}}</label>
+          <input id="webhook-url" name="url" type="url" inputmode="url" [(ngModel)]="url" [readOnly]="savingWebhook()"
+            placeholder="https://seu-sistema.com/webhooks/credpay" autocomplete="off" spellcheck="false"
+            aria-describedby="webhook-help webhook-error" [attr.aria-invalid]="urlInvalid() ? 'true' : null" />
+          <p class="helper" id="webhook-help">Somente https público. Salvar gera um novo segredo; o anterior deixa de valer.</p>
+          <div class="error-message" id="webhook-error" role="alert" [hidden]="!webhookError()">{{webhookError()}}</div>
+          <button class="button primary" type="submit" [disabled]="savingWebhook()">{{savingWebhook() ? 'Salvando…' : 'Salvar webhook'}}</button>
+        </form>
+      }
+    </section>
+  </div>
+}
