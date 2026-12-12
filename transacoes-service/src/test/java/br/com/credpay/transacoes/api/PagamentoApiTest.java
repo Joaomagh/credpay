@@ -20,6 +20,9 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import br.com.credpay.transacoes.application.ChavesApi;
 import br.com.credpay.transacoes.application.ConflitoIdempotenciaException;
+import br.com.credpay.transacoes.application.EstornoNaoPermitidoException;
+import br.com.credpay.transacoes.application.CotaContaExcedidaException;
+import br.com.credpay.transacoes.application.LimitesConta;
 import br.com.credpay.transacoes.application.PagamentoNaoEncontradoException;
 import br.com.credpay.transacoes.application.Pagamentos;
 import br.com.credpay.transacoes.domain.ChaveIdempotencia;
@@ -178,6 +181,39 @@ class PagamentoApiTest {
     }
 
     @Test
+    void estornoDevolveOPagamentoEstornadoComInstante() throws Exception {
+        var decidido = pagamento(null).decidir(CRIADO.plusSeconds(2));
+        when(pagamentos.estornar(CONTA, PAGAMENTO)).thenReturn(decidido.estornar(CRIADO.plusSeconds(60)));
+
+        mvc.perform(post("/v1/pagamentos/" + PAGAMENTO + "/estorno").header("Authorization", "Bearer " + CHAVE))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.status").value("ESTORNADO"))
+                .andExpect(jsonPath("$.decididoEm").value("2026-12-11T13:00:02.123456Z"))
+                .andExpect(jsonPath("$.estornadoEm").value("2026-12-11T13:01:00.123456Z"));
+    }
+
+    @Test
+    void estornoDePagamentoNaoAprovadoE409() throws Exception {
+        when(pagamentos.estornar(CONTA, PAGAMENTO)).thenThrow(new EstornoNaoPermitidoException(SituacaoPagamento.RECUSADO));
+
+        mvc.perform(post("/v1/pagamentos/" + PAGAMENTO + "/estorno").header("Authorization", "Bearer " + CHAVE))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Só pagamento aprovado pode ser estornado; este está RECUSADO."));
+    }
+
+    @Test
+    void estornoDeOutraContaE404ESemChaveE401() throws Exception {
+        when(pagamentos.estornar(CONTA, PAGAMENTO)).thenThrow(new PagamentoNaoEncontradoException());
+
+        mvc.perform(post("/v1/pagamentos/" + PAGAMENTO + "/estorno").header("Authorization", "Bearer " + CHAVE))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/v1/pagamentos/" + PAGAMENTO + "/estorno")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/v1/pagamentos/nao-e-uuid/estorno").header("Authorization", "Bearer " + CHAVE))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void identificadorForaDoFormatoE400() throws Exception {
         mvc.perform(get("/v1/pagamentos/nao-e-uuid").header("Authorization", "Bearer " + CHAVE))
                 .andExpect(status().isBadRequest());
@@ -189,6 +225,17 @@ class PagamentoApiTest {
         when(pagamentos.criar(any(), any(), any())).thenThrow(new ConflitoIdempotenciaException());
 
         mvc.perform(criacao("{\"valor\":5001}")).andExpect(status().isConflict());
+    }
+
+    @Test
+    void cotaCheiaE409ComCotaELimite() throws Exception {
+        when(pagamentos.criar(any(), any(), any())).thenThrow(
+                new CotaContaExcedidaException(LimitesConta.Recurso.PAGAMENTOS, 100));
+
+        mvc.perform(criacao("{\"valor\":5000}")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.cota").value("pagamentos"))
+                .andExpect(jsonPath("$.limite").value(100))
+                .andExpect(jsonPath("$.detail").value("Limite da demonstração: até 100 pagamentos por conta."));
     }
 
     @ParameterizedTest

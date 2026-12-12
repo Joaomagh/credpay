@@ -52,6 +52,7 @@ class ApiV1SecurityConfiguration {
                 .authorizeHttpRequests(acesso -> acesso
                         .requestMatchers(HttpMethod.POST, "/v1/pagamentos").authenticated()
                         .requestMatchers(HttpMethod.GET, "/v1/pagamentos/{id}").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/v1/pagamentos/{id}/estorno").authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(erros -> erros.authenticationEntryPoint((req, resp, erro) -> {
                     resp.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");

@@ -12,6 +12,10 @@ const clientChangePath = /^\/clientes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a
 const billingPath = /^\/cobrancas\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const billingActionPath = /^\/cobrancas\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(?:recebimento|cancelamento|alteracao)$/i;
 const billingShellPath = /^\/financeiro\/cobrancas\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// API de integração (G04): outro sistema chama com Bearer; sem cookie e sem Origin obrigatório.
+const v1PaymentPath = /^\/v1\/pagamentos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const v1RefundPath = /^\/v1\/pagamentos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/estorno$/i;
+const bearer = /^Bearer [\x21-\x7e]{1,200}$/;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const googleStart = '/auth/externo/google';
 const googleReturn = '/auth/retorno/google';
@@ -59,11 +63,19 @@ function apiOrigin(value: string | undefined, publicOrigin: string): string | nu
   } catch { return null; }
 }
 
-function forwardedHeaders(source: Headers): Headers | null {
+function forwardedHeaders(source: Headers, api: boolean): Headers | null {
   const headers = new Headers({ 'Accept-Encoding': 'identity' });
   for (const name of requestHeaders) {
     const value = source.get(name);
     if (value !== null) headers.set(name, value);
+  }
+  if (api) {
+    // A /v1 autentica só pela chave; a sessão do painel nunca segue para lá.
+    const authorization = source.get('Authorization');
+    if (authorization !== null && bearer.test(authorization)) headers.set('Authorization', authorization);
+    const visitor = source.get('CF-Connecting-IP');
+    if (visitor !== null && visitorIp.test(visitor)) headers.set('X-CredPay-Cliente-IP', visitor);
+    return headers;
   }
   const sessions = (source.get('Cookie') ?? '').split(';').map(value => value.trim())
     .filter(value => value.startsWith('JSESSIONID='));
@@ -124,6 +136,7 @@ function sessionCookies(headers: Headers): string[] | null {
 }
 
 function payloadError(request: Request, path: string): number | null {
+  if (v1RefundPath.test(path)) return request.headers.has('Content-Encoding') ? 415 : null;
   const type = request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
   const expected = path === '/auth/login' ? 'application/x-www-form-urlencoded' : 'application/json';
   if (request.headers.has('Content-Encoding') || (request.method === 'POST' && path !== '/auth/logout' && type !== expected)) return 415;
@@ -132,11 +145,13 @@ function payloadError(request: Request, path: string): number | null {
   return length !== null && Number(length) > 8192 ? 413 : null;
 }
 
-function apiResponse(upstream: Response, bytes: Uint8Array<ArrayBuffer>): Response {
+function apiResponse(upstream: Response, bytes: Uint8Array<ArrayBuffer>, api: boolean): Response {
   const cookies = sessionCookies(upstream.headers);
   const location = upstream.headers.get('Location');
-  if (!cookies || (location !== null && !transactionPath.test(location) && !clientPath.test(location)
-      && !billingPath.test(location))) return failure(502);
+  if (!cookies || (api && cookies.length > 0) || (location !== null && !transactionPath.test(location)
+      && !clientPath.test(location) && !billingPath.test(location) && !(api && v1PaymentPath.test(location)))) {
+    return failure(502);
+  }
   const result = new Headers({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   for (const name of responseHeaders) {
     const value = upstream.headers.get(name);
@@ -205,8 +220,9 @@ function redirectResponse(upstream: Response, path: string, origin: string, publ
   return new Response(null,{status:302,headers});
 }
 
-async function proxy(request: Request, origin: string, path: string, originToken: string): Promise<Response> {
-  const headers = forwardedHeaders(request.headers);
+async function proxy(request: Request, origin: string, path: string, originToken: string,
+                     api: boolean): Promise<Response> {
+  const headers = forwardedHeaders(request.headers, api);
   if (!headers) return failure(400);
   headers.set('X-CredPay-Origin', originToken);
   const url = new URL(request.url);
@@ -218,6 +234,7 @@ async function proxy(request: Request, origin: string, path: string, originToken
   let readingRequest = true;
   try {
     const body = await boundedBody(request.body, 8192, controller.signal);
+    if (v1RefundPath.test(path) && body.length) return failure(400);
     const outbound = new Request(origin + path + url.search, { method: request.method, headers,
       body: body.length ? body.buffer : undefined, redirect: 'manual', cache: 'no-store', signal: controller.signal });
     readingRequest = false;
@@ -230,7 +247,7 @@ async function proxy(request: Request, origin: string, path: string, originToken
     }
     const responseLimit = path === '/cobrancas' && request.method === 'GET' ? 65536 : 32768;
     const bytes = await boundedBody(upstream.body, responseLimit, controller.signal);
-    return apiResponse(upstream, bytes);
+    return apiResponse(upstream, bytes, api);
   } catch (error) {
     if (controller.signal.aborted) return failure(504);
     return failure(readingRequest && error instanceof BodyLimit ? 413 : 502);
@@ -299,18 +316,20 @@ export default {
     let method = routes.get(url.pathname) ?? (transactionPath.test(url.pathname) || clientPath.test(url.pathname)
       || billingPath.test(url.pathname) ? 'GET' : collection ? (request.method === 'POST' ? 'POST' : 'GET') : undefined);
     if (billingActionPath.test(url.pathname) || clientChangePath.test(url.pathname)) method = 'POST';
+    const api = url.pathname === '/v1/pagamentos' || v1PaymentPath.test(url.pathname) || v1RefundPath.test(url.pathname);
+    if (api) method = v1PaymentPath.test(url.pathname) ? 'GET' : 'POST';
     if (method) {
       if (!validQuery(url,request.method)) return failure(400);
       if (request.method !== method) return failure(405, { Allow: collection ? 'GET, POST' : method });
       const origin = request.headers.get('Origin');
       const callback = url.pathname === googleReturn;
       if ((origin !== null && origin !== url.origin && !(callback && origin === 'https://accounts.google.com'))
-          || (method === 'POST' && origin === null)
+          || (method === 'POST' && origin === null && !api)
           || (!callback && request.headers.get('Sec-Fetch-Site') === 'cross-site')) return failure(403);
       const backend = apiOrigin(env.API_ORIGIN, url.origin);
       const token = env.API_ORIGIN_TOKEN;
       return backend && typeof token === 'string' && /^[a-z0-9_-]{43,128}$/i.test(token)
-        ? proxy(request, backend, url.pathname, token) : failure(503);
+        ? proxy(request, backend, url.pathname, token, api) : failure(503);
     }
     return assetResponse(request, env, url);
   }

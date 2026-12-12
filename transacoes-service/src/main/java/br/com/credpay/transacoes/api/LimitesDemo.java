@@ -59,6 +59,8 @@ final class LimitesDemo {
             PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/conta/webhook");
     private static final PathPatternRequestMatcher CRIACAO_PAGAMENTO =
             PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/v1/pagamentos");
+    private static final PathPatternRequestMatcher ESTORNO_PAGAMENTO =
+            PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/v1/pagamentos/{id}/estorno");
     private static final PathPatternRequestMatcher CONSULTA_PAGAMENTO =
             PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/v1/pagamentos/{id}");
     private static final PathPatternRequestMatcher LISTA_CLIENTES =
@@ -123,6 +125,7 @@ final class LimitesDemo {
         Operacao operacao;
         if (CRIACAO.matches(http) || CADASTRO_CLIENTE.matches(http) || CRIACAO_COBRANCA.matches(http)
                 || REGISTRO_RECEBIMENTO.matches(http) || CHAVE_API.matches(http) || CRIACAO_PAGAMENTO.matches(http)
+                || ESTORNO_PAGAMENTO.matches(http)
                 || WEBHOOK.matches(http)) {
             operacao = Operacao.CRIACAO;
         } else if (CONSULTA.matches(http) || LISTA_CLIENTES.matches(http) || CONSULTA_CLIENTE.matches(http)

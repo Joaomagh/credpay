@@ -47,6 +47,13 @@ class PagamentoController {
                 .body(Resposta.de(pagamentos.buscar(conta(principal), id)));
     }
 
+    /** Estorno total, sem corpo: repetir devolve o mesmo resultado (idempotente pela situação). */
+    @PostMapping("/v1/pagamentos/{id}/estorno")
+    ResponseEntity<Resposta> estornar(@PathVariable UUID id, Principal principal) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(Resposta.de(pagamentos.estornar(conta(principal), id)));
+    }
+
     private static UUID conta(Principal principal) {
         var id = ContaDemoPrincipal.idDaConta(principal);
         if (id == null) { throw new ResponseStatusException(HttpStatus.UNAUTHORIZED); }
@@ -77,11 +84,11 @@ class PagamentoController {
     }
 
     record Resposta(UUID id, String status, long valor, String moeda, String referenciaExterna, Instant criadoEm,
-                    Instant decididoEm) {
+                    Instant decididoEm, Instant estornadoEm) {
         static Resposta de(Pagamento pagamento) {
             var pedido = pagamento.pedido();
             return new Resposta(pagamento.id(), pagamento.situacao().name(), pedido.valorCentavos(), "BRL",
-                    pedido.referenciaExterna(), pagamento.criadoEm(), pagamento.decididoEm());
+                    pedido.referenciaExterna(), pagamento.criadoEm(), pagamento.decididoEm(), pagamento.estornadoEm());
         }
     }
 }

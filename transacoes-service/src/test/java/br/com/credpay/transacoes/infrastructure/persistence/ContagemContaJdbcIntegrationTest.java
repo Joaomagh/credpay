@@ -66,10 +66,15 @@ class ContagemContaJdbcIntegrationTest {
         var alheio = cliente(outra);
         cobranca(conta, cliente);
         cobranca(outra, alheio);
+        pagamento(conta);
+        pagamento(conta);
+        pagamento(conta);
+        pagamento(outra);
         var tx = new TransactionTemplate(transacoes);
 
         assertThat(tx.<Long>execute(status -> contagem.bloquearEContar(conta, Recurso.CLIENTES))).isEqualTo(2L);
         assertThat(tx.<Long>execute(status -> contagem.bloquearEContar(conta, Recurso.COBRANCAS))).isEqualTo(1L);
+        assertThat(tx.<Long>execute(status -> contagem.bloquearEContar(conta, Recurso.PAGAMENTOS))).isEqualTo(3L);
         assertThat(tx.<Long>execute(status -> contagem.bloquearEContar(conta(), Recurso.CLIENTES))).isEqualTo(0L);
     }
 
@@ -114,6 +119,14 @@ class ContagemContaJdbcIntegrationTest {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(exception);
         }
+    }
+
+    private void pagamento(UUID conta) {
+        var id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO pagamentos (id, conta_id, chave_idempotencia, valor, moeda, situacao, criado_em)
+                VALUES (?, ?, ?, 50.00, 'BRL', 'PENDENTE', now())
+                """, id, conta, "k-" + id);
     }
 
     private UUID conta() {

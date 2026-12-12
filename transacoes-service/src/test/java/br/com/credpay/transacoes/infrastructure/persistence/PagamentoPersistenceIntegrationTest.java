@@ -43,7 +43,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @DataJpaTest(showSql = false)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({PagamentoJdbcRepository.class, ChaveApiJdbcRepository.class,
+@Import({PagamentoJdbcRepository.class, ChaveApiJdbcRepository.class, LedgerJdbcRepository.class, EventosWebhookJdbc.class,
         PagamentoPersistenceIntegrationTest.Relogio.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
@@ -58,6 +58,13 @@ class PagamentoPersistenceIntegrationTest {
     static class Relogio {
         @Bean
         Clock clock() { return Clock.systemUTC(); }
+
+        /** Cota sem limite aqui; a contagem real é coberta em ContagemContaJdbcIntegrationTest. */
+        @Bean
+        br.com.credpay.transacoes.application.LimitesConta limites() { return (conta, recurso) -> { }; }
+
+        @Bean
+        tools.jackson.databind.ObjectMapper json() { return tools.jackson.databind.json.JsonMapper.builder().build(); }
     }
 
     @Container
