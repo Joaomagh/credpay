@@ -134,13 +134,32 @@ describe('Criar cobrança por cliente',()=>{
     expect(restored.nativeElement.textContent).toContain('Cobrança criada');
   });
 
-  it('restaura recibo confirmado sem enviar outro POST',async()=>{
+  it('restaura recibo confirmado após recarregar sem enviar outro POST',async()=>{
     const first=mount(); await fill(first); submit(first);
     http.expectOne('/cobrancas').flush(receipt(),{status:201,statusText:'Created'});
-    first.destroy();
+    // Recarregar a página não destrói o componente pelo Angular: o recibo continua na aba.
     const restored=mount(); await restored.whenStable(); restored.detectChanges();
     expect(restored.nativeElement.textContent).toContain('Cobrança criada');
     http.expectNone('/cobrancas');
+  });
+
+  it('ao sair da tela depois de confirmar, nova cobrança abre o formulário vazio',async()=>{
+    const first=mount(); await fill(first); submit(first);
+    http.expectOne('/cobrancas').flush(receipt(),{status:201,statusText:'Created'});
+    first.detectChanges();
+    expect(first.nativeElement.textContent).toContain('Cobrança criada');
+    first.destroy();
+    const next=mount(); await next.whenStable(); next.detectChanges();
+    expect(next.nativeElement.textContent).not.toContain('Cobrança criada');
+    expect(next.nativeElement.querySelector('#bill-description')).not.toBeNull();
+    expect(sessionStorage.getItem(storageEntry)).toBeNull();
+  });
+
+  it('ao sair da tela com pedido ainda sem resposta, mantém o pedido para recuperar',async()=>{
+    const first=mount(); await fill(first); submit(first);
+    http.expectOne('/cobrancas').error(new ProgressEvent('error'));
+    first.destroy();
+    expect(sessionStorage.getItem(storageEntry)).not.toBeNull();
   });
 
   it('não envia quando não consegue guardar o pedido',async()=>{
