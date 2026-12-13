@@ -4129,7 +4129,7 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - **Worker:** encaminha `POST /v1/pagamentos`, `GET /v1/pagamentos/{uuid}` e `POST /v1/pagamentos/{uuid}/estorno`. Repassa `Authorization: Bearer` só nessas rotas; nunca repassa cookie para elas nem devolve `Set-Cookie` delas (502 se vier). Sem `Origin`, a chamada é aceita (servidor ou `curl`); um navegador de outro site, ou `Sec-Fetch-Site: cross-site`, recebe 403. Estorno com corpo dá 400; query dá 400; formato fora disso dá 404.
 - **Verificação local:** domínio do estorno 4/4, serviço 12/12, API 35/35, cotas 4/4, Worker 167/167 (cobertura de linhas 98,99%), typecheck do edge e do app ok. Suíte Java sem Docker: 913 verdes. No CI: estornos simultâneos (6 threads, um único `ESTORNO`, saldo a receber zerado, um único evento), guardas do V24, contagem de pagamentos na cota.
 - **Publicado (12/12):** G01–G04 integrados na `main` (PR284–287, head 071b00c). Worker publicado pelo workflow; API publicada pelo Render às 02:24 depois que o Sonar da `main` voltou a passar (§9.216). Na URL pública, sem chave válida: `POST /v1/pagamentos` 401, `GET /v1/pagamentos/{id}` 401, `POST …/estorno` 401, POST com `Origin` de outro site 403, `/auth/metodos` 200.
-- **Pendente:** criar, consultar e estornar com uma chave `cp_test_` real. A chave é gerada por João na tela Integrações e não passa pelo chat.
+- **Teste público com chave real (12/12, João):** com uma chave `cp_test_` gerada por ele na tela, que não passou pelo chat, o roteiro local criou um pagamento PENDENTE. A repetição com a mesma `Idempotency-Key` devolveu o mesmo id. A consulta mostrou APROVADO, o estorno devolveu ESTORNADO com instante, e o estorno repetido devolveu ESTORNADO sem novo efeito. G04 concluído.
 
 ### 9.216 Gate do Sonar na `main` e deploy parado do Render — 12/12/2026
 
@@ -4137,6 +4137,14 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - **Causa:** o Render publica só "After CI Checks Pass", e a análise SonarQube da `main` falhava desde 09/12 (c4c9c2b) em `new_security_rating`. A API provavelmente não recebeu deploy entre 09/12 e 12/12. O único achado aberto era `docker:S6470` em `infra/security/postgres-candidate/Dockerfile:22` (`COPY --from=prepared / /`): um antigo *security hotspot* que a SonarCloud converteu em issue (tag `former-hotspot`) e que nunca tinha sido revisado.
 - **Decisão de João (12/12):** marcar como falso positivo. O `COPY` copia o sistema de arquivos de uma etapa interna do próprio build (imagem PostgreSQL fixada por digest mais pacotes) para uma camada única, de modo que o scanner veja os bytes publicados. Não copia o contexto do host, então arquivos locais e segredos não entram. A justificativa está no comentário do achado, sem compartilhamento com a Sonar. Não muda os seis riscos históricos, que continuam sem waiver.
 - **Resultado:** gate da `main` OK. Rerun da análise no 071b00c verde (run 48921700971). Render publicou e o `/v1` passou de 502 para 401 com chave inválida.
+
+### 9.217 Área de desenvolvedores e cópia com permissão negada — 12/12/2026
+
+- **Problema relatado por João:** a tela Integrações aparecia no menu ao lado de Clientes e Cobranças sem dizer para quem era, e o botão Copiar não fazia nada.
+- **Causa da cópia:** o botão usava só `navigator.clipboard.writeText`. No navegador embutido do app, a chamada falhou com `NotAllowedError: Write permission denied`, e o erro era engolido sem aviso.
+- **Correção:** se a API falhar, o campo é selecionado e o botão usa `document.execCommand('copy')`. Se isso também falhar, o texto continua selecionado e a tela orienta usar Ctrl+C. Vale para a chave e para o segredo do webhook.
+- **Interface:** o item virou **Desenvolvedores**, num grupo **Avançado** separado no menu, mantendo a rota `/conta/integracoes`. O topo da tela diz para quem ela serve ("loja online ou sistema próprio") e que quem só usa cobranças não precisa mexer ali. Há três passos ("Como funciona") e um exemplo de `curl` recolhido, com o endereço do próprio site, a chave lida da variável `CREDPAY_CHAVE` (placeholder anterior foi barrado pelo Gitleaks, regra `curl-auth-header`) e o valor em centavos. Nenhuma API mudou.
+- **Verificação:** 5 testes novos ou ajustados, red antes da mudança (menu, texto, exemplo, cópia por seleção, falha total). Suíte do frontend 335/335, `check` e build ok. Revisão visual em fixture local: celular, desktop, claro e escuro. O Copiar mostrou "Copiada" no navegador embutido, que antes negava a cópia.
 
 ## 10. Observabilidade e SLOs de aprendizado
 

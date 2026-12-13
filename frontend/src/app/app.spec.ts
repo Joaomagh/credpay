@@ -20,7 +20,11 @@ describe('Área de trabalho do produto', () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(root.textContent).not.toContain('google-interno');
     expect(root.querySelector('nav a[href="/nova"]')).toBeNull();
-    expect(root.querySelector('nav a[href="/conta/integracoes"]')?.textContent).toContain('Integrações');
+    const links = [...root.querySelectorAll('nav a')].map(link => link.textContent?.trim());
+    expect(links).toEqual(['Clientes', 'Cobranças', 'Desenvolvedores']);
+    const avancado = root.querySelector('nav .nav-group');
+    expect(avancado?.textContent).toContain('Avançado');
+    expect(avancado?.nextElementSibling?.getAttribute('href')).toBe('/conta/integracoes');
     const toggle = root.querySelector<HTMLButtonElement>('button[aria-label="Ativar tema escuro"]');
     expect(toggle).not.toBeNull();
     toggle!.click(); fixture.detectChanges();

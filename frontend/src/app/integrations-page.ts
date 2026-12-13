@@ -36,6 +36,14 @@ export class IntegrationsPage implements OnDestroy {
   readonly webhookError = signal('');
   readonly newSecret = signal<string | null>(null);
   readonly copied = signal('');
+  readonly copyFailed = signal('');
+  readonly example = [
+    `curl -X POST ${location.origin}/v1/pagamentos \\`,
+    '  -H "Authorization: Bearer $CREDPAY_CHAVE" \\',
+    '  -H "Idempotency-Key: pedido-1042" \\',
+    '  -H "Content-Type: application/json" \\',
+    `  -d '{"valor":5000,"referenciaExterna":"pedido-1042"}'`
+  ].join('\n');
 
   private readonly requests: Subscription[] = [];
 
@@ -99,13 +107,28 @@ export class IntegrationsPage implements OnDestroy {
       }));
   }
 
-  async copy(value: string, what: string): Promise<void> {
-    try { await navigator.clipboard.writeText(value); this.copied.set(what); }
-    catch { this.copied.set(''); }
+  /**
+   * Tenta a API de área de transferência; se o navegador negar a permissão, seleciona o campo e usa o comando
+   * de cópia do próprio navegador. Sem nenhum dos dois, o texto fica selecionado e a tela orienta usar Ctrl+C.
+   */
+  async copy(value: string, what: string, field: HTMLInputElement): Promise<void> {
+    this.copied.set('');
+    this.copyFailed.set('');
+    try {
+      await navigator.clipboard.writeText(value);
+      this.copied.set(what);
+      return;
+    } catch {
+      // Permissão negada ou API ausente: segue para a seleção do campo.
+    }
+    field.focus();
+    field.select();
+    if (document.execCommand('copy')) this.copied.set(what);
+    else this.copyFailed.set(what);
   }
 
-  dismissKey(): void { this.newKey.set(null); this.copied.set(''); }
-  dismissSecret(): void { this.newSecret.set(null); this.copied.set(''); }
+  dismissKey(): void { this.newKey.set(null); this.copied.set(''); this.copyFailed.set(''); }
+  dismissSecret(): void { this.newSecret.set(null); this.copied.set(''); this.copyFailed.set(''); }
 
   ngOnDestroy(): void { this.requests.forEach(request => request.unsubscribe()); }
 }
