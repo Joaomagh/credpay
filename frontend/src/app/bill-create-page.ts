@@ -54,6 +54,11 @@ export class BillCreatePage {
         this.valor=saved.intent.pedido.valor;
         this.vencimento=saved.intent.pedido.vencimento;
       }
+      // Sair da tela por um link do app encerra a confirmação; recarregar não passa por aqui.
+      // Pedido ainda sem resposta fica guardado para repetir com a mesma chave.
+      this.destroy.onDestroy(()=>{
+        if (this.result() && this.account) this.journal.clear(this.account.id);
+      });
     } catch {
       this.blocked.set(true);
       this.error.set('Não conseguimos recuperar o pedido salvo nesta aba. Nenhuma cobrança foi enviada. Verifique o armazenamento e recarregue a página antes de continuar.');
