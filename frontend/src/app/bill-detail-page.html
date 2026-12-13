@@ -1,6 +1,6 @@
 @if (permitted()) {
   <a class="back-link" routerLink="/financeiro/cobrancas"><span aria-hidden="true">←</span> Voltar para cobranças</a>
-  <div class="page-heading"><div><p class="eyebrow">Financeiro</p><h1>Detalhe da cobrança<span>.</span></h1></div></div>
+  <div class="page-heading"><div><p class="eyebrow">Financeiro</p><h1>Detalhe da cobrança</h1></div></div>
   <p class="page-description">O combinado com seu cliente, organizado em um só lugar.</p>
   @if (loading()) { <p role="status">Consultando cobrança…</p> }
   @if (error()) {
@@ -11,7 +11,7 @@
     <div class="detail-layout">
       <section class="card bill-info">
         <div class="section-line"><p class="eyebrow">Cobrança</p>
-          <span class="bill-status" [class.overdue]="bill.situacao==='VENCIDA'" [class.cancelled]="bill.situacao==='CANCELADA'">{{labels[bill.situacao]}}</span></div>
+          <span class="bill-status" [attr.data-status]="bill.situacao" [class.overdue]="bill.situacao==='VENCIDA'" [class.cancelled]="bill.situacao==='CANCELADA'">{{labels[bill.situacao]}}</span></div>
         <h2 class="customer-name">{{bill.clienteNome}}</h2>
         @if (editedNow()) { <p class="receipt-success" role="status">Cobrança atualizada.</p> }
         @if (editing()) {

@@ -9,6 +9,7 @@
 - Gateway fictício G01–G04 publicado; João rodou o teste público com chave real em 12/12 (spec§9.215).
 - Operação: cotas, expurgo de 7 dias, limite por IP, keep-awake, backup/restore semanal do Neon e rollback ensaiados (spec§9.200–9.205).
 - Backlog zerado por direção de João em 12/12: cada item concluído ou cortado com motivo (docs/BACKLOG.md, "Fechamento do MVP").
+- 13/12: "Nova cobrança" não reabre mais a confirmação anterior (PR294). Visual refeito como design system próprio, com Inter, aprovado por João (spec§9.219).
 - QA manual na URL (12–13/12): editar e cancelar davam 403 na produção, corrigido na PR292 com teste pela segurança real. Jornada inteira, Desenvolvedores, Copiar e webhook real passaram depois do deploy (spec§9.218).
 
 ## Pendente — só com João

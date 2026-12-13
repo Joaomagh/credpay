@@ -1,34 +1,40 @@
 :host { display:block }
-.billing-layout { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,.8fr); gap:24px; align-items:start }
-.bill-main,.bill-summary { padding:28px; min-width:0 }
-.section-line { margin-bottom:28px; gap:12px }
-.currency-tag { padding:5px 10px; border-radius:var(--radius-pill); background:var(--soft); color:var(--primary); font-size:.75rem; font-weight:600 }
-.field { min-width:0; margin-bottom:24px }
-label { display:block; margin-bottom:10px; font-size:.875rem; font-weight:600 }
-input,select,textarea { width:100%; min-width:0; min-height:48px; padding:13px; border:1px solid var(--input-line); border-radius:var(--radius-md); background:var(--background); color:var(--text); font:inherit }
-textarea { resize:vertical; line-height:1.5 }
-input[readonly],textarea[readonly],select:disabled { opacity:.8 }
-.field-pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px }
+.billing-layout { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,.85fr); gap:16px; align-items:start }
+.bill-main,.bill-summary { min-width:0; padding:24px }
+.section-line { margin-bottom:20px }
+.currency-tag { padding:2px 8px; border-radius:var(--radius-pill); background:var(--soft); color:var(--primary); font-size:.75rem; font-weight:600 }
+.field { min-width:0; margin-bottom:18px }
+.field-pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px }
 .money-input { position:relative }
-.money-input span { position:absolute; top:14px; left:14px; color:var(--muted) }
-.money-input input { padding-left:45px }
-.client-tools { display:flex; gap:12px; justify-content:flex-end; flex-wrap:wrap; align-items:center; margin-top:8px }
-.client-tools a,.text-action { display:inline-flex; align-items:center; min-height:44px; padding:4px 0; color:var(--primary); font-size:.8125rem; font-weight:600 }
-.text-action { border:0; background:transparent }
-.saved-note { padding:14px 16px; border-radius:var(--radius-md); color:var(--text); background:var(--soft); font-size:.875rem; line-height:1.6; margin-bottom:22px }
-.bill-error { margin-top:20px }
-.summary-amount { margin:18px 0 32px; font-size:clamp(1.65rem,2.6vw,2.2rem); font-weight:650; letter-spacing:-1px; line-height:1.25; overflow-wrap:anywhere }
-.bill-summary h2 { line-height:1.5 }
-.summary-note { display:flex; gap:12px; margin-top:28px; padding-top:22px; border-top:1px solid var(--line) }
+.money-input span { position:absolute; top:50%; left:12px; transform:translateY(-50%); color:var(--muted); font-size:.875rem; pointer-events:none }
+.money-input input:not([type="checkbox"]) { padding-left:38px; font-variant-numeric:tabular-nums }
+.client-tools { display:flex; gap:12px; justify-content:flex-end; flex-wrap:wrap; align-items:center; margin-top:4px }
+.client-tools a,.text-action { display:inline-flex; align-items:center; min-height:var(--control-sm); padding:0; border:0; background:transparent; color:var(--primary); font-size:.8125rem; font-weight:500 }
+.client-tools a:hover,.text-action:hover { text-decoration:underline; text-underline-offset:3px }
+.saved-note { margin-bottom:18px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--radius-md); background:var(--soft); font-size:.8125rem }
+.bill-error { margin-top:16px }
+
+/* Resumo lateral: o valor em destaque, com contexto curto. */
+.bill-summary { background:var(--surface-raised) }
+.summary-amount { margin:6px 0 20px; font-size:2rem; font-weight:650; letter-spacing:-.03em; line-height:1.2; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+.summary-note { display:flex; gap:10px; margin-top:20px; padding-top:16px; border-top:1px solid var(--line) }
 .summary-note span { color:var(--primary) }
-.summary-note p { color:var(--muted); font-size:.8125rem; margin:0 }
-.confirmation-mark { display:grid; place-items:center; width:48px; height:48px; margin-bottom:22px; border-radius:50%; background:var(--soft); color:var(--primary); font-size:1.5rem }
-.confirmation h2 { font-size:1.5rem; margin-bottom:10px }
+.summary-note p { margin:0; color:var(--muted); font-size:.8125rem }
+
+/* Confirmação depois de criar. */
+.confirmation-mark { display:grid; place-items:center; width:40px; height:40px; margin-bottom:14px; border-radius:50%; background:var(--soft); color:var(--primary); font-size:1.2rem }
+.confirmation .eyebrow { color:var(--primary) }
+.confirmation h2 { margin:4px 0 6px; font-size:1.25rem }
 .confirmation > p:not(.eyebrow) { color:var(--muted) }
-.bill-details { margin:28px 0; display:grid; grid-template-columns:1fr 1fr; gap:24px }
-dt { font-size:.8125rem; color:var(--muted); margin-bottom:8px }
-dd { margin:0; overflow-wrap:anywhere; line-height:1.5 }
-.confirmed-amount { color:var(--primary); font-weight:600 }
-.back-link { margin-top:12px }
-@media(max-width:1100px) { .billing-layout { grid-template-columns:minmax(0,1fr) } .bill-summary { max-width:none } }
-@media(max-width:600px) { .field-pair,.bill-details { grid-template-columns:minmax(0,1fr); gap:0 } .bill-details { gap:20px } .bill-main,.bill-summary { padding:22px } }
+.bill-details { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:20px 0; padding:16px 0; border-block:1px solid var(--line) }
+dt { margin-bottom:2px; color:var(--muted); font-size:.75rem; font-weight:500 }
+dd { margin:0; line-height:1.5; overflow-wrap:anywhere }
+.confirmed-amount { color:var(--primary); font-weight:600; font-variant-numeric:tabular-nums }
+.back-link { margin-top:8px }
+
+@media (max-width:1100px) { .billing-layout { grid-template-columns:minmax(0,1fr) } }
+@media (max-width:600px) {
+  .field-pair,.bill-details { grid-template-columns:minmax(0,1fr) }
+  .field-pair { gap:0 }
+  .bill-main,.bill-summary { padding:16px }
+}

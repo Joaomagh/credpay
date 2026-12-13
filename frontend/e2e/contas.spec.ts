@@ -10,10 +10,10 @@ async function entrar(page: Page, usuario: string, senha: string, legado = false
   const login = page.waitForResponse(response => new URL(response.url()).pathname === '/auth/login');
   await page.getByRole('button', {name: 'Entrar', exact: true}).click();
   expect((await login).status()).toBe(204);
-  await expect(page.getByRole('heading', {name: 'Cobranças.', exact: true})).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'Cobranças', exact: true})).toBeVisible();
   await expect(page.getByRole('region', {name: 'Totais da conta'})).toBeVisible();
   await page.getByRole('link', {name: 'Clientes', exact: true}).click();
-  await expect(page.getByRole('heading', {name: 'Clientes.', exact: true})).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'Clientes', exact: true})).toBeVisible();
   if (legado) {
     await page.goto('/nova');
     await expect(page.getByRole('heading', {name: 'Nova transação.'})).toBeVisible();
@@ -129,7 +129,7 @@ test('duas contas isolam cadastro e consulta de clientes', async ({page}, testIn
     });
     await test.step('abrir a página de clientes autenticada', async () => {
       await page.getByRole('link', {name: 'Clientes', exact: true}).click();
-      await expect(page.getByRole('heading', {name: 'Clientes.'})).toBeVisible();
+      await expect(page.getByRole('heading', {name: 'Clientes', exact: true})).toBeVisible();
     });
     await test.step('enviar cliente e confirmar resposta de criação', async () => {
       await page.getByLabel('Nome do cliente', {exact: true}).fill(nomeCliente);
@@ -204,7 +204,7 @@ test('cobrança preserva pedido após resposta perdida e isola a recuperação p
     await expect(page.getByRole('list',{name:'Clientes da sua conta'})).toContainText(nome);
     await page.getByRole('link',{name:'Cobranças',exact:true}).click();
     await page.getByRole('link',{name:'Nova cobrança',exact:true}).click();
-    await expect(page.getByRole('heading',{name:'Nova cobrança.',exact:true})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Nova cobrança',exact:true})).toBeVisible();
     await page.getByLabel('Cliente',{exact:true}).selectOption({label:nome});
     await page.getByLabel('Descrição',{exact:true}).fill('Serviço mensal');
     await page.getByLabel('Valor da cobrança',{exact:true}).fill('250,10');
@@ -240,7 +240,7 @@ test('cobrança preserva pedido após resposta perdida e isola a recuperação p
     const consulta=page.waitForResponse(response=>new URL(response.url()).pathname==='/cobrancas/'+cobrancaId);
     await page.getByRole('link',{name:'Ver cobrança',exact:true}).click();
     expect((await consulta).status()).toBe(200);
-    await expect(page.getByRole('heading',{name:'Detalhe da cobrança.',exact:true})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Detalhe da cobrança',exact:true})).toBeVisible();
     await expect(page.getByRole('heading',{name:nome,exact:true})).toBeVisible();
     await expect(page.getByText('R$ 250,10',{exact:true})).toBeVisible();
     await expect(page.getByText('Vencida',{exact:true})).toBeVisible();
@@ -322,7 +322,7 @@ test('cobrança preserva pedido após resposta perdida e isola a recuperação p
     await expect(page.getByLabel('Data do recebimento',{exact:true})).toHaveCount(0);
     await page.getByRole('link',{name:'Cobranças',exact:true}).click();
     await page.getByRole('link',{name:'Nova cobrança',exact:true}).click();
-    await expect(page.getByRole('heading',{name:'Nova cobrança.',exact:true})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Nova cobrança',exact:true})).toBeVisible();
     await expect(page.getByRole('option',{name:nome,exact:true})).toHaveCount(0);
     await expect(page.getByRole('heading',{name:'Cobrança criada',exact:true})).toHaveCount(0);
     await expect(page.getByRole('button',{name:'Criar cobrança',exact:true})).toBeVisible();

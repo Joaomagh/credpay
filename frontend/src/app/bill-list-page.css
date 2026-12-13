@@ -1,38 +1,88 @@
 :host { display:block; min-width:0 }
-.billing-heading { gap:20px; flex-wrap:wrap }
-.billing-heading > a { gap:8px; flex-shrink:0 }
-.billing-directory { padding:28px; min-width:0 }
-.summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:20px }
-.summary-card { padding:20px 22px; min-width:0 }
-.summary-card strong { display:block; font-size:1.375rem; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; line-height:1.3 }
-.summary-card > span:last-child { display:block; margin-top:6px; color:var(--muted); font-size:.8125rem }
+.billing-heading { gap:16px }
+.billing-heading > a { flex-shrink:0 }
+.billing-heading > a cp-icon { width:16px; height:16px }
+
+/* Totais: três números com o mesmo peso visual. */
+.summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:16px }
+.summary-card { min-width:0; padding:16px 20px }
+.summary-card .field-caption { font-size:.8125rem; margin-bottom:6px }
+.summary-card strong { display:block; font-size:1.5rem; font-weight:650; letter-spacing:-.02em; line-height:1.25; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+.summary-card > span:last-child { display:block; margin-top:4px; color:var(--muted); font-size:.75rem }
 .summary-card.overdue strong { color:var(--danger) }
 .summary-card.received strong { color:var(--primary) }
-.summary-error { margin:0 0 20px }
-.directory-toolbar { display:flex; justify-content:space-between; gap:16px; align-items:center; flex-wrap:wrap }
-.status-filters { display:flex; gap:4px; background:var(--background); border:1px solid var(--line); border-radius:var(--radius-pill); padding:4px }
-.status-filters button { min-height:44px; border:0; border-radius:var(--radius-pill); padding:10px 18px; background:transparent; color:var(--muted); font-weight:600; font-size:.875rem }
-.status-filters button[aria-pressed="true"] { background:var(--soft); color:var(--primary) }
-.filter-note { margin:18px 0 26px; font-size:.8125rem; color:var(--muted); line-height:1.6 }
-.billing-list { list-style:none; padding:0; margin:0 }
-.billing-list li { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(96px,.65fr) minmax(0,1.2fr) auto auto; align-items:center; gap:20px; border-top:1px solid var(--line); padding:24px 0 }
-.bill-customer { min-width:0; overflow-wrap:anywhere }
-.bill-customer strong { display:block; line-height:1.5 }
-.bill-customer > span { display:block; color:var(--muted); font-size:.8125rem; line-height:1.6; margin-top:5px }
-.field-caption { display:block; color:var(--muted); font-size:.75rem; margin-bottom:8px }
-.bill-due time { font-size:.875rem }
-.bill-value { min-width:0 }
-.bill-value strong { font-size:.9375rem; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
-.bill-status { justify-self:start; border:1px solid var(--line); border-radius:var(--radius-pill); padding:6px 10px; background:var(--soft); color:var(--primary); font-size:.75rem; font-weight:600 }
-.bill-status.overdue { background:transparent; color:var(--danger); border-color:var(--danger) }
-.detail-link { gap:10px; white-space:nowrap }
-.billing-pagination { padding-top:24px; border-top:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap }
+.summary-error { margin:0 0 16px }
+
+/* Lista como tabela: colunas fixas para alinhar todas as linhas. */
+.billing-directory { padding:0; min-width:0; overflow:hidden }
+.directory-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:16px 20px 0 }
+.status-filters { display:inline-flex; gap:2px; padding:3px; border-radius:var(--radius-md); background:var(--surface-raised) }
+.status-filters button { min-height:var(--control-sm); padding:0 12px; border:0; border-radius:var(--radius-sm); background:transparent; color:var(--muted); font-size:.8125rem; font-weight:500 }
+.status-filters button:hover:not(:disabled) { color:var(--text) }
+.status-filters button[aria-pressed="true"] { background:var(--surface); color:var(--text); box-shadow:var(--shadow-sm) }
+.refresh { min-height:var(--control-sm) }
+.filter-note { margin:10px 20px 16px; color:var(--muted); font-size:.8125rem }
+.loading-state { margin:0; padding:20px; color:var(--muted) }
+.billing-directory > .error-message { margin:0 20px 16px }
+
+.billing-head,.billing-list li { display:grid; grid-template-columns:minmax(0,1fr) 112px 140px 112px 72px; align-items:center; gap:16px; padding:0 20px }
+.billing-head { min-height:40px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:var(--surface-raised); color:var(--muted); font-size:.75rem; font-weight:500 }
+.billing-head span:nth-child(3) { text-align:right }
+.billing-list { list-style:none; margin:0; padding:0 }
+.billing-list li { min-height:60px; padding-block:10px; border-bottom:1px solid var(--line); transition:background-color .15s }
+.billing-list li:hover { background:color-mix(in srgb, var(--surface-raised) 60%, transparent) }
+.bill-customer { min-width:0 }
+.bill-customer strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500 }
+.bill-customer > span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); font-size:.8125rem }
+/* Na tabela o cabeçalho já nomeia as colunas; os rótulos por linha ficam para leitores de tela. */
+.billing-list .field-caption { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+.bill-due time { font-variant-numeric:tabular-nums }
+.bill-value { min-width:0; text-align:right }
+.bill-value strong { font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+
+/* Selo de situação: cor por estado, com um ponto à esquerda. */
+.bill-status { justify-self:start; display:inline-flex; align-items:center; gap:6px; padding:2px 8px; border-radius:var(--radius-pill); font-size:.75rem; font-weight:500; white-space:nowrap; background:var(--warning-surface); color:var(--warning) }
+.bill-status::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor }
+.bill-status[data-status="VENCIDA"],.bill-status.overdue { background:var(--danger-surface); color:var(--danger) }
+.bill-status[data-status="PAGA"] { background:var(--soft); color:var(--primary) }
+.bill-status[data-status="CANCELADA"],.bill-status.cancelled { background:var(--surface-raised); color:var(--muted) }
+
+.detail-link { justify-self:end; min-height:var(--control-sm); padding:0 10px; gap:6px }
+.detail-link cp-icon { width:14px; height:14px }
+
+.billing-pagination { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px 20px }
 .billing-pagination .helper { margin:0 }
-.billing-pagination > div { display:flex; gap:10px; flex-wrap:wrap }
-.billing-empty { text-align:center; padding:42px 20px 50px }
-.empty-mark { display:grid; place-items:center; width:48px; height:48px; border-radius:50%; color:var(--primary); background:var(--soft); margin:0 auto 20px; font-size:1.3rem }
-.billing-empty p { max-width:420px; margin:12px auto 0; color:var(--muted); line-height:1.7; font-size:.875rem }
-.loading-state { padding:28px 0; color:var(--muted) }
-@media(max-width:1250px) { .billing-list li { grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:18px } .bill-customer { grid-column:span 2 } .bill-status { grid-column:3; grid-row:auto } .bill-due { grid-column:1 } .bill-value { grid-column:2 } .detail-link { grid-column:3 } }
-@media(max-width:650px) { .summary { grid-template-columns:1fr; gap:10px } .billing-directory { padding:20px } .status-filters { width:100%; display:grid; grid-template-columns:1fr 1fr; border-radius:calc(22px + 4px) /* pílula de 44 px + folga de 4 px */ } .status-filters button { padding:10px 14px; white-space:nowrap } .directory-toolbar .refresh { width:100% } .billing-list li { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px 14px; padding:24px 0 } .bill-customer { grid-column:1/-1 } .bill-status { grid-column:1; grid-row:auto; align-self:center } .bill-due { grid-column:1; grid-row:2 } .bill-value { grid-column:2; grid-row:2 } .detail-link { grid-column:2; grid-row:auto; white-space:normal } .billing-pagination > div { width:100%; display:grid; grid-template-columns:1fr 1fr } .billing-pagination button { padding:10px; font-size:.8125rem } }
-.bill-status.cancelled { background:transparent; color:var(--muted) }
+.billing-pagination > div { display:flex; gap:8px; flex-wrap:wrap }
+.billing-pagination .button { min-height:var(--control-sm) }
+
+.billing-empty { padding:48px 20px; text-align:center; border-top:1px solid var(--line); border-bottom:1px solid var(--line) }
+.empty-mark { display:grid; place-items:center; width:44px; height:44px; margin:0 auto 14px; border-radius:var(--radius-lg); background:var(--soft); color:var(--primary); font-size:1.2rem }
+.billing-empty p { max-width:420px; margin:6px auto 0; color:var(--muted); font-size:.8125rem }
+
+@media (max-width:1000px) {
+  .billing-head,.billing-list li { grid-template-columns:minmax(0,1fr) 104px 128px 104px 64px; gap:12px }
+}
+@media (max-width:760px) {
+  .summary { grid-template-columns:minmax(0,1fr); gap:10px }
+  .summary-card { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 12px }
+  .summary-card .field-caption { width:100% }
+  .summary-card strong { font-size:1.25rem }
+  .directory-toolbar { padding:12px 12px 0 }
+  .status-filters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); width:100% }
+  .status-filters button { padding:0 4px }
+  .refresh { width:100% }
+  .filter-note { margin:10px 12px 12px }
+  .billing-head { display:none }
+  /* No celular cada cobrança vira um bloco: cliente em cima; vencimento, valor e situação embaixo. */
+  .billing-list { border-top:1px solid var(--line) }
+  .billing-list li { grid-template-columns:minmax(0,1fr) auto; gap:8px 12px; padding:14px 12px }
+  .bill-customer { grid-column:1 / -1 }
+  .bill-customer strong,.bill-customer > span { white-space:normal }
+  .billing-list .field-caption { position:static; width:auto; height:auto; overflow:visible; clip-path:none; display:inline; margin:0 6px 0 0 }
+  .bill-due { grid-column:1; grid-row:2 }
+  .bill-value { grid-column:2; grid-row:2 }
+  .bill-status { grid-column:1; grid-row:3; align-self:center }
+  .detail-link { grid-column:2; grid-row:3 }
+  .billing-pagination { padding:12px }
+  .billing-pagination > div { display:grid; grid-template-columns:1fr 1fr; width:100% }
+}
