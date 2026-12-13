@@ -17,7 +17,9 @@
 - [x] G02: decisão assíncrona (SKIP LOCKED, aviso pós-commit para o Neon poder suspender) e ledger em partidas dobradas com garantias no banco (spec§9.213).
 - [x] G03: webhook com HMAC, 3 tentativas, SSRF no DNS e tela de integrações (spec§9.214).
 - [x] G04: estorno total idempotente, cota de pagamentos e /v1 no Worker (spec§9.215). G01–G04 na `main` e publicados em 12/12; `/v1` público responde 401 sem chave válida. Render voltou a publicar depois do S6470 marcado como falso positivo por decisão de João (spec§9.216).
-- [ ] Fechar G04: João gera uma chave `cp_test_` em Integrações e roda `.local\smoke-v1-publico.ps1` (cria, repete, consulta e estorna).
+- [x] G04 fechado em 12/12: João rodou o teste público com chave real (cria, repete, consulta, estorna, repete estorno), spec§9.215. Épico G concluído.
+- [x] Área de desenvolvedores: menu Avançado → Desenvolvedores, explicação para lojista, exemplo de chamada e Copiar com fallback (spec§9.217).
+- Próximo, por direção de João em 12/12: zerar o backlog rumo a um MVP estável, sem criar itens novos; só concluir ou cortar o que já existe.
 - G05/G06 retirados em 11/12 por decisão de João: sistema de pedidos é projeto separado.
 
 ## Publicação gratuita (M0 aprovado em04/12) — concluída

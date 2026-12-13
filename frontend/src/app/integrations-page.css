@@ -24,3 +24,18 @@ input { width:100%; min-width:0; min-height:48px; border:1px solid var(--input-l
 .helper { margin:0 }
 @media(max-width:1000px) { .integrations-grid { grid-template-columns:minmax(0,1fr) } }
 @media(max-width:520px) { .integration-card { padding:20px } .reveal-field { flex-direction:column } }
+.how { margin:0 0 28px }
+.how h2 { margin:0 0 12px; color:var(--muted) }
+.how-steps { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px }
+.how-steps li { display:flex; gap:12px; align-items:flex-start; padding:16px; border:1px solid var(--line); border-radius:var(--radius-md); background:var(--surface) }
+.how-steps h3 { margin:2px 0 4px; font-size:.95rem }
+.how-steps p { margin:0; font-size:.8125rem; line-height:1.5; color:var(--muted) }
+.how-number { flex:none; display:grid; place-items:center; width:28px; height:28px; border-radius:var(--radius-pill); background:var(--soft); color:var(--primary); font-weight:600; font-size:.85rem }
+.api-example { margin-top:24px; padding:0 24px }
+.api-example summary { cursor:pointer; min-height:56px; display:flex; align-items:center; font-weight:600 }
+.api-example[open] { padding-bottom:24px }
+.api-example .helper { margin:0 0 12px }
+.api-example pre { margin:0; padding:16px; overflow-x:auto; border:1px solid var(--line); border-radius:var(--radius-md); background:var(--background); font: .8rem/1.6 ui-monospace,monospace }
+.api-example pre code { font:inherit; overflow-wrap:normal; white-space:pre }
+.reveal .error-message { margin:0 }
+@media(max-width:1000px) { .how-steps { grid-template-columns:minmax(0,1fr) } }

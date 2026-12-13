@@ -52,6 +52,66 @@ describe('Integrações da conta', () => {
     fixture.detectChanges();
   }
 
+  it('explica a quem serve a área antes dos detalhes técnicos', () => {
+    const fixture = mount();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('h1')?.textContent).toContain('Desenvolvedores');
+    expect(texto(fixture)).toContain('loja online ou um sistema próprio');
+    expect(texto(fixture)).toContain('não precisa configurar nada aqui');
+    const passos = [...root.querySelectorAll('.how-steps li h3')].map(passo => passo.textContent?.trim());
+    expect(passos).toEqual(['Gere uma chave', 'Seu sistema cria pagamentos', 'Receba o aviso']);
+  });
+
+  it('mostra um exemplo de chamada com o endereço do site e sem chave real', () => {
+    const fixture = mount({prefixo: 'cp_test_AbCd', criadaEm: '2026-12-11T16:00:00Z'});
+    const exemplo = fixture.nativeElement.querySelector('details.api-example pre')?.textContent ?? '';
+    expect(exemplo).toContain(location.origin + '/v1/pagamentos');
+    expect(exemplo).toContain('Bearer $CREDPAY_CHAVE');
+    expect(exemplo).toContain('"valor":5000');
+    expect(exemplo).not.toContain('cp_test_');
+  });
+
+  describe('copiar a chave', () => {
+    let execCommand: ReturnType<typeof vi.fn>;
+    beforeEach(() => {
+      execCommand = vi.fn();
+      Object.defineProperty(document, 'execCommand', {configurable: true, value: execCommand});
+      Object.defineProperty(navigator, 'clipboard', {configurable: true,
+        value: {writeText: vi.fn().mockRejectedValue(new DOMException('Write permission denied.', 'NotAllowedError'))}});
+    });
+    afterEach(() => {
+      delete (document as unknown as Record<string, unknown>)['execCommand'];
+      delete (navigator as unknown as Record<string, unknown>)['clipboard'];
+    });
+
+    async function chaveNova(): Promise<ComponentFixture<IntegrationsPage>> {
+      const fixture = mount();
+      clicar(fixture, '.generate-key');
+      http.expectOne(r => r.method === 'POST').flush({chave, prefixo: chave.slice(0, 12)}, {status: 201, statusText: 'Created'});
+      fixture.detectChanges();
+      clicar(fixture, '.copy-key');
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    it('copia selecionando o campo quando o navegador nega a área de transferência', async () => {
+      execCommand.mockReturnValue(true);
+      const fixture = await chaveNova();
+      const campo = fixture.nativeElement.querySelector('#new-key') as HTMLInputElement;
+      expect(execCommand).toHaveBeenCalledWith('copy');
+      expect(campo.value.substring(campo.selectionStart ?? 0, campo.selectionEnd ?? 0)).toBe(chave);
+      expect(fixture.nativeElement.querySelector('.copy-key').textContent).toContain('Copiada');
+    });
+
+    it('sem nenhum meio de copiar, deixa a chave selecionada e diz como copiar', async () => {
+      execCommand.mockReturnValue(false);
+      const fixture = await chaveNova();
+      expect(fixture.nativeElement.querySelector('.copy-key').textContent).not.toContain('Copiada');
+      expect(texto(fixture)).toContain('use Ctrl+C');
+    });
+  });
+
   it('conta nova mostra que ainda não há chave nem webhook', () => {
     const fixture = mount();
     expect(texto(fixture)).toContain('Nenhuma chave gerada');
