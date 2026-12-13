@@ -4177,6 +4177,7 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
   - E2E atualizado para os títulos sem ponto (roda no CI);
   - revisão visual local com servidor de dados fictícios só em loopback (`.local`, fora do Git), claro/escuro, 1280px e 375px, sem rolagem horizontal;
   - capturas do README refeitas com Edge via Playwright, sobre os mesmos dados fictícios.
+- **Produção (13/12, conta de João):** a fonte Inter carrega (`document.fonts` confirma); o CSS novo é servido; a lista mostra a tabela nova. "Nova cobrança" ainda mostrou uma vez a confirmação gravada antes da PR294; depois de sair por "Voltar para cobranças", abriu o formulário vazio e a aba ficou sem o registro.
 
 ## 10. Observabilidade e SLOs de aprendizado
 
