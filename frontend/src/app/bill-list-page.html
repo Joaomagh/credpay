@@ -1,7 +1,7 @@
 @if (permitted()) {
   <div class="page-heading billing-heading">
-    <div><p class="eyebrow">Financeiro</p><h1>Cobranças<span>.</span></h1></div>
-    <a class="button primary" routerLink="/financeiro/cobrancas/nova"><span aria-hidden="true">＋</span> Nova cobrança</a>
+    <div><p class="eyebrow">Financeiro</p><h1>Cobranças</h1></div>
+    <a class="button primary" routerLink="/financeiro/cobrancas/nova"><cp-icon name="plus" /> Nova cobrança</a>
   </div>
   <p class="page-description">Consulte valores em aberto, vencimentos e o histórico de cada cobrança.</p>
   @if (summary(); as total) {
@@ -31,15 +31,16 @@
     @if (loading()) { <p class="loading-state" role="status">Carregando cobranças…</p> }
     @if (error()) { <p class="error-message" role="alert">{{error()}}</p> }
     @if (items().length) {
+      <div class="billing-head" aria-hidden="true"><span>Cliente</span><span>Vencimento</span><span>Valor</span><span>Situação</span><span></span></div>
       <ul class="billing-list" aria-label="Resultado da consulta">
         @for (bill of items(); track bill.id) {
           <li>
             <div class="bill-customer"><strong>{{bill.clienteNome}}</strong><span>{{bill.descricao}}</span></div>
             <div class="bill-due"><span class="field-caption">Vencimento</span><time [attr.datetime]="bill.vencimento">{{bill.vencimento.split('-').reverse().join('/')}}</time></div>
             <div class="bill-value"><span class="field-caption">Valor</span><strong>R$ {{displayAmount(bill.valor)}}</strong></div>
-            <span class="bill-status" [class.overdue]="bill.situacao==='VENCIDA'" [class.cancelled]="bill.situacao==='CANCELADA'">{{labels[bill.situacao]}}</span>
+            <span class="bill-status" [attr.data-status]="bill.situacao" [class.overdue]="bill.situacao==='VENCIDA'" [class.cancelled]="bill.situacao==='CANCELADA'">{{labels[bill.situacao]}}</span>
             <a class="button secondary detail-link" [routerLink]="['/financeiro/cobrancas',bill.id]"
-              [attr.aria-label]="'Ver cobrança de ' + bill.clienteNome">Ver cobrança <span aria-hidden="true">↗</span></a>
+              [attr.aria-label]="'Ver cobrança de ' + bill.clienteNome">Ver <cp-icon name="arrow" /></a>
           </li>
         }
       </ul>

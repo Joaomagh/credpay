@@ -1,41 +1,40 @@
 :host { display:block }
-.integrations-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; align-items:start }
-.integration-card { padding:24px; display:grid; gap:20px }
+.integrations-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start }
+.integration-card { padding:20px; display:grid; gap:16px }
 .integration-head { display:flex; gap:14px; align-items:flex-start }
 .integration-head h2 { margin:0 0 4px }
 .integration-head .helper { margin:0 }
-.integration-icon { flex:none; display:grid; place-items:center; width:40px; height:40px; border-radius:var(--radius-pill); background:var(--soft); color:var(--primary) }
+.integration-icon { flex:none; display:grid; place-items:center; width:36px; height:36px; border-radius:var(--radius-md); background:var(--soft); color:var(--primary) }
 .integration-icon cp-icon { width:20px; height:20px }
 .integration-facts { margin:0; display:grid; gap:12px }
-.integration-facts dt { font-size:.8rem; color:var(--muted) }
+.integration-facts dt { font-size:.75rem; font-weight:500; color:var(--muted) }
 .integration-facts dd { margin:4px 0 0; overflow-wrap:anywhere }
 .integration-empty { margin:0; color:var(--muted) }
-code { font: .85em/1.5 ui-monospace,monospace; overflow-wrap:anywhere }
-.reveal,.confirm { display:grid; gap:10px; padding:16px; border:1px solid var(--line); border-radius:var(--radius-md); background:var(--background) }
+code { font:.85em/1.5 var(--font-mono); overflow-wrap:anywhere }
+.reveal,.confirm { display:grid; gap:10px; padding:14px; border:1px solid var(--line); border-radius:var(--radius-md); background:var(--surface-raised) }
 .confirm p { margin:0 }
 .reveal .helper { margin:0 }
 .reveal-field { display:flex; gap:8px }
-.reveal-field input { flex:1; min-width:0; font: .85rem/1.5 ui-monospace,monospace }
+.reveal-field input:not([type="checkbox"]) { flex:1; font:.8125rem/1.5 var(--font-mono) }
 .reveal .button,.confirm .button,.generate-key { justify-self:start }
 .actions { display:flex; flex-wrap:wrap; gap:8px }
 .webhook-form { display:grid; gap:10px }
 .webhook-form .button { justify-self:start; margin-top:6px }
-input { width:100%; min-width:0; min-height:48px; border:1px solid var(--input-line); border-radius:var(--radius-md); padding:12px 13px; background:var(--background); color:var(--text) }
 .helper { margin:0 }
 @media(max-width:1000px) { .integrations-grid { grid-template-columns:minmax(0,1fr) } }
 @media(max-width:520px) { .integration-card { padding:20px } .reveal-field { flex-direction:column } }
 .how { margin:0 0 28px }
-.how h2 { margin:0 0 12px; color:var(--muted) }
+.how h2 { margin:0 0 10px; color:var(--muted); font-size:.8125rem; font-weight:500 }
 .how-steps { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px }
-.how-steps li { display:flex; gap:12px; align-items:flex-start; padding:16px; border:1px solid var(--line); border-radius:var(--radius-md); background:var(--surface) }
+.how-steps li { display:flex; gap:12px; align-items:flex-start; padding:16px; border:1px solid var(--line); border-radius:var(--radius-lg); background:var(--surface); box-shadow:var(--shadow-sm) }
 .how-steps h3 { margin:2px 0 4px; font-size:.95rem }
 .how-steps p { margin:0; font-size:.8125rem; line-height:1.5; color:var(--muted) }
-.how-number { flex:none; display:grid; place-items:center; width:28px; height:28px; border-radius:var(--radius-pill); background:var(--soft); color:var(--primary); font-weight:600; font-size:.85rem }
-.api-example { margin-top:24px; padding:0 24px }
-.api-example summary { cursor:pointer; min-height:56px; display:flex; align-items:center; font-weight:600 }
-.api-example[open] { padding-bottom:24px }
+.how-number { flex:none; display:grid; place-items:center; width:24px; height:24px; border-radius:var(--radius-sm); background:var(--soft); color:var(--primary); font-weight:600; font-size:.75rem }
+.api-example { margin-top:16px; padding:0 20px }
+.api-example summary { cursor:pointer; min-height:52px; display:flex; align-items:center; font-weight:500 }
+.api-example[open] { padding-bottom:20px }
 .api-example .helper { margin:0 0 12px }
-.api-example pre { margin:0; padding:16px; overflow-x:auto; border:1px solid var(--line); border-radius:var(--radius-md); background:var(--background); font: .8rem/1.6 ui-monospace,monospace }
+.api-example pre { margin:0; padding:16px; overflow-x:auto; border:1px solid var(--line); border-radius:var(--radius-md); background:var(--surface-raised); font:.8rem/1.6 var(--font-mono) }
 .api-example pre code { font:inherit; overflow-wrap:normal; white-space:pre }
 .reveal .error-message { margin:0 }
 @media(max-width:1000px) { .how-steps { grid-template-columns:minmax(0,1fr) } }

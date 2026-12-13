@@ -17,6 +17,7 @@
             "index": "src/index.html",
             "tsConfig": "tsconfig.app.json",
             "styles": [
+              "node_modules/@fontsource-variable/inter/index.css",
               "src/styles.css"
             ],
             "assets": [{"glob": "**/*", "input": "public"}],

@@ -1,5 +1,6 @@
 import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Icon } from './icon';
 import { Subscription, finalize } from 'rxjs';
 import { BillDetail, BillStatus, BillSummary, BillTotal } from './bill-query';
 import { BillQueriesApi } from './bill-queries-api';
@@ -7,7 +8,7 @@ import { SessionContext } from './session-context';
 import { displayAmount } from './transaction';
 import { retryMessage } from './retry-message';
 
-@Component({selector:'cp-bill-list',imports:[RouterLink],templateUrl:'./bill-list-page.html',styleUrl:'./bill-list-page.css'})
+@Component({selector:'cp-bill-list',imports:[RouterLink,Icon],templateUrl:'./bill-list-page.html',styleUrl:'./bill-list-page.css'})
 export class BillListPage implements OnDestroy {
   private readonly api=inject(BillQueriesApi);
   private readonly context=inject(SessionContext);

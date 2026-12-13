@@ -1,5 +1,5 @@
 @if (permitted()) {
-  <div class="page-heading"><div><p class="eyebrow">Gestão de cobranças</p><h1>Clientes<span>.</span></h1></div></div>
+  <div class="page-heading"><div><p class="eyebrow">Gestão de cobranças</p><h1>Clientes</h1></div></div>
   <p class="page-description">Organize os clientes da sua conta. Comece pelo nome e consulte os cadastros quando precisar.</p>
   <div class="clients-grid">
     <div>
@@ -55,7 +55,7 @@
       @if (items().length) {
         <ul class="client-list" aria-label="Clientes da sua conta">
           @for (cliente of items(); track cliente.id) {
-            <li><div class="client-label"><strong>{{cliente.nome}}</strong></div>
+            <li><span class="client-avatar" aria-hidden="true">{{cliente.nome.charAt(0)}}</span><div class="client-label"><strong>{{cliente.nome}}</strong></div>
               <button class="button secondary" type="button" (click)="consult(cliente.id)"
                 [attr.aria-label]="'Ver cadastro de ' + cliente.nome">Ver cadastro</button></li>
           }

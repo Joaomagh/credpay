@@ -4157,6 +4157,27 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - **Webhook real:** com o webhook.site, autorizado por João, `pagamento.aprovado` (R$ 50,00) e `pagamento.recusado` (R$ 1.500,00) foram entregues. A assinatura `t.corpo` conferiu com HMAC-SHA256 do segredo, e um corpo adulterado não conferiu. A conferência rodou na própria página, sem o segredo passar pelo chat.
 - **Limite observado:** o filtro local sem Docker exclui `*HttpTest`, mas não `SessaoPublicaHttpsTest`, que então falha localmente por falta de Docker. Não afeta o CI.
 
+### 9.219 Design system do frontend e confirmação antiga em "Nova cobrança" — 13/12/2026
+
+- **Confirmação antiga (PR294):** a tela guarda o pedido na aba para que recarregar nunca crie cobrança duplicada, mas também guardava o recibo já confirmado depois da saída por link. Então "Nova cobrança" reabria a confirmação anterior. Agora sair da tela limpa o recibo confirmado; recarregar ainda restaura; pedido sem resposta continua guardado. Teste vermelho antes da correção.
+- **Visual:** João achou a interface "amadora". Causa no código: `styles.css` com 1.116 linhas e a mesma classe redefinida em várias camadas (a navegação em cinco lugares), tamanhos de app de celular no computador e fonte Inter declarada mas nunca carregada.
+- **Decisão de João:** CSS próprio no estilo shadcn/ui, continuando em Angular, em vez de Spartan + Tailwind ou Angular Material. Mesma aparência, sem trocar componentes nem refazer testes. Única dependência nova: `@fontsource-variable/inter` 5.3.2 (OFL), servida pelo próprio site, compatível com a CSP `font-src 'self'`.
+- **O que mudou:**
+  - um conjunto único de tokens (cores claro/escuro, tipografia, cantos 6–16px, altura de controle);
+  - menu lateral compacto;
+  - cobranças como tabela com colunas fixas e cabeçalho;
+  - selo de situação por cor (em aberto âmbar, vencida vermelha, paga verde, cancelada cinza);
+  - inicial do cliente na lista;
+  - campos com um só estilo global;
+  - títulos sem o ponto final verde;
+  - menu do celular em três colunas iguais.
+- **Alvo de toque:** 44px em `pointer:coarse`; com mouse, 32–40px, acima do mínimo de 24px do WCAG 2.2. O guia do frontend foi atualizado.
+- **Verificação:**
+  - 337 testes do frontend, build e tipos do E2E ok;
+  - E2E atualizado para os títulos sem ponto (roda no CI);
+  - revisão visual local com servidor de dados fictícios só em loopback (`.local`, fora do Git), claro/escuro, 1280px e 375px, sem rolagem horizontal;
+  - capturas do README refeitas com Edge via Playwright, sobre os mesmos dados fictícios.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 

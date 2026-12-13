@@ -1,52 +1,58 @@
 :host { display:block; min-width:0 }
-.back-link { display:inline-flex; align-items:center; gap:10px; min-height:44px; margin-bottom:20px; color:var(--muted); font-size:.875rem }
-.detail-layout { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:24px; align-items:start }
-.bill-info,.receipt-info,.detail-error { padding:30px; min-width:0 }
-.section-line { gap:16px; margin-bottom:30px; flex-wrap:wrap }
+.back-link { display:inline-flex; align-items:center; gap:6px; min-height:var(--control-sm); margin-bottom:8px; color:var(--muted); font-size:.8125rem; font-weight:500 }
+.back-link:hover { color:var(--text) }
+.detail-layout { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:16px; align-items:start; margin-top:20px }
+.bill-info,.receipt-info,.detail-error { min-width:0; padding:24px }
+.section-line { flex-wrap:wrap; margin-bottom:20px }
 .section-line .eyebrow { margin:0 }
-.customer-name { font-size:1.5rem; line-height:1.4; overflow-wrap:anywhere; margin-bottom:10px }
-.bill-description { color:var(--muted); line-height:1.7; overflow-wrap:anywhere; white-space:pre-wrap }
-.amount-caption { font-size:.8125rem; color:var(--muted); margin:30px 0 8px }
-.detail-amount { font-size:clamp(1.6rem,2.7vw,2.5rem); font-weight:650; color:var(--primary); letter-spacing:-1px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; line-height:1.3; margin-bottom:30px }
-.bill-facts { border-top:1px solid var(--line); padding-top:24px; display:grid; grid-template-columns:1fr 1fr; gap:24px; margin:0 }
-.bill-status { border:1px solid var(--line); border-radius:var(--radius-pill); padding:6px 12px; background:var(--soft); color:var(--primary); font-size:.75rem; font-weight:600 }
-.bill-status.overdue { background:transparent; color:var(--danger); border-color:var(--danger) }
-dt { color:var(--muted); font-size:.8125rem; margin-bottom:8px }
-dd { margin:0; line-height:1.6; overflow-wrap:anywhere; font-size:.9375rem }
-.timezone { font-size:.75rem; color:var(--muted) }
-.receipt-mark { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:var(--soft); color:var(--primary); margin-bottom:24px; font-size:1.3rem }
-.receipt-info h2 { line-height:1.5 }
-.receipt-facts { display:grid; gap:22px; margin:28px 0 }
-.receipt-note,.overdue-note { color:var(--muted); font-size:.875rem; line-height:1.8; margin:18px 0 0 }
-.overdue-note { border-top:1px solid var(--line); padding-top:20px }
-.receipt-form { margin-top:26px; padding-top:24px; border-top:1px solid var(--line) }
-.receipt-field label { display:block; font-size:.875rem; font-weight:600; margin-bottom:10px }
-.receipt-field input { width:100%; min-width:0; min-height:48px; padding:12px; border-radius:var(--radius-md); border:1px solid var(--input-line); background:var(--background); color:var(--text); font:inherit }
-.receipt-field .helper { margin:10px 0 22px; line-height:1.6 }
-.receipt-confirmation { display:flex; gap:12px; align-items:flex-start; padding:14px; border:1px solid var(--line); border-radius:var(--radius-md); background:var(--background); cursor:pointer; font-size:.875rem; line-height:1.6 }
-.receipt-confirmation input { width:20px; height:20px; min-width:20px; margin:2px 0; accent-color:var(--primary) }
+.customer-name { margin-bottom:4px; font-size:1.25rem; overflow-wrap:anywhere }
+.bill-description { color:var(--muted); overflow-wrap:anywhere; white-space:pre-wrap }
+.amount-caption { margin:20px 0 2px; color:var(--muted); font-size:.75rem; font-weight:500 }
+.detail-amount { margin-bottom:20px; color:var(--text); font-size:2rem; font-weight:650; letter-spacing:-.03em; line-height:1.2; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+.bill-facts { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:0; padding-top:16px; border-top:1px solid var(--line) }
+dt { margin-bottom:2px; color:var(--muted); font-size:.75rem; font-weight:500 }
+dd { margin:0; line-height:1.5; overflow-wrap:anywhere }
+.timezone { color:var(--muted); font-size:.75rem }
+
+/* Selo de situação: mesma linguagem da lista. */
+.bill-status { display:inline-flex; align-items:center; gap:6px; padding:2px 8px; border-radius:var(--radius-pill); font-size:.75rem; font-weight:500; background:var(--warning-surface); color:var(--warning) }
+.bill-status::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor }
+.bill-status[data-status="VENCIDA"],.bill-status.overdue { background:var(--danger-surface); color:var(--danger) }
+.bill-status[data-status="PAGA"] { background:var(--soft); color:var(--primary) }
+.bill-status[data-status="CANCELADA"],.bill-status.cancelled { background:var(--surface-raised); color:var(--muted) }
+
+/* Painel de recebimento. */
+.receipt-mark { display:grid; place-items:center; width:36px; height:36px; margin-bottom:14px; border-radius:50%; background:var(--soft); color:var(--primary); font-size:1.1rem }
+.cancelled-mark { background:var(--surface-raised); color:var(--muted) }
+.receipt-facts { display:grid; gap:14px; margin:20px 0 }
+.receipt-note,.overdue-note { margin:12px 0 0; color:var(--muted); font-size:.8125rem; line-height:1.6 }
+.overdue-note { padding-top:12px; border-top:1px solid var(--line) }
+.receipt-form { margin-top:20px; padding-top:18px; border-top:1px solid var(--line) }
+.receipt-field .helper { margin:6px 0 14px }
+.receipt-confirmation { display:flex; gap:10px; align-items:flex-start; margin:0; padding:12px; border:1px solid var(--line); border-radius:var(--radius-md); background:var(--surface-raised); cursor:pointer; font-size:.8125rem; font-weight:400; line-height:1.5 }
+.receipt-confirmation input { width:16px; height:16px; min-width:16px; margin:2px 0 }
 .receipt-confirmation span { min-width:0; overflow-wrap:anywhere }
-.manual-note,.pending-note { font-size:.8125rem; line-height:1.7; margin:18px 0 }
+.manual-note,.pending-note { margin:12px 0; font-size:.8125rem; line-height:1.6 }
+.manual-note { color:var(--muted) }
 .pending-note { color:var(--primary) }
-.receipt-form .error-message { margin:18px 0 }
-.check-receipt { margin-top:12px }
-.receipt-success { padding:12px 14px; margin:0 0 24px; border-radius:var(--radius-md); color:var(--primary); background:var(--soft); font-size:.875rem; line-height:1.6 }
-@media(max-width:1100px) { .detail-layout { grid-template-columns:minmax(0,1fr) } }
-@media(max-width:600px) { .bill-info,.receipt-info,.detail-error { padding:22px } .bill-facts { grid-template-columns:1fr } }
-.cancel-area { margin-top:22px; padding-top:20px; border-top:1px solid var(--line) }
-.cancel-warning { color:var(--muted); font-size:.875rem; line-height:1.7; margin:0 0 14px }
-.cancel-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px }
-.cancel-area .error-message { margin:14px 0 0 }
-.cancel-area .error-message + .button { margin-top:12px }
-.button.danger { background:var(--danger); color:var(--surface); border:1px solid var(--danger) }
-.button.danger:disabled { opacity:.6 }
-.cancelled-mark { color:var(--muted) }
-.bill-status.cancelled { background:transparent; color:var(--muted) }
-@media(max-width:650px) { .cancel-actions { grid-template-columns:1fr } }
-.edit-form { display:grid; gap:8px; margin-top:18px }
-.edit-form label { font-size:.875rem; font-weight:600; margin-top:10px }
-.edit-form input { width:100%; min-width:0; min-height:48px; padding:12px; border-radius:var(--radius-md); border:1px solid var(--input-line); background:var(--background); color:var(--text); font:inherit }
-.edit-form .helper { margin:0; line-height:1.6 }
-.edit-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px }
-.edit-link { margin-top:22px }
-@media(max-width:650px) { .edit-actions { grid-template-columns:1fr } }
+.receipt-form .error-message { margin:12px 0 }
+.check-receipt { margin-top:8px }
+.receipt-success { margin:0 0 16px; padding:10px 12px; border-radius:var(--radius-md); background:var(--soft); color:var(--primary); font-size:.8125rem }
+
+/* Cancelar e editar. */
+.cancel-area { margin-top:16px; padding-top:16px; border-top:1px solid var(--line) }
+.cancel-warning { margin:0 0 10px; color:var(--muted); font-size:.8125rem; line-height:1.6 }
+.cancel-actions,.edit-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+.cancel-area .error-message { margin:10px 0 0 }
+.cancel-area .error-message + .button { margin-top:10px }
+.edit-form { display:grid; gap:0; margin-top:16px }
+.edit-form label { margin-top:12px }
+.edit-form .helper { margin:6px 0 0 }
+.edit-actions { margin-top:16px }
+.edit-link { margin-top:20px }
+
+@media (max-width:1100px) { .detail-layout { grid-template-columns:minmax(0,1fr) } }
+@media (max-width:600px) {
+  .bill-info,.receipt-info,.detail-error { padding:16px }
+  .bill-facts,.cancel-actions,.edit-actions { grid-template-columns:minmax(0,1fr) }
+}
