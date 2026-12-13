@@ -4146,6 +4146,17 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - **Interface:** o item virou **Desenvolvedores**, num grupo **Avançado** separado no menu, mantendo a rota `/conta/integracoes`. O topo da tela diz para quem ela serve ("loja online ou sistema próprio") e que quem só usa cobranças não precisa mexer ali. Há três passos ("Como funciona") e um exemplo de `curl` recolhido, com o endereço do próprio site, a chave lida da variável `CREDPAY_CHAVE` (placeholder anterior foi barrado pelo Gitleaks, regra `curl-auth-header`) e o valor em centavos. Nenhuma API mudou.
 - **Verificação:** 5 testes novos ou ajustados, red antes da mudança (menu, texto, exemplo, cópia por seleção, falha total). Suíte do frontend 335/335, `check` e build ok. Revisão visual em fixture local: celular, desktop, claro e escuro. O Copiar mostrou "Copiada" no navegador embutido, que antes negava a cópia.
 
+### 9.218 QA manual na URL pública e rotas negadas pela sessão — 12–13/12/2026
+
+- **Escopo:** pedido de João depois do fechamento do MVP. Conta dele, dados fictícios, navegador do app, só cliques na tela (exceto a chamada `/v1` e a conferência do HMAC).
+- **Achado grave:** editar cliente, editar cobrança e cancelar cobrança respondiam **403** na produção. A tela tratava o 403 como sessão inválida e voltava para Cobranças sem salvar nada.
+- **Causa:** `SessaoDemoConfiguration` autoriza uma lista fechada de `POST`, e `/clientes/{id}/alteracao`, `/cobrancas/{id}/alteracao` e `/cobrancas/{id}/cancelamento` nunca entraram nela, então caíam no `denyAll`. Os testes dessas rotas usam `@WebMvcTest` e excluem essa cadeia, por isso passaram no CI. As três funções (PR276–278) nunca funcionaram com a segurança real; a falta de deploy entre 09/12 e 12/12 (§9.216) escondeu isso até agora.
+- **Correção (PR292):** teste em `SessaoDemoHttpTest` pela cadeia real (sessão, CSRF, Testcontainers). Red no CI: 403 onde se esperava 200, 1 falha em 1231. Depois, uma lista única de escritas do produto para os perfis legado e público, para não divergirem de novo. Também o estilo do campo "Novo nome", que ficava sem as regras dos outros campos. Todos os checks verdes.
+- **Reteste na produção depois do deploy:** renomear mostra "Nome atualizado." e o nome novo aparece nas cobranças. Editar cobrança mostra "Cobrança atualizada." com "Alterada em". Cancelar deixa a cobrança "Cancelada" e ela sai dos totais em aberto.
+- **Também passaram:** criar cliente; criar cobrança, com vencida aparecendo como "Vencida"; receber (Paga); totais conferidos a cada passo; tela Desenvolvedores logada; Copiar da chave e do segredo, na produção.
+- **Webhook real:** com o webhook.site, autorizado por João, `pagamento.aprovado` (R$ 50,00) e `pagamento.recusado` (R$ 1.500,00) foram entregues. A assinatura `t.corpo` conferiu com HMAC-SHA256 do segredo, e um corpo adulterado não conferiu. A conferência rodou na própria página, sem o segredo passar pelo chat.
+- **Limite observado:** o filtro local sem Docker exclui `*HttpTest`, mas não `SessaoPublicaHttpsTest`, que então falha localmente por falta de Docker. Não afeta o CI.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 
