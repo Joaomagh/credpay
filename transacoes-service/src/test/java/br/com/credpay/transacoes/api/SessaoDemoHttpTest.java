@@ -598,6 +598,52 @@ class SessaoDemoHttpTest {
         }
     }
 
+    /**
+     * Editar cliente, editar cobrança e cancelar cobrança passam pela mesma cadeia de segurança da tela: sessão
+     * real e CSRF. Os testes de controller excluem essa cadeia, e por isso não perceberam que as rotas eram negadas.
+     */
+    @Test
+    void edicoesECancelamentoDevemPassarPelaSessaoRealComCsrf() throws Exception {
+        var senha = registrarConta("edicao-http-a");
+        var senhaOutra = registrarConta("edicao-http-b");
+        try (var a = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
+             var b = HttpClient.newBuilder().cookieHandler(new CookieManager()).build()) {
+            assertThat(post(a, "/auth/login", formulario("edicao-http-a", senha), csrf(a))).isEqualTo(204);
+            assertThat(post(b, "/auth/login", formulario("edicao-http-b", senhaOutra), csrf(b))).isEqualTo(204);
+            var token = csrf(a);
+            var cliente = cadastrarCliente(a, "{\"nome\":\"Cliente Antigo\"}", token);
+            var clienteId = json.readTree(cliente.body()).path("id").asText();
+            var editar = rota("/cobrancas/%s/alteracao", "{\"descricao\":\"Serviço revisado\",\"valor\":260.00,\"vencimento\":\"2026-12-01\"}");
+            var cancelar = rota("/cobrancas/%s/cancelamento", "{}");
+            var renomear = rota("/clientes/%s/alteracao", "{\"nome\":\"Cliente Novo\"}");
+
+            assertThat(enviar(a, renomear, clienteId, null).statusCode()).isEqualTo(403);
+            var renomeado = enviar(a, renomear, clienteId, token);
+            assertThat(renomeado.statusCode()).isEqualTo(200);
+            assertThat(json.readTree(get(a, "/clientes/" + clienteId).body()).path("nome").asText()).isEqualTo("Cliente Novo");
+
+            var editada = json.readTree(cobrar(a, UUID.randomUUID(), clienteId, "250.00", token).body()).path("id").asText();
+            assertThat(enviar(a, editar, editada, null).statusCode()).isEqualTo(403);
+            assertThat(enviar(a, editar, editada, token).statusCode()).isEqualTo(200);
+            assertThat(get(a, "/cobrancas/" + editada).body()).contains("\"valor\":260.00", "Serviço revisado");
+
+            var cancelada = json.readTree(cobrar(a, UUID.randomUUID(), clienteId, "75.50", token).body()).path("id").asText();
+            assertThat(enviar(a, cancelar, cancelada, null).statusCode()).isEqualTo(403);
+            assertThat(enviar(b, cancelar, cancelada, csrf(b)).statusCode()).isEqualTo(404);
+            assertThat(enviar(a, cancelar, cancelada, token).statusCode()).isEqualTo(200);
+            assertThat(json.readTree(get(a, "/cobrancas/" + cancelada).body()).path("situacao").asText()).isEqualTo("CANCELADA");
+        }
+    }
+
+    private String[] rota(String caminho, String corpo) { return new String[] {caminho, corpo}; }
+
+    private HttpResponse<String> enviar(HttpClient cliente, String[] rota, String id, String csrf) throws Exception {
+        var pedido = requisicao(rota[0].formatted(id)).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(rota[1]));
+        if (csrf != null) { pedido.header("X-CSRF-TOKEN", csrf); }
+        return cliente.send(pedido.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
     private HttpResponse<String> receber(HttpClient cliente, String id, String corpo, String csrf) throws Exception {
         var pedido = requisicao("/cobrancas/" + id + "/recebimento").header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(corpo));
