@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.UUID;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import br.com.credpay.transacoes.application.AtividadeContas;
 import br.com.credpay.transacoes.application.CadastroContaExterna;
@@ -81,11 +82,13 @@ class SessaoDemoConfiguration {
                     "/cobrancas/{id}", "/conta/chaves-api", "/conta/webhook"}
                 : new String[] {"/auth/sessao", "/clientes", "/clientes/{id}", "/cobrancas", "/cobrancas/{id}",
                     "/conta/chaves-api", "/conta/webhook"};
+        // Toda escrita da tela precisa estar aqui: o que faltar cai no denyAll e responde 403.
+        var escritasDoProduto = new String[] {"/clientes", "/clientes/{id}/alteracao", "/cobrancas",
+            "/cobrancas/{id}/recebimento", "/cobrancas/{id}/cancelamento", "/cobrancas/{id}/alteracao",
+            "/conta/chaves-api", "/conta/webhook"};
         var escritasAutenticadas = legado
-                ? new String[] {"/transacoes", "/clientes", "/cobrancas", "/cobrancas/{id}/recebimento",
-                    "/conta/chaves-api", "/conta/webhook"}
-                : new String[] {"/clientes", "/cobrancas", "/cobrancas/{id}/recebimento", "/conta/chaves-api",
-                    "/conta/webhook"};
+                ? Stream.concat(Stream.of("/transacoes"), Stream.of(escritasDoProduto)).toArray(String[]::new)
+                : escritasDoProduto;
         var autenticador = new DaoAuthenticationProvider(usuario -> {
             var entrada = usuario.contains("@") ? usuario.trim().toLowerCase(Locale.ROOT) : usuario;
             return jdbc.query("""

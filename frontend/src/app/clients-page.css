@@ -3,7 +3,7 @@
 .client-form,.client-directory,.client-detail,.client-receipt { padding:24px }
 .client-form h2 { margin-bottom:24px }
 .client-form label { display:block; margin-bottom:10px }
-.client-form input { width:100%; min-width:0; border:1px solid var(--input-line); border-radius:var(--radius-md); padding:13px; background:var(--background); color:inherit }
+.client-form input,.rename-form input { width:100%; min-width:0; border:1px solid var(--input-line); border-radius:var(--radius-md); padding:13px; background:var(--background); color:inherit }
 .client-form .helper { margin:10px 0 20px }
 .client-receipt,.client-detail { margin-top:20px }
 .client-receipt h2 { margin:10px 0; overflow-wrap:anywhere }
@@ -20,7 +20,7 @@ dt { font-size:.8rem; color:var(--muted); margin-top:14px }
 dd { margin:5px 0 0; overflow-wrap:anywhere }
 @media(max-width:1000px) { .clients-grid { grid-template-columns:minmax(0,1fr) } }
 @media(max-width:520px) { .client-list li { align-items:stretch; flex-direction:column; gap:10px } .client-list button { align-self:flex-start } .client-form,.client-directory,.client-detail,.client-receipt { padding:20px } }
-.client-form input { background:var(--background); color:var(--text); border-color:var(--input-line); min-height:48px; }
+.client-form input,.rename-form input { background:var(--background); color:var(--text); border-color:var(--input-line); min-height:48px; }
 .client-list { margin:4px 0 24px; }
 .client-list li { padding:20px 0; }
 .client-label span { color:var(--muted); font-size:.8125rem; }
