@@ -29,7 +29,7 @@ const shell = new Set(['/', '/entrar', '/criar-conta', '/privacidade', '/nova', 
 // Integrações da conta: GET mostra só dados não secretos; POST gera chave/segredo (sessão + CSRF no backend).
 const accountIntegrations = new Set(['/conta/chaves-api', '/conta/webhook']);
 const legacyShell = new Set(['/nova', '/consultar']);
-const passwordHashPaths = new Set(['/auth/registro', '/auth/login']);
+const slowPaths = new Set(['/auth/registro', '/auth/login', googleReturn]);
 const publicAsset = /^\/[a-z0-9_/-]+\.(?:js|css|svg|ico|png|webp|woff2)$/i;
 const requestHeaders = ['Accept', 'Content-Type', 'Idempotency-Key', 'X-CSRF-TOKEN', 'X-CredPay-Conta'];
 const responseHeaders = ['Content-Type', 'Retry-After', 'Location'];
@@ -48,6 +48,12 @@ function failure(status: number, headers: Record<string, string> = {}): Response
   return Response.json({ erro: 'Não foi possível concluir a operação.' }, {
     status, headers: { ...headers, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
   });
+}
+
+// Retorno do Google aberto no navegador: qualquer falha volta à tela de entrada com aviso, nunca JSON cru.
+function googleFailure(): Response {
+  return new Response(null, { status: 302, headers: { Location: '/entrar?falha=google',
+    'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 }
 
 function apiOrigin(value: string | undefined, publicOrigin: string): string | null {
@@ -222,6 +228,12 @@ function redirectResponse(upstream: Response, path: string, origin: string, publ
 
 async function proxy(request: Request, origin: string, path: string, originToken: string,
                      api: boolean): Promise<Response> {
+  const response = await forward(request, origin, path, originToken, api);
+  return path === googleReturn && response.status !== 302 ? googleFailure() : response;
+}
+
+async function forward(request: Request, origin: string, path: string, originToken: string,
+                       api: boolean): Promise<Response> {
   const headers = forwardedHeaders(request.headers, api);
   if (!headers) return failure(400);
   headers.set('X-CredPay-Origin', originToken);
@@ -230,7 +242,8 @@ async function proxy(request: Request, origin: string, path: string, originToken
   if (invalid) return failure(invalid);
   const controller = new AbortController();
   // Cadastro e login calculam PBKDF2 (600 mil iterações) na API; com 0,1 CPU no Render Free isso leva segundos.
-  const timeout = setTimeout(() => controller.abort(), passwordHashPaths.has(path) ? 25_000 : 7000);
+  // O retorno do Google troca o código, valida o token e cria a conta, muitas vezes com o banco acordando.
+  const timeout = setTimeout(() => controller.abort(), slowPaths.has(path) ? 25_000 : 7000);
   let readingRequest = true;
   try {
     const body = await boundedBody(request.body, 8192, controller.signal);

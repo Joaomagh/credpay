@@ -4179,6 +4179,13 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
   - capturas do README refeitas com Edge via Playwright, sobre os mesmos dados fictícios.
 - **Produção (13/12, conta de João):** a fonte Inter carrega (`document.fonts` confirma); o CSS novo é servido; a lista mostra a tabela nova. "Nova cobrança" ainda mostrou uma vez a confirmação gravada antes da PR294; depois de sair por "Voltar para cobranças", abriu o formulário vazio e a aba ficou sem o registro.
 
+### 9.220 Retorno do Google cortado em 7 s pelo Worker — 15/12/2026
+
+- **Sintoma (João, produção):** depois de escolher a conta Google, a página mostrou o JSON `{"erro":"Não foi possível concluir a operação."}` em `/auth/retorno/google`. Ao tentar de novo, a tela de entrada mostrou "Não foi possível entrar com Google".
+- **Causa provável:** o texto é do Worker (`failure`), não da API. O retorno era encaminhado com o limite comum de 7 s, mas ele troca o código no Google, valida o token e cria ou carrega a conta, muitas vezes com o Neon acordando (pool com `minimum-idle: 0`). Ao passar de 7 s o Worker respondia 504 em JSON; a API seguia e consumia o código, então a nova tentativa caía em falha. Sem acesso aos logs do Worker, o status exato não foi observado.
+- **Correção (TDD):** o retorno usa o mesmo limite de 25 s do login com senha; qualquer resposta que não seja o redirecionamento validado vira `302 /entrar?falha=google`, sem repassar cookie. Desvio de destino continua recusado, agora mostrando a tela de entrada em vez do JSON.
+- **Red/green:** 5 testes falharam (502 em vez de 302; corte aos 7 s) e passaram após a mudança; suíte do Worker 168/168 com cobertura e `check:edge` ok.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 
