@@ -72,7 +72,8 @@
           "options": {
             "tsConfig": "tsconfig.spec.json",
             "runner": "vitest",
-            "coverageReporters": ["text-summary", "lcovonly"]
+            "coverageReporters": ["text-summary", "lcovonly"],
+            "coverageExclude": ["icons/**"]
           }
         }
       }

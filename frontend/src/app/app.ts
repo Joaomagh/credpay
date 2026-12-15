@@ -39,7 +39,7 @@ import { Theme } from './theme';
         <nav aria-label="Navegação principal">
           @if (accounts) {
             <a routerLink="/cadastros/clientes" routerLinkActive="active" ariaCurrentWhenActive="page"><cp-icon name="users" /><span>Clientes</span></a>
-            <a routerLink="/financeiro/cobrancas" routerLinkActive="active" ariaCurrentWhenActive="page"><cp-icon name="bank" /><span>Cobranças</span></a>
+            <a routerLink="/financeiro/cobrancas" routerLinkActive="active" ariaCurrentWhenActive="page"><cp-icon name="receipt" /><span>Cobranças</span></a>
             <span class="eyebrow nav-caption nav-group">Avançado</span>
             <a routerLink="/conta/integracoes" routerLinkActive="active" ariaCurrentWhenActive="page"><cp-icon name="code" /><span>Desenvolvedores</span></a>
           } @else {
