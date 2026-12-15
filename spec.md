@@ -4186,6 +4186,14 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - **Correção (TDD):** o retorno usa o mesmo limite de 25 s do login com senha; qualquer resposta que não seja o redirecionamento validado vira `302 /entrar?falha=google`, sem repassar cookie. Desvio de destino continua recusado, agora mostrando a tela de entrada em vez do JSON.
 - **Red/green:** 5 testes falharam (502 em vez de 302; corte aos 7 s) e passaram após a mudança; suíte do Worker 168/168 com cobertura e `check:edge` ok.
 
+### 9.221 Biblioteca própria de ícones — 15/12/2026
+
+- **Pedido de João:** usar a skill [generate-icons](https://github.com/sergiobanhos/generate-icons) (MIT) para gerar os ícones. O repositório foi lido antes de rodar: scripts Python só com biblioteca padrão, sem rede nem execução de comandos. Python 3.12 instalado pelo winget com autorização de João; scripts rodados com `-I`, trabalho em `.local/icon-work` (fora do Git).
+- **Estilo derivado do design system:** traço único 1,7 com pontas arredondadas (o mesmo do `cp-icon` anterior), grade 24, cor herdada do texto; catálogo com estados e tema escuro usa `--muted`, `--text` e `--primary`. João aprovou a amostra de 8 ícones antes da biblioteca completa.
+- **Resultado:** 17 ícones originais, validados pela skill sem erros nem avisos. Os traços antigos saíram. Cobranças passa a usar um recibo no menu; o prédio de banco fica só no simulador legado.
+- **Código:** fonte em `frontend/icons/` (`icons.json`, `icon-style.json`, `generate.mjs`); `src/app/icon-shapes.ts` é gerado; `cp-icon` desenha `path`, `circle` e `rect` com tipos estritos.
+- **TDD:** `icon.spec.ts` falhou primeiro (sem círculo do relógio; recibo com 1 traço em vez de 4) e passou após a troca. Suíte 339/339 e build ok. Conferido no app local com dados fictícios, temas claro e escuro.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 

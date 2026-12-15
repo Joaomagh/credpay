@@ -1,0 +1,40 @@
+{
+  "name": "credpay-outline",
+  "grid": 24,
+  "live": 20,
+  "paint": "stroke",
+  "prefix": "cp-ic",
+  "stroke": { "width": 1.7, "linecap": "round", "linejoin": "round" },
+  "radius": { "outer": 1.5, "inner": 1 },
+  "tones": { "line": { "fallbackOpacity": 1 } },
+  "palette": {
+    "light": {
+      "default":  { "line": { "hex": "#5C6B67", "token": "--muted" } },
+      "hover":    { "line": { "hex": "#101C19", "token": "--text" } },
+      "active":   { "line": { "hex": "#006B53", "token": "--primary" } },
+      "disabled": { "line": "#B7C2BF" }
+    },
+    "dark": {
+      "default":  { "line": { "hex": "#93A39F", "token": "--muted" } },
+      "hover":    { "line": { "hex": "#E9F0EE", "token": "--text" } },
+      "active":   { "line": { "hex": "#6FDCB5", "token": "--primary" } },
+      "disabled": { "line": "#3E4B48" }
+    }
+  },
+  "sizes": [16, 20, 24],
+  "darkMode": "class",
+  "darkSelector": ["[data-theme=\"dark\"]"],
+  "rendering": "geometricPrecision",
+  "primaryCheck": true,
+  "context": { "font": "'Inter Variable', Inter, 'Segoe UI', system-ui, sans-serif", "radius": 8,
+    "brand": "#006B53", "onBrand": "#FFFFFF", "surface": "#FFFFFF", "sidebar": "#F6F8F7",
+    "text": "#101C19", "border": "#E2E8E6", "surfaceDark": "#111715", "sidebarDark": "#0A0F0E",
+    "textDark": "#E9F0EE", "borderDark": "#232D2B" },
+  "rationale": [
+    { "decision": "outline, one tone", "because": "the 14 icons in use are line icons with currentColor", "source": "frontend/src/app/icon.ts:5" },
+    { "decision": "stroke 1.7, round caps and joins", "because": "the only stroke in use is 1.7 with round caps and joins", "source": "frontend/src/app/icon.ts:5" },
+    { "decision": "rect radius 1.5", "because": "controls use --radius-md 8px on 40px controls, a soft but not pill corner", "source": "frontend/src/styles.css:42" },
+    { "decision": "default --muted, hover --text, active --primary", "because": "the sidebar shows muted icons that turn primary when active", "source": "frontend/src/styles.css:18,21" },
+    { "decision": "dark mode by [data-theme=dark]", "because": "the theme switch sets data-theme on :root", "source": "frontend/src/styles.css:61" }
+  ]
+}
