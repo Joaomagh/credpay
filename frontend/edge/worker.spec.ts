@@ -304,9 +304,31 @@ it.each(['/clientes?limite=21','/clientes?limite=20&limite=20','/clientes?apos=i
 });
 
 it.each(['https://outro.example/entrar', publicOrigin+'/entrar', apiOrigin+'/entrar?next=https://outro.example',
-  '/entrar#fragmento'])('recusa desvio no retorno OIDC %s',async location=>{
-  transport(new Response(null,{status:302,headers:{Location:location}}));
-  expect((await worker.fetch(request('/auth/retorno/google?code=x&state=y'),env)).status).toBe(502);
+  '/entrar#fragmento'])('recusa desvio no retorno OIDC %s e volta à tela de entrada com aviso',async location=>{
+  transport(new Response(null,{status:302,headers:{Location:location,
+    'Set-Cookie':'JSESSIONID=ficticio; Path=/; Secure; HttpOnly; SameSite=Lax'}}));
+  const response=await worker.fetch(request('/auth/retorno/google?code=x&state=y'),env);
+  expect(response.status).toBe(302);
+  expect(response.headers.get('Location')).toBe('/entrar?falha=google');
+  expect(response.headers.get('Set-Cookie')).toBeNull();
+});
+
+it('espera o retorno do Google por até 25 segundos e, se a API não responder, volta à tela de entrada', async () => {
+  // O retorno troca o código no Google, valida o token e cria a conta: com o banco acordando, passa de 7 s.
+  vi.useFakeTimers();
+  let aborted = false;
+  vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockImplementation(input => new Promise((_resolve, reject) => {
+    (input as Request).signal.addEventListener('abort', () => { aborted = true; reject(new Error('fixture aborted')); },
+      { once: true });
+  })));
+  const response = worker.fetch(request('/auth/retorno/google?code=x&state=y'), env);
+  await vi.advanceTimersByTimeAsync(24_000);
+  expect(aborted).toBe(false);
+  await vi.advanceTimersByTimeAsync(1000);
+  const result = await response;
+  expect(result.status).toBe(302);
+  expect(result.headers.get('Location')).toBe('/entrar?falha=google');
+  expect(result.headers.get('Cache-Control')).toBe('no-store');
 });
 
 it.each(['redirect_uri','scope','code_challenge_method','nonce'])('recusa início Google com %s divergente',async key=>{
