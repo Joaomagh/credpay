@@ -25,3 +25,12 @@ describe('Ícones do CredPay', () => {
     expect(fallback.querySelector('path')?.getAttribute('d')).toBe('M4.5 12h15');
   });
 });
+
+describe('Biblioteca de ícones', () => {
+  it('usa só formas que o componente sabe desenhar', async () => {
+    const { ICONS } = await import('./icon-shapes');
+    const types = new Set(Object.values(ICONS).flat().map(shape => shape.type));
+    expect(Object.keys(ICONS).length).toBe(17);
+    expect([...types].every(type => ['path', 'circle', 'rect'].includes(type))).toBe(true);
+  });
+});
