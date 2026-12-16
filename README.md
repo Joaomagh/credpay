@@ -29,8 +29,7 @@ Organize clientes, crie cobranças e acompanhe o que está em aberto, vencido e 
 - **Cobranças:** criar com descrição, valor em reais e vencimento; editar enquanto pendente; cancelar mantendo o histórico; filtrar por situação (em aberto, vencidas, pagas, canceladas) e ver os totais.
 - **Recebimento manual:** informar a data e confirmar o valor integral muda a cobrança para Paga. É uma declaração da pessoa, sem confirmação bancária.
 - **Reenvio seguro:** o mesmo pedido com a mesma chave de idempotência não cria uma cobrança duplicada após falha de rede ou recarga.
-
-**Em construção:** um [gateway de pagamento fictício](docs/PROPOSTA_GATEWAY_PAGAMENTO.md) com API por chave, ledger, webhook assinado e estorno, para ser consumido por outro projeto (épico G no [backlog](docs/BACKLOG.md)).
+- **Gateway de pagamento fictício (API `/v1`):** chave de API, pagamento com idempotência, decisão assíncrona com ledger em partidas dobradas, webhook assinado com HMAC e estorno total. Publicado em 12/12 para ser consumido por outro projeto; o dinheiro é simulado ([proposta](docs/PROPOSTA_GATEWAY_PAGAMENTO.md), épico G no [backlog](docs/BACKLOG.md)).
 
 ## Stack
 
