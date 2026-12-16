@@ -4194,6 +4194,10 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - **Código:** fonte em `frontend/icons/` (`icons.json`, `icon-style.json`); `src/app/icon-shapes.ts` lê `icons.json` no build (um gerador separado derrubou a cobertura do código novo para 61,5% no Sonar e foi retirado); `cp-icon` desenha `path`, `circle` e `rect` com tipos estritos.
 - **TDD:** `icon.spec.ts` falhou primeiro (sem círculo do relógio; recibo com 1 traço em vez de 4) e passou após a troca. Suíte 340/340 e build ok. Conferido no app local com dados fictícios, temas claro e escuro.
 
+### 9.223 Alerta do semver no npm audit — 16/12/2026
+
+- O aviso GHSA-rfgr-cjwv-66j6 (ReDoS moderado no semver até 7.8.5) passou a falhar o `npm audit` do CI em toda PR. A linha 22.2 do Angular (inclusive 22.2.8) ainda depende de 7.8.5; a correção oficial só existe na 22.3. Seguindo o padrão já usado para vite e ws, `overrides` fixa `semver` 7.8.6 (patch). Depois: `npm audit` sem vulnerabilidades, build ok, 340 testes da interface e 168 do Worker. Remover o override quando o Angular subir para 22.3.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 
