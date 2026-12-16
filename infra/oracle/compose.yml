@@ -1,0 +1,36 @@
+# API de cobranças do CredPay na VM Oracle, atrás do Caddy compartilhado em /opt/borda.
+# O repositório fica em /opt/credpay; rode `docker compose up -d --build` nesta pasta, com o .env ao lado.
+# Sem portas publicadas: só o Caddy (rede externa "borda") alcança a API, que exige o token do Worker.
+name: credpay
+services:
+  credpay-api:
+    build:
+      context: ../..
+      dockerfile: infra/render/transacoes.Dockerfile
+    image: credpay-api:oracle
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SPRING_PROFILES_ACTIVE: public-platform,google-login
+      PORT: "8080"
+    mem_limit: 768m
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    networks:
+      borda:
+        aliases:
+          - credpay-api
+
+networks:
+  borda:
+    external: true

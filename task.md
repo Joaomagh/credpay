@@ -9,6 +9,7 @@
 - Gateway fictício G01–G04 publicado; João rodou o teste público com chave real em 12/12 (spec§9.215).
 - Operação: cotas, expurgo de 7 dias, limite por IP, keep-awake, backup/restore semanal do Neon e rollback ensaiados (spec§9.200–9.205).
 - Backlog zerado por direção de João em 12/12: cada item concluído ou cortado com motivo (docs/BACKLOG.md, "Fechamento do MVP").
+- [ ] João: subir a API na VM Oracle e trocar `CREDPAY_API_ORIGIN` seguindo infra/oracle/README.md (spec§9.222); depois suspender o Render.
 - 15/12: ícones próprios gerados com a skill generate-icons, aprovados por João (spec§9.221).
 - 15/12: retorno do Google não mostra mais JSON quando a API demora; espera até 25 s e volta à tela de entrada com aviso (spec§9.220).
 - 13/12: "Nova cobrança" não reabre mais a confirmação anterior (PR294). Visual refeito como design system próprio, com Inter, aprovado por João (spec§9.219).

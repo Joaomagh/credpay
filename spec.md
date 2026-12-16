@@ -4194,6 +4194,14 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - **Código:** fonte em `frontend/icons/` (`icons.json`, `icon-style.json`); `src/app/icon-shapes.ts` lê `icons.json` no build (um gerador separado derrubou a cobertura do código novo para 61,5% no Sonar e foi retirado); `cp-icon` desenha `path`, `circle` e `rect` com tipos estritos.
 - **TDD:** `icon.spec.ts` falhou primeiro (sem círculo do relógio; recibo com 1 traço em vez de 4) e passou após a troca. Suíte 340/340 e build ok. Conferido no app local com dados fictícios, temas claro e escuro.
 
+### 9.222 API pronta para a VM Oracle — 15/12/2026
+
+- **Motivo:** o Render Free dorme após 15 min sem acesso e o início leva 30–60 s, o que já cortou o login com Google (§9.220). João tem uma VM Oracle (12 GB) que hospeda outros projetos atrás de um Caddy compartilhado e autorizou preparar a mudança ("prepara").
+- **Preparado em `infra/oracle/`:** `compose.yml` com a mesma imagem do Render, rede externa `borda` sem portas publicadas, 768 MB, raiz só leitura, `/tmp` em memória, sem capabilities e `no-new-privileges`; `.env.example` só com valores fictícios; bloco do Caddy; README com subir, testar, trocar, voltar e desligar.
+- **Sem mudança de URL:** o Worker continua em `workers.dev`; só `CREDPAY_API_ORIGIN` passa ao endereço sslip.io da VM. O retorno do Google segue pelo Worker. Banco continua no Neon. O IP da VM não foi versionado.
+- **Conferido:** imagens base fixadas são multiarquitetura (amd64 e arm64); a API responde `/actuator/health` sem token e 403 nas demais rotas sem o token do Worker, o que permite testar o caminho sem expor segredo. O Caddy define `X-Forwarded-Proto` https, exigido pela API; sem `encode`, porque o Worker recusa resposta comprimida.
+- **Não verificado:** nenhum `docker compose` foi executado pelo agente (AGENTS.md §5); a subida, o certificado do sslip.io e a troca no Worker são de João. A `/v1` continua simulada: outro projeto pode demonstrar a integração, não cobrar de verdade.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 
