@@ -1,6 +1,8 @@
 # Bloco para acrescentar em /opt/borda/Caddyfile. Troque <IP-COM-HIFENS> pelo IP da VM, ex.: 10-20-30-40.
 # Sem "encode": o Worker pede respostas sem compressão (Accept-Encoding: identity) e recusa as comprimidas.
 # O Caddy define X-Forwarded-Proto https, que a API exige; ele não repassa esse cabeçalho vindo de fora.
+# "import seguranca" é o trecho do Caddyfile do servidor que acrescenta HSTS; tire a linha se ele não existir.
 credpay-api.<IP-COM-HIFENS>.sslip.io {
+	import seguranca
 	reverse_proxy credpay-api:8080
 }

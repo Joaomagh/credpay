@@ -31,18 +31,32 @@ O build compila a API com Maven dentro do Docker, então leva alguns minutos na 
 
 ## 2. Ligar o Caddy
 
-Acrescente o bloco de `Caddyfile.credpay` ao `/opt/borda/Caddyfile` (com o IP no lugar de `<IP-COM-HIFENS>`) e rode `docker compose restart` em `/opt/borda`.
+Acrescente ao fim do `/opt/borda/Caddyfile` o bloco de `Caddyfile.credpay`, trocando `<IP-COM-HIFENS>` no comando abaixo antes de colar, e confira que ele foi gravado antes de recarregar:
+
+```bash
+cd /opt/borda && cp Caddyfile Caddyfile.bak
+sudo tee -a Caddyfile > /dev/null <<'EOF'
+
+credpay-api.<IP-COM-HIFENS>.sslip.io {
+    import seguranca
+    reverse_proxy credpay-api:8080
+}
+EOF
+grep -n -A3 credpay-api Caddyfile
+docker compose up -d --force-recreate
+```
+
+Na migração de 16/12 a edição pelo `nano` não foi gravada e o Caddy subiu sem o site novo; o `grep` evita repetir isso. `import seguranca` usa o trecho que já existe no Caddyfile do servidor e acrescenta HSTS. Se outro site parar de abrir, `cp Caddyfile.bak Caddyfile` e recrie de novo.
 
 ## 3. Testar antes de trocar o Worker
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' https://credpay-api.<IP-COM-HIFENS>.sslip.io/actuator/health   # 200
-curl -s -o /dev/null -w '%{http_code}\n' https://credpay-api.<IP-COM-HIFENS>.sslip.io/auth/metodos      # 403
+curl -s -o /dev/null -w '%{http_code}\n' https://credpay-api.<IP-COM-HIFENS>.sslip.io/auth/metodos   # 403
 ```
 
-- `200` na saúde prova HTTPS, Caddy, rede e API.
-- `403` em `/auth/metodos` prova que a API recusa quem não tem o token do Worker. Não é preciso usar o token no terminal.
-- Se o certificado falhar, confira os logs do Caddy: o sslip.io depende do Let's Encrypt emitir para esse nome.
+- `403` prova HTTPS, Caddy, rede e API: só a API responde assim, recusando quem não tem o token do Worker. Não é preciso usar o token no terminal.
+- `/actuator/health` dá `404` por fora: no perfil `public-platform` a saúde fica em `127.0.0.1:9000`, dentro do container. Para a saúde, use o log (`Started ... in N seconds`).
+- Erro de TLS (`handshake failed`, código `000`) quase sempre é o bloco ausente no Caddyfile; confira com `grep` e os logs do Caddy (`enabling automatic TLS certificate management` lista os domínios).
 
 ## 4. Trocar o Worker
 

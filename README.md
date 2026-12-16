@@ -39,14 +39,14 @@ Organize clientes, crie cobranças e acompanhe o que está em aberto, vencido e 
 | Backend | Java 21, Spring Boot 4, Spring Security, Maven Wrapper |
 | Dados | PostgreSQL, Flyway, valores monetários com `BigDecimal` |
 | Frontend | Angular 22, responsivo, tema claro/escuro, [design system](docs/PROPOSTA_GATEWAY_PAGAMENTO.md#direção-de-interface-joão-10122026) com tokens |
-| Publicação | Cloudflare Worker (borda e allowlist de rotas) → Render Free (API) → Neon Free (PostgreSQL), custo zero |
+| Publicação | Cloudflare Worker (borda e allowlist de rotas) → API em Docker numa VM Oracle Cloud, atrás de Caddy → Neon Free (PostgreSQL), sem custo |
 | Qualidade | GitHub Actions, Testcontainers, Playwright, SonarQube, gitleaks, backup/restore semanal do banco |
 | Legado | Simulador de transações assíncronas com RabbitMQ, Transactional Outbox e DLQ (só local e CI) |
 
 ```mermaid
 flowchart LR
     U["Navegador"] --> W["Cloudflare Worker<br/>Angular + allowlist"]
-    W -->|"/auth, /clientes, /cobrancas"| A["API Spring Boot<br/>Render"]
+    W -->|"/auth, /clientes, /cobrancas"| A["API Spring Boot<br/>VM Oracle + Caddy"]
     A --> DB[("PostgreSQL<br/>Neon")]
 ```
 
@@ -66,7 +66,7 @@ Testes Java: `./mvnw.cmd --batch-mode --no-transfer-progress verify` dentro de c
 | [Especificação](spec.md) | Contratos, decisões técnicas, testes e evidências |
 | [Backlog](docs/BACKLOG.md) | Histórias, critérios de aceite e estado |
 | [Plano do projeto](CREDPAY_PLAN.md) | Objetivo, fases e critérios de fechamento |
-| [Publicação](docs/DEPLOY.md) | Worker, Render e Neon, sem cartão nem domínio |
+| [Publicação](docs/DEPLOY.md) | Worker, API na Oracle (Render como reserva) e Neon, sem domínio |
 | [Validação da v1](docs/V1_VALIDATION.md) · [Triagem de segurança](infra/security/TRIAGE.md) · [SonarQube](docs/SONARQUBE_CI.md) | Evidências de qualidade e achados abertos |
 
 **João Pedro Magalhães**, engenheiro de software do projeto: direção, decisões de arquitetura e escopo, e aceites. [Perfil no GitHub](https://github.com/Joaomagh)

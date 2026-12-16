@@ -16,7 +16,7 @@ O simulador assíncrono, o RabbitMQ e o segundo serviço continuam no repositór
 
 **Limites do plano gratuito:** o Render dorme após 15 min sem acesso, e o início com 0,1 CPU levou 77,6 s no CI antes da otimização CDS. Por decisão de João (04/12), o workflow `keep-api-awake.yml` faz uma leitura sem banco a cada ~10 min para o primeiro visitante não esperar. O agendamento do GitHub pode atrasar e é pausado após 60 dias sem atividade no repositório; se a API dormir mesmo assim, a interface mostra "Iniciando o servidor de demonstração" e só repete leituras. Sessões ficam em memória: um reinício da plataforma pede novo login, mas os dados continuam no Neon.
 
-**Alternativa sem espera (15/12):** [infra/oracle](../infra/oracle/README.md) leva a API para a VM Oracle de João, atrás do Caddy compartilhado, sem mudar a URL pública. A troca é só a variável `CREDPAY_API_ORIGIN` e tem volta imediata enquanto o Render seguir no ar.
+**API na Oracle desde 16/12:** a API roda na VM Oracle de João ([infra/oracle](../infra/oracle/README.md)), atrás do Caddy compartilhado, e não dorme. A URL pública não mudou: só `CREDPAY_API_ORIGIN` passou a apontar para a Oracle. O Render continua no ar como reserva; voltar é recolocar `https://credpay-api.onrender.com` na variável e rodar o Deploy Worker. O texto abaixo sobre o Render vale para essa reserva.
 
 **Risco aceito:** a [documentação do Render Free](https://render.com/docs/free) não proíbe esse acesso; ela prevê suspensão por volume incomum de tráfego **iniciado pelo serviço** e por exceder 750 h/mês (uma instância cabe). Há relatos não confirmados de funcionários do Render desaprovando pings de manutenção. Se o Render avisar ou suspender, apague a variável `CREDPAY_PUBLIC_URL` e a demo volta ao comportamento com espera.
 
