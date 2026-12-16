@@ -4201,6 +4201,9 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - **Sem mudança de URL:** o Worker continua em `workers.dev`; só `CREDPAY_API_ORIGIN` passa ao endereço sslip.io da VM. O retorno do Google segue pelo Worker. Banco continua no Neon. O IP da VM não foi versionado.
 - **Conferido:** imagens base fixadas são multiarquitetura (amd64 e arm64); a API responde `/actuator/health` sem token e 403 nas demais rotas sem o token do Worker, o que permite testar o caminho sem expor segredo. O Caddy define `X-Forwarded-Proto` https, exigido pela API; sem `encode`, porque o Worker recusa resposta comprimida.
 - **Não verificado:** nenhum `docker compose` foi executado pelo agente (AGENTS.md §5); a subida, o certificado do sslip.io e a troca no Worker são de João. A `/v1` continua simulada: outro projeto pode demonstrar a integração, não cobrar de verdade.
+### 9.223 Alerta do semver no npm audit — 16/12/2026
+
+- O aviso GHSA-rfgr-cjwv-66j6 (ReDoS moderado no semver até 7.8.5) passou a falhar o `npm audit` do CI em toda PR. A linha 22.2 do Angular (inclusive 22.2.8) ainda depende de 7.8.5; a correção oficial só existe na 22.3. Seguindo o padrão já usado para vite e ws, `overrides` fixa `semver` 7.8.6 (patch). Depois: `npm audit` sem vulnerabilidades, build ok, 340 testes da interface e 168 do Worker. Remover o override quando o Angular subir para 22.3.
 
 ## 10. Observabilidade e SLOs de aprendizado
 
