@@ -4205,6 +4205,14 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 
 - O aviso GHSA-rfgr-cjwv-66j6 (ReDoS moderado no semver até 7.8.5) passou a falhar o `npm audit` do CI em toda PR. A linha 22.2 do Angular (inclusive 22.2.8) ainda depende de 7.8.5; a correção oficial só existe na 22.3. Seguindo o padrão já usado para vite e ws, `overrides` fixa `semver` 7.8.6 (patch). Depois: `npm audit` sem vulnerabilidades, build ok, 340 testes da interface e 168 do Worker. Remover o override quando o Angular subir para 22.3.
 
+### 9.224 API migrada para a VM Oracle — 16/12/2026
+
+- João executou o roteiro de infra/oracle pela VM (SSH, `.env` com os valores do Render, `chmod 600`). O build ARM no servidor levou 61 s e a API iniciou em 14,7 s, conectada ao Neon (PostgreSQL 17.12).
+- A primeira edição do Caddyfile pelo `nano` não foi gravada: TLS falhava com `handshake failed` e o log do Caddy listava só os outros dois domínios. Acrescentar o bloco com `tee -a`, conferir com `grep` e recriar o Caddy resolveu. O runbook passou a exigir essa conferência.
+- Teste direto: `/auth/metodos` 403 (API recusa sem token). `/actuator/health` dá 404 por fora porque a gestão fica em 127.0.0.1:9000; o runbook dizia 200 e foi corrigido.
+- Com autorização de João, `CREDPAY_API_ORIGIN` foi trocada de `https://credpay-api.onrender.com` para o endereço da Oracle e o [Deploy Worker](https://github.com/Joaomagh/credpay/actions/runs/49869327094) passou. Pela URL pública: `/` 200 em 0,26 s, `/auth/metodos` 200 (Google ativo) em 0,98 s, `/auth/csrf` 200. João confirmou o login com Google e os dados.
+- A URL pública não mudou. O Render segue como reserva até ~19/12; voltar é recolocar o valor antigo e rodar o Deploy Worker.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 
