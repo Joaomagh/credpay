@@ -7,6 +7,7 @@ import { BillQueriesApi } from './bill-queries-api';
 import { SessionContext } from './session-context';
 import { displayAmount } from './transaction';
 import { retryMessage } from './retry-message';
+import { dueLabel, saoPauloToday } from './bill-due';
 
 @Component({selector:'cp-bill-list',imports:[RouterLink,Icon],templateUrl:'./bill-list-page.html',styleUrl:'./bill-list-page.css'})
 export class BillListPage implements OnDestroy {
@@ -30,6 +31,9 @@ export class BillListPage implements OnDestroy {
     {value:'CANCELADA',label:'Canceladas'}
   ];
   readonly displayAmount=displayAmount;
+  /** Dia de São Paulo da última consulta: o prazo em palavras é contado a partir dele. */
+  readonly today=signal(saoPauloToday());
+  due(bill: BillDetail): string { return dueLabel(bill,this.today()); }
   readonly summary=signal<BillSummary|null>(null);
   readonly summaryError=signal('');
   readonly emptyTitle=computed(()=>({ABERTA:'Nenhuma cobrança em aberto',VENCIDA:'Nenhuma cobrança vencida',
@@ -72,6 +76,7 @@ export class BillListPage implements OnDestroy {
     this.error.set('');
     this.next.set(null);
     this.loading.set(true);
+    this.today.set(saoPauloToday());
     this.request=this.api.list(this.account,this.status(),after).pipe(finalize(()=>this.loading.set(false))).subscribe({
       next:page=>{this.items.set(page.itens);this.cursor.set(after);this.next.set(page.proximo);},
       error:error=>this.error.set(retryMessage(error,'consultar as cobranças')
