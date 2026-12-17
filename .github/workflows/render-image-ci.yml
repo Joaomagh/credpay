@@ -2,6 +2,8 @@ name: Render Image CI
 
 # Constrói a imagem pública da API (infra/render/transacoes.Dockerfile) e a executa com os limites do Render Free
 # (512 MB, 0,1 CPU), somente com PostgreSQL e sem RabbitMQ. Mede início e memória; não publica nada.
+# A VM Oracle usa esta mesma imagem: um push verde na main dispara o "Deploy API (Oracle)" (deploy-oracle-api.yml),
+# que depende do nome deste workflow.
 on:
   workflow_dispatch:
   pull_request:
@@ -10,6 +12,8 @@ on:
       - "transacoes-service/pom.xml"
       - "infra/render/**"
       - "render.yaml"
+      - "infra/oracle/compose.yml"
+      - "infra/oracle/atualizar.sh"
       - ".github/workflows/render-image-ci.yml"
   push:
     branches:
@@ -19,6 +23,8 @@ on:
       - "transacoes-service/pom.xml"
       - "infra/render/**"
       - "render.yaml"
+      - "infra/oracle/compose.yml"
+      - "infra/oracle/atualizar.sh"
       - ".github/workflows/render-image-ci.yml"
 
 permissions:

@@ -1,0 +1,65 @@
+name: Deploy API (Oracle)
+
+# Atualiza a API de cobranças na VM Oracle depois que o Render Image CI (que constrói e testa a mesma imagem,
+# infra/render/transacoes.Dockerfile) passa num push na main; também roda à mão em main. A VM reconstrói a
+# imagem com infra/oracle/atualizar.sh e volta para a anterior se a nova não ficar saudável.
+# Desligado até existirem a variável DEPLOY_ENABLED=true e os segredos OCI_HOST, OCI_USER, OCI_SSH_KEY (chave só
+# de deploy, presa ao script por command= no authorized_keys) e OCI_HOST_KEY (chave pública do SSH da VM, para o
+# runner recusar outro servidor). Guia: infra/oracle/README.md, seção 6. Se o Render Image CI mudar de nome,
+# atualize "workflows" abaixo.
+on:
+  workflow_run:
+    workflows: ["Render Image CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-oracle-api
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Update API on the Oracle VM
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' && (
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - name: Update the API over SSH
+        env:
+          OCI_HOST: ${{ secrets.OCI_HOST }}
+          OCI_USER: ${{ secrets.OCI_USER }}
+          OCI_SSH_KEY: ${{ secrets.OCI_SSH_KEY }}
+          OCI_HOST_KEY: ${{ secrets.OCI_HOST_KEY }}
+          DEPLOY_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          for name in OCI_HOST OCI_USER OCI_SSH_KEY OCI_HOST_KEY; do
+            [ -n "${!name}" ] || { echo "Secret $name is not configured" >&2; exit 1; }
+          done
+          [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'Unexpected commit id' >&2; exit 1; }
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$OCI_SSH_KEY" > "$dir/key"
+          chmod 600 "$dir/key"
+          printf '%s %s\n' "$OCI_HOST" "$OCI_HOST_KEY" > "$dir/known_hosts"
+          # Só conecta se o servidor apresentar a chave cadastrada; a chave de deploy só consegue rodar o script.
+          ssh -i "$dir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$dir/known_hosts" -o ConnectTimeout=20 -o ServerAliveInterval=30 \
+            "$OCI_USER@$OCI_HOST" "bash /opt/credpay/infra/oracle/atualizar.sh $DEPLOY_SHA"
+
+      - name: Check the public URL
+        env:
+          CREDPAY_PUBLIC_URL: ${{ vars.CREDPAY_PUBLIC_URL }}
+        run: |
+          case "$CREDPAY_PUBLIC_URL" in https://*) ;; *) echo 'CREDPAY_PUBLIC_URL must be https' >&2; exit 1;; esac
+          code=$(curl -s -o /dev/null -m 30 --retry 3 --retry-delay 10 --retry-all-errors -w '%{http_code}' \
+            -H 'Accept: application/json' "${CREDPAY_PUBLIC_URL%/}/auth/metodos" || true)
+          echo "GET /auth/metodos through the Worker: HTTP $code" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$code" = 200 ]

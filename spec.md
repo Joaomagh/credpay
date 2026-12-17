@@ -4213,6 +4213,14 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - Com autorização de João, `CREDPAY_API_ORIGIN` foi trocada de `https://credpay-api.onrender.com` para o endereço da Oracle e o [Deploy Worker](https://github.com/Joaomagh/credpay/actions/runs/49869327094) passou. Pela URL pública: `/` 200 em 0,26 s, `/auth/metodos` 200 (Google ativo) em 0,98 s, `/auth/csrf` 200. João confirmou o login com Google e os dados.
 - A URL pública não mudou. O Render segue como reserva até ~19/12; voltar é recolocar o valor antigo e rodar o Deploy Worker.
 
+### 9.225 Deploy automático da API na Oracle — 17/12/2026
+
+- Pedido de João: a API na Oracle só atualizava à mão. Não há registro de imagens, então a VM reconstrói a imagem a partir do commit; `infra/oracle/atualizar.sh` avança o clone só por fast-forward até um SHA que esteja na `main`, guarda a imagem atual como `credpay-api:anterior`, reconstrói, troca o container e espera `/actuator/health` (inclui o banco) por dentro do container. Se não ficar saudável em ~3 min, volta para a imagem anterior e sai com erro.
+- Sem healthcheck contínuo no Compose: consultar o banco a cada intervalo impediria o Neon de suspender e gastaria a cota de computação. A saúde é conferida só durante a atualização.
+- `deploy-oracle-api.yml` roda depois do Render Image CI verde em push na `main` (a mesma imagem construída e testada no CI) ou à mão. Usa `ssh` do runner, sem action de terceiros recebendo a chave, com a chave do servidor conferida (`OCI_HOST_KEY`, `StrictHostKeyChecking=yes`). A chave de deploy fica presa ao script por `restrict,command=` no `authorized_keys`; o SHA chega por `SSH_ORIGINAL_COMMAND` e só é aceito com 40 caracteres hexadecimais. Logs da API não vão para a saída pública do workflow.
+- Evidência local: script exercitado com `git` real e um `docker` falso em seis cenários: primeira vez sem imagem, atualização saudável, pedido antigo sem voltar o código, versão quebrada com volta à imagem anterior, SHA pelo `SSH_ORIGINAL_COMMAND` e comando SSH sem SHA (atualiza a `main`); SHA inválido sai com 2 e SHA fora da `main` com 1. Sem YAML parser local; o workflow só é validado pelo GitHub na `main`. Execução real depende de João criar os segredos e `DEPLOY_ENABLED`.
+- Depois de suspender o Render: `keep-api-awake.yml` e o Cron Trigger do Worker deixam de ter função, porque a VM não dorme e a rota de despertar não toca o banco. O Render Image CI continua útil, porque testa a imagem que a Oracle usa e é o gatilho do deploy; trocar o nome dele exige atualizar `deploy-oracle-api.yml`.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 

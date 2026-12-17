@@ -8,3 +8,6 @@ frontend/** text eol=lf
 
 # Relatórios PDF preservam bytes e offsets internos também com autocrlf no Windows.
 output/pdf/*.pdf binary
+
+# Scripts shell rodam no Linux da VM: final de linha LF mesmo em clones Windows.
+*.sh text eol=lf
