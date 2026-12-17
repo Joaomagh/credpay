@@ -34,8 +34,16 @@ describe('Leitura de cobranças', () => {
     expect(billPage({itens:[item],proximo:id},'ABERTA')).toEqual({itens:[item],proximo:id});
   });
 
+  it('aceita a ordem por vencimento, mais atrasada primeiro, mesmo com identificadores fora de ordem', () => {
+    const atrasada = {...item, id:'55555555-5555-4555-8555-555555555555', vencimento:'2026-11-10'};
+    const futura = {...item, id:'33333333-3333-4333-8333-333333333333', vencimento:'2026-12-01', situacao:'ABERTA'};
+    expect(billPage({itens:[atrasada,futura],proximo:futura.id},'ABERTA','66666666-6666-4666-8666-666666666666'))
+      .toEqual({itens:[atrasada,futura],proximo:futura.id});
+  });
+
   it.each([
     [{itens:[item],proximo:null},'PAGA',null],
+    [{itens:[{...item,vencimento:'2026-12-01',situacao:'ABERTA'},item],proximo:null},'ABERTA',null],
     [{itens:[{...item,situacao:'ABERTA'}],proximo:null},'VENCIDA',null],
     [{itens:[item,item],proximo:null},'ABERTA',null],
     [{itens:[item],proximo:item.clienteId},'ABERTA',null],
