@@ -21,7 +21,7 @@ Direção de João em 12/12: zerar o backlog rumo a um MVP estável, sem criar i
 | Qualidade P3 (Q05/Q06/Q08–Q14) | Cortado | Fixtures e pesquisa sem efeito no produto publicado |
 | Seis riscos históricos do Sonar | Sem mudança | Continuam documentados, sem waiver; não são item de trabalho |
 
-**Único pendente, de João:** a explicação pessoal do projeto (entrevista simulada), prevista na definição de pronto. Não é implementação. Renovar o token Docker Hub do CI também é com ele e não bloqueia: o fallback público está comprovado.
+**Único pendente, de João:** a explicação pessoal do projeto (entrevista simulada), prevista na definição de pronto. Não é implementação. O token Docker Hub do CI foi renovado em 17/12.
 
 ## Gateway de pagamento fictício — épico G (aprovado em 10/12/2026)
 
