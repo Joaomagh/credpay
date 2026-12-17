@@ -10,15 +10,19 @@
 
 Organize clientes, crie cobranças e acompanhe o que está em aberto, vencido e recebido. Feito para profissionais e pequenos negócios que hoje controlam isso em planilha.
 
-**Demo:** [credpay.joaomagdev.workers.dev](https://credpay.joaomagdev.workers.dev). Entre com Google ou crie uma conta com e-mail e senha. A demo usa hospedagem gratuita: a primeira abertura pode levar até 2 minutos. Os dados são fictícios, com limite de 10 clientes e 30 cobranças por conta; contas sem acesso por 7 dias são apagadas.
+**Demo:** [credpay.joaomagdev.workers.dev](https://credpay.joaomagdev.workers.dev). Entre com Google ou crie uma conta com e-mail e senha. Os dados são fictícios, com limite de 10 clientes e 30 cobranças por conta; contas sem acesso por 7 dias são apagadas.
 
-![Lista de cobranças com totais em aberto, vencidas e recebidas no mês](docs/img/02-cobrancas.jpg)
+![Criar uma cobrança, vê-la na lista, registrar o recebimento de uma cobrança vencida e trocar para o tema escuro](docs/img/fluxo.gif)
 
-| Entrada | Detalhe da cobrança |
+| Cobranças | Tema escuro |
 | --- | --- |
+| ![Lista de cobranças com totais em aberto, vencidas e recebidas no mês](docs/img/02-cobrancas.jpg) | ![Lista de cobranças no tema escuro](docs/img/06-escuro.jpg) |
+| **Entrada** | **Detalhe da cobrança** |
 | ![Tela de entrada com Google ou e-mail](docs/img/01-entrada.jpg) | ![Detalhe de cobrança vencida com registro de recebimento](docs/img/03-detalhe.jpg) |
 | **Clientes** | **Celular** |
 | ![Cadastro e lista de clientes](docs/img/04-clientes.jpg) | <img src="docs/img/05-celular.jpg" alt="Cobranças no celular" width="260"> |
+
+As imagens usam dados fictícios de um servidor local de demonstração.
 
 *Prints com dados fictícios. Tema claro é o padrão; o escuro fica no botão de lua.*
 

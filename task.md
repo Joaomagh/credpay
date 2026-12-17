@@ -10,6 +10,7 @@
 - Operação: cotas, expurgo de 7 dias, limite por IP, keep-awake, backup/restore semanal do Neon e rollback ensaiados (spec§9.200–9.205).
 - Backlog zerado por direção de João em 12/12: cada item concluído ou cortado com motivo (docs/BACKLOG.md, "Fechamento do MVP").
 - [ ] Por volta de 19/12, se nada falhar: suspender o Render (reserva da Oracle) e decidir se o keep-api-awake.yml ainda faz sentido (spec§9.224).
+- 17/12: README com GIF do fluxo (criar cobrança, recebimento, tema escuro) e prints refeitos com os ícones atuais, mais um do tema escuro; dados fictícios locais. O aviso de espera de até 2 minutos saiu, porque a API na Oracle não dorme.
 - 16/12: API migrada para a VM Oracle; o site respondeu em menos de 1 s e João confirmou o login com Google e os dados (spec§9.224).
 - 15/12: ícones próprios gerados com a skill generate-icons, aprovados por João (spec§9.221).
 - 15/12: retorno do Google não mostra mais JSON quando a API demora; espera até 25 s e volta à tela de entrada com aviso (spec§9.220).
