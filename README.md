@@ -1,5 +1,9 @@
 # CredPay | Gestão de cobranças
 
+Sistema de cobranças em **Java 21 e Spring Boot 4**, com interface Angular, **publicado e funcionando**. Profissionais e pequenos negócios que hoje cobram por planilha organizam clientes, cobranças e recebimentos, vendo primeiro quem está atrasado. A API de pagamento (fictícia) **já é usada por outro sistema**: a loja [ingressos](https://github.com/Joaomagh/ingressos) aprova pedidos por ela, com webhook assinado.
+
+**Demo:** [credpay.joaomagdev.workers.dev](https://credpay.joaomagdev.workers.dev). Entre com Google ou crie uma conta com e-mail e senha. Os dados são fictícios, com limite de 10 clientes e 30 cobranças por conta; contas sem acesso por 7 dias são apagadas.
+
 [![Transaction Service CI](https://github.com/Joaomagh/credpay/actions/workflows/transacoes-service-ci.yml/badge.svg)](https://github.com/Joaomagh/credpay/actions/workflows/transacoes-service-ci.yml)
 [![Processing Service CI](https://github.com/Joaomagh/credpay/actions/workflows/processamento-service-ci.yml/badge.svg)](https://github.com/Joaomagh/credpay/actions/workflows/processamento-service-ci.yml)
 [![Application Flow CI](https://github.com/Joaomagh/credpay/actions/workflows/credpay-flow-ci.yml/badge.svg)](https://github.com/Joaomagh/credpay/actions/workflows/credpay-flow-ci.yml)
@@ -7,10 +11,6 @@
 [![Compose CI](https://github.com/Joaomagh/credpay/actions/workflows/credpay-compose-ci.yml/badge.svg)](https://github.com/Joaomagh/credpay/actions/workflows/credpay-compose-ci.yml)
 [![Secret Scan](https://github.com/Joaomagh/credpay/actions/workflows/secret-scan.yml/badge.svg)](https://github.com/Joaomagh/credpay/actions/workflows/secret-scan.yml)
 [![SonarQube analysis](https://github.com/Joaomagh/credpay/actions/workflows/sonarqube.yml/badge.svg)](https://github.com/Joaomagh/credpay/actions/workflows/sonarqube.yml)
-
-Organize clientes, crie cobranças e acompanhe o que está em aberto, vencido e recebido. Feito para profissionais e pequenos negócios que hoje controlam isso em planilha.
-
-**Demo:** [credpay.joaomagdev.workers.dev](https://credpay.joaomagdev.workers.dev). Entre com Google ou crie uma conta com e-mail e senha. Os dados são fictícios, com limite de 10 clientes e 30 cobranças por conta; contas sem acesso por 7 dias são apagadas.
 
 ![Criar uma cobrança, vê-la na lista, registrar o recebimento de uma cobrança vencida e trocar para o tema escuro](docs/img/fluxo.gif)
 
@@ -22,9 +22,7 @@ Organize clientes, crie cobranças e acompanhe o que está em aberto, vencido e 
 | **Clientes** | **Celular** |
 | ![Cadastro e lista de clientes](docs/img/04-clientes.jpg) | <img src="docs/img/05-celular.jpg" alt="Cobranças no celular" width="260"> |
 
-As imagens usam dados fictícios de um servidor local de demonstração.
-
-*Prints com dados fictícios. Tema claro é o padrão; o escuro fica no botão de lua.*
+*Imagens com dados fictícios de um servidor local de demonstração. Tema claro é o padrão; o escuro fica no botão de lua.*
 
 ## O que faz
 

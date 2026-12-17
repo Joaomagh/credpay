@@ -53,6 +53,15 @@ describe('Lista de cobranças da conta',()=>{
     expect(root.querySelector('a[href="/financeiro/cobrancas/'+id+'"]')).not.toBeNull();
   });
 
+  it('mostra há quantos dias a cobrança está atrasada pelo calendário de São Paulo',()=>{
+    vi.useFakeTimers({toFake:['Date']});
+    vi.setSystemTime(new Date('2026-12-03T12:00:00Z'));
+    try {
+      const root=mount().nativeElement as HTMLElement;
+      expect(root.querySelector('.bill-due')?.textContent).toContain('atrasada há 5 dias');
+    } finally { vi.useRealTimers(); }
+  });
+
   it('mostra estado vazio útil com criação disponível, sem totais inventados',()=>{
     const root=mount(true).nativeElement as HTMLElement;
     expect(root.textContent).toContain('Nenhuma cobrança em aberto');

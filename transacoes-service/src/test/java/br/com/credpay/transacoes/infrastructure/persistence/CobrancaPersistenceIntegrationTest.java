@@ -223,6 +223,30 @@ class CobrancaPersistenceIntegrationTest {
     }
 
     @Test
+    void consulta_deveListarPorVencimentoComAtrasadasPrimeiroEPaginarSemDuplicarOuPular() {
+        // Criadas fora de ordem: a lista mostra primeiro o que está atrasado há mais tempo, depois o que vence antes.
+        var depois = criarCom(conta, cliente, "10.00", "2026-12-20");
+        var atrasada = criarCom(conta, cliente, "20.00", "2026-11-10");
+        var amanha = criarCom(conta, cliente, "30.00", "2026-11-28");
+        var mesmoDiaA = criarCom(conta, cliente, "40.00", "2026-12-01");
+        var mesmoDiaB = criarCom(conta, cliente, "50.00", "2026-12-01");
+        var mesmoDia = List.of(mesmoDiaA, mesmoDiaB).stream().sorted(Comparator.comparing(UUID::toString)).toList();
+        var esperado = List.of(atrasada, amanha, mesmoDia.getFirst(), mesmoDia.getLast(), depois);
+
+        var lidos = new java.util.ArrayList<UUID>();
+        UUID cursor = null;
+        do {
+            var pagina = service.listar(conta, 2, cursor, SituacaoCobranca.ABERTA);
+            pagina.itens().forEach(item -> lidos.add(item.id()));
+            cursor = pagina.proximo();
+        } while (cursor != null);
+
+        assertThat(lidos).containsExactlyElementsOf(esperado);
+        assertThat(service.listar(conta, 20, null, SituacaoCobranca.VENCIDA).itens())
+                .extracting(Cobrancas.Resultado::id).containsExactly(atrasada);
+    }
+
+    @Test
     void consulta_deveMudarVencimentoNaViradaCivilDeSaoPaulo() {
         var criada = service.criar(conta, UUID.randomUUID(), new PedidoCobranca(cliente, "Virada do dia",
                 new BigDecimal("25.00"), "BRL", LocalDate.of(2026, 11, 27)));

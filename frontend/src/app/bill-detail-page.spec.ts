@@ -40,6 +40,50 @@ describe('Detalhe da cobrança',()=>{
     expect(root.querySelector('a[href="/financeiro/cobrancas"]')).not.toBeNull();
   });
 
+  describe('lembrete para o cliente',()=>{
+    let writeText: ReturnType<typeof vi.fn>;
+    beforeEach(()=>{
+      writeText=vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText}});
+    });
+    afterEach(()=>{ delete (navigator as unknown as Record<string,unknown>)['clipboard']; });
+
+    it('copia uma mensagem pronta da cobrança vencida e explica que o CredPay não envia nada',async()=>{
+      const fixture=TestBed.createComponent(BillDetailPage); fixture.detectChanges();
+      http.expectOne('/cobrancas/'+id).flush(body); fixture.detectChanges();
+      const root=fixture.nativeElement as HTMLElement;
+      const field=root.querySelector<HTMLTextAreaElement>('#bill-reminder');
+      expect(field?.value).toContain('que venceu em 28/11/2026');
+      expect(root.textContent).toContain('O CredPay não envia mensagens');
+      root.querySelector<HTMLButtonElement>('.copy-reminder')!.click();
+      await fixture.whenStable(); fixture.detectChanges();
+      expect(writeText).toHaveBeenCalledWith(field!.value);
+      expect(root.querySelector('.copy-reminder')?.textContent).toContain('Mensagem copiada');
+    });
+
+    it('sem área de transferência, deixa a mensagem selecionada e diz como copiar',async()=>{
+      writeText.mockRejectedValue(new DOMException('Write permission denied.','NotAllowedError'));
+      Object.defineProperty(document,'execCommand',{configurable:true,value:vi.fn().mockReturnValue(false)});
+      try {
+        const fixture=TestBed.createComponent(BillDetailPage); fixture.detectChanges();
+        http.expectOne('/cobrancas/'+id).flush(body); fixture.detectChanges();
+        const root=fixture.nativeElement as HTMLElement;
+        root.querySelector<HTMLButtonElement>('.copy-reminder')!.click();
+        await vi.waitFor(()=>{ fixture.detectChanges(); expect(root.textContent).toContain('use Ctrl+C'); });
+        const field=root.querySelector<HTMLTextAreaElement>('#bill-reminder')!;
+        expect(field.selectionEnd-field.selectionStart).toBe(field.value.length);
+      } finally { delete (document as unknown as Record<string,unknown>)['execCommand']; }
+    });
+
+    it('não oferece lembrete para cobrança paga',()=>{
+      const fixture=TestBed.createComponent(BillDetailPage); fixture.detectChanges();
+      http.expectOne('/cobrancas/'+id).flush(body.replace('"VENCIDA"','"PAGA"').replace('"recebimento":null',
+        '"recebimento":{"dataRecebimento":"2026-11-28","registradoEm":"2026-11-29T01:00:00Z","origem":"MANUAL"}'));
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).querySelector('#bill-reminder')).toBeNull();
+    });
+  });
+
   it('distingue data informada de registro e esclarece origem manual',()=>{
     const fixture=TestBed.createComponent(BillDetailPage); fixture.detectChanges();
     http.expectOne('/cobrancas/'+id).flush(body.replace('"VENCIDA"','"PAGA"').replace('"recebimento":null',

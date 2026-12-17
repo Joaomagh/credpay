@@ -49,13 +49,17 @@ export function billPage(value: unknown, status: BillStatus, after: string | nul
   if (!data || !Array.isArray(data.itens) || data.itens.length > 20
       || (data.proximo !== null && (typeof data.proximo !== 'string' || !UUID.test(data.proximo)))) throw invalid();
   const itens = data.itens.map(billDetail);
-  let previous = after?.toLowerCase() ?? '';
+  // Mais urgente primeiro: vencimento crescente, desempate pelo id. O cursor é o id do último item da página anterior.
+  const cursor = after?.toLowerCase() ?? null;
+  let previous: BillDetail | null = null;
   for (const item of itens) {
     const outside = status === 'ABERTA' ? item.situacao !== 'ABERTA' && item.situacao !== 'VENCIDA' : item.situacao !== status;
-    if (item.id <= previous || outside) {
+    const outOfOrder = previous !== null && (item.vencimento < previous.vencimento
+      || (item.vencimento === previous.vencimento && item.id <= previous.id));
+    if (item.id === cursor || outOfOrder || outside) {
       throw invalid();
     }
-    previous = item.id;
+    previous = item;
   }
   if (data.proximo && data.proximo.toLowerCase() !== itens.at(-1)?.id) throw invalid();
   return {itens,proximo:data.proximo?.toLowerCase() ?? null};

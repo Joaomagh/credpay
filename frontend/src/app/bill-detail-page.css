@@ -50,6 +50,10 @@ dd { margin:0; line-height:1.5; overflow-wrap:anywhere }
 .edit-form .helper { margin:6px 0 0 }
 .edit-actions { margin-top:16px }
 .edit-link { margin-top:20px }
+/* Lembrete pronto: separado dos fatos da cobrança, com a ação logo abaixo do texto. */
+.reminder { display:grid; gap:8px; margin-top:20px; padding-top:16px; border-top:1px solid var(--line) }
+.reminder .helper { margin:0 }
+.copy-reminder { justify-self:start }
 
 @media (max-width:1100px) { .detail-layout { grid-template-columns:minmax(0,1fr) } }
 @media (max-width:600px) {

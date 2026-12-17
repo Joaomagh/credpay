@@ -37,6 +37,9 @@
 /* Na tabela o cabeçalho já nomeia as colunas; os rótulos por linha ficam para leitores de tela. */
 .billing-list .field-caption { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 .bill-due time { font-variant-numeric:tabular-nums }
+/* Prazo em palavras sob a data: discreto quando em dia, na cor de atraso quando vencida. */
+.due-relative { display:block; color:var(--muted); font-size:.75rem }
+.due-relative.late { color:var(--danger); font-weight:500 }
 .bill-value { min-width:0; text-align:right }
 .bill-value strong { font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
 
@@ -80,6 +83,7 @@
   .bill-customer strong,.bill-customer > span { white-space:normal }
   .billing-list .field-caption { position:static; width:auto; height:auto; overflow:visible; clip-path:none; display:inline; margin:0 6px 0 0 }
   .bill-due { grid-column:1; grid-row:2 }
+  .due-relative { display:inline; margin-left:6px }
   .bill-value { grid-column:2; grid-row:2 }
   .bill-status { grid-column:1; grid-row:3; align-self:center }
   .detail-link { grid-column:2; grid-row:3 }

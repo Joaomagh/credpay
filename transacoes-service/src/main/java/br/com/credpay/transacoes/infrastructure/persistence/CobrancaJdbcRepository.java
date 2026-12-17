@@ -89,6 +89,10 @@ class CobrancaJdbcRepository implements CobrancaRepository {
                 OffsetDateTime.ofInstant(recebimento.registradoEm(), ZoneOffset.UTC));
     }
 
+    /**
+     * Mais urgente primeiro: vencimento mais antigo, depois o identificador para desempatar. O cursor continua sendo o
+     * id do último item; o vencimento dele vem do banco, então o contrato da API não muda.
+     */
     @Override
     public List<CobrancaLeitura> listar(UUID contaId, int limite, UUID apos, SituacaoCobranca situacao, LocalDate hoje) {
         return jdbc.query(LEITURA_SELECT + """
@@ -97,10 +101,12 @@ class CobrancaJdbcRepository implements CobrancaRepository {
                     OR (? = 'VENCIDA' AND r.cobranca_id IS NULL AND x.cobranca_id IS NULL AND b.vencimento < ?)
                     OR (? = 'PAGA' AND r.cobranca_id IS NOT NULL)
                     OR (? = 'CANCELADA' AND x.cobranca_id IS NOT NULL)
-                ) AND (CAST(? AS uuid) IS NULL OR b.id > CAST(? AS uuid))
-                ORDER BY b.id LIMIT ?
+                ) AND (CAST(? AS uuid) IS NULL OR (b.vencimento, b.id) > (
+                    (SELECT ref.vencimento FROM cobrancas ref WHERE ref.conta_id = ? AND ref.id = CAST(? AS uuid)),
+                    CAST(? AS uuid)))
+                ORDER BY b.vencimento, b.id LIMIT ?
                 """, LEITURA, contaId, situacao.name(), situacao.name(), java.sql.Date.valueOf(hoje),
-                situacao.name(), situacao.name(), apos, apos, limite);
+                situacao.name(), situacao.name(), apos, contaId, apos, apos, limite);
     }
 
     /** NO KEY UPDATE trava contra outro cancelamento/recebimento, mas não bloqueia as checagens de FK de outras tabelas. */

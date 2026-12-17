@@ -56,7 +56,8 @@ describe('Registrar recebimento no detalhe',()=>{
 
   it('exige data explícita e confirmação do valor integral com rótulos associados',()=>{
     const root=mount().nativeElement as HTMLElement;
-    const labels=Array.from(root.querySelectorAll('label'));
+    // Só o formulário de recebimento: o lembrete para o cliente tem rótulo próprio fora dele.
+    const labels=Array.from(root.querySelectorAll<HTMLLabelElement>('form label'));
     expect(labels).toHaveLength(2);
     expect(labels.every(label=>!!label.control)).toBe(true);
     expect(root.textContent).toContain('Confirmo que recebi o valor integral de R$ 250,00');

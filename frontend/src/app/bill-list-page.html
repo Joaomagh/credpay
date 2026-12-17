@@ -36,7 +36,8 @@
         @for (bill of items(); track bill.id) {
           <li>
             <div class="bill-customer"><strong>{{bill.clienteNome}}</strong><span>{{bill.descricao}}</span></div>
-            <div class="bill-due"><span class="field-caption">Vencimento</span><time [attr.datetime]="bill.vencimento">{{bill.vencimento.split('-').reverse().join('/')}}</time></div>
+            <div class="bill-due"><span class="field-caption">Vencimento</span><time [attr.datetime]="bill.vencimento">{{bill.vencimento.split('-').reverse().join('/')}}</time>
+              @if (due(bill); as prazo) { <span class="due-relative" [class.late]="bill.situacao==='VENCIDA'">{{prazo}}</span> }</div>
             <div class="bill-value"><span class="field-caption">Valor</span><strong>R$ {{displayAmount(bill.valor)}}</strong></div>
             <span class="bill-status" [attr.data-status]="bill.situacao" [class.overdue]="bill.situacao==='VENCIDA'" [class.cancelled]="bill.situacao==='CANCELADA'">{{labels[bill.situacao]}}</span>
             <a class="button secondary detail-link" [routerLink]="['/financeiro/cobrancas',bill.id]"
