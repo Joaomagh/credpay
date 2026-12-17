@@ -12,7 +12,7 @@ Sistema de cobranças em **Java 21 e Spring Boot 4**, com interface Angular, **p
 [![Secret Scan](https://github.com/Joaomagh/credpay/actions/workflows/secret-scan.yml/badge.svg)](https://github.com/Joaomagh/credpay/actions/workflows/secret-scan.yml)
 [![SonarQube analysis](https://github.com/Joaomagh/credpay/actions/workflows/sonarqube.yml/badge.svg)](https://github.com/Joaomagh/credpay/actions/workflows/sonarqube.yml)
 
-![Criar uma cobrança, vê-la na lista, registrar o recebimento de uma cobrança vencida e trocar para o tema escuro](docs/img/fluxo.gif)
+![Criar uma cobrança, vê-la na lista ordenada pela urgência, copiar o lembrete de uma cobrança vencida, registrar o recebimento e trocar para o tema escuro](docs/img/fluxo.gif)
 
 | Cobranças | Tema escuro |
 | --- | --- |
