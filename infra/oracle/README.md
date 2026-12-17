@@ -11,6 +11,7 @@ Navegador → Worker (Cloudflare) → Caddy /opt/borda (HTTPS) → credpay-api:8
 | `compose.yml` | Constrói a mesma imagem do Render (`infra/render/transacoes.Dockerfile`) e a liga à rede `borda`, sem publicar portas, com limite de 768 MB, sistema de arquivos só leitura e sem privilégios extras |
 | `.env.example` | Variáveis que a API precisa. O `.env` de verdade fica só no servidor |
 | `Caddyfile.credpay` | Bloco para o `/opt/borda/Caddyfile` |
+| `atualizar.sh` | Traz a `main`, reconstrói a imagem e confere a saúde; volta para a imagem anterior se falhar. Usado à mão e pelo deploy automático |
 
 Comandos no servidor e segredos são de João. O IP da VM não vai para o Git; nos exemplos abaixo, `<IP-COM-HIFENS>` é o IP com hifens no lugar dos pontos.
 
@@ -74,13 +75,41 @@ Confira na URL pública:
 
 Só depois de alguns dias sem problemas: suspenda o serviço `credpay-api` no painel do Render. O `render.yaml` e a imagem continuam no repositório como alternativa.
 
-## Atualizar depois
+## 6. Atualizar depois
+
+À mão, no servidor:
 
 ```bash
-cd /opt/credpay && git pull --ff-only && cd infra/oracle && docker compose up -d --build
+bash /opt/credpay/infra/oracle/atualizar.sh
 ```
 
-Sessões ficam em memória: cada reinício da API pede novo login, mas os dados continuam no Neon.
+O script avança o código para a `main`, reconstrói a imagem (a versão atual segue no ar durante o build), troca o container e espera a saúde interna, que inclui o banco, por até 3 minutos. Se a versão nova não ficar saudável, ele mostra os logs, volta para a imagem anterior e termina com erro. Sessões ficam em memória: cada reinício da API pede novo login, mas os dados continuam no Neon.
+
+### Deploy automático
+
+O workflow **Deploy API (Oracle)** roda o mesmo script por SSH depois que o **Render Image CI** (que constrói e testa esta imagem) passa num push na `main`, e confere a URL pública no fim. Ele fica desligado até os passos abaixo. A chave criada aqui só consegue rodar o `atualizar.sh`: o `command=` do `authorized_keys` ignora qualquer outro comando, e `restrict` tira terminal e túneis.
+
+1. **No servidor**, crie a chave de deploy e libere-a só para o script:
+
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C credpay-deploy -f ~/credpay-deploy
+   printf 'restrict,command="bash /opt/credpay/infra/oracle/atualizar.sh" %s\n' "$(cat ~/credpay-deploy.pub)" >> ~/.ssh/authorized_keys
+   tail -1 ~/.ssh/authorized_keys | cut -c1-80    # deve começar com restrict,command=
+   ```
+
+2. **No GitHub** (Settings → Secrets and variables → Actions → New repository secret), crie quatro segredos. Os valores vêm do servidor; copie-os pelo terminal e não os cole no chat:
+   - `OCI_SSH_KEY`: todo o conteúdo de `cat ~/credpay-deploy`, da linha `-----BEGIN` até a `-----END`;
+   - `OCI_HOST_KEY`: `cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub` (a chave pública do servidor; com ela o GitHub recusa conectar em outra máquina);
+   - `OCI_HOST`: o IP da VM;
+   - `OCI_USER`: `ubuntu`.
+
+3. **No servidor**, apague a chave privada, que agora existe só no GitHub: `rm ~/credpay-deploy ~/credpay-deploy.pub`.
+
+4. **No GitHub**, aba Variables: crie `DEPLOY_ENABLED` com `true`. Depois, em Actions → Deploy API (Oracle) → Run workflow na `main`, e confira que os dois passos ficam verdes.
+
+**Para desligar:** apague `DEPLOY_ENABLED` (ou mude para `false`). **Para revogar a chave:** apague a linha `credpay-deploy` do `~/.ssh/authorized_keys` e o segredo `OCI_SSH_KEY`.
+
+A saída do workflow é pública. Por isso o script não manda os logs da API para lá: quando a saúde falha, ele indica o comando para ler os logs no servidor.
 
 ## Cuidados
 

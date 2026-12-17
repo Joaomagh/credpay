@@ -9,7 +9,9 @@
 - Gateway fictício G01–G04 publicado; João rodou o teste público com chave real em 12/12 (spec§9.215).
 - Operação: cotas, expurgo de 7 dias, limite por IP, keep-awake, backup/restore semanal do Neon e rollback ensaiados (spec§9.200–9.205).
 - Backlog zerado por direção de João em 12/12: cada item concluído ou cortado com motivo (docs/BACKLOG.md, "Fechamento do MVP").
-- [ ] Por volta de 19/12, se nada falhar: suspender o Render (reserva da Oracle) e decidir se o keep-api-awake.yml ainda faz sentido (spec§9.224).
+- [ ] Por volta de 19/12, se nada falhar: suspender o Render (reserva da Oracle) e remover o keep-api-awake.yml e o Cron Trigger do Worker, que deixam de ter função (spec§9.225).
+- [ ] Ligar o deploy automático da API na Oracle: chave de deploy, quatro segredos `OCI_*` e `DEPLOY_ENABLED=true` (infra/oracle/README.md, seção 6).
+- 17/12: `atualizar.sh` e workflow Deploy API (Oracle), desligados até João configurar; volta sozinho para a imagem anterior se a nova não ficar saudável (spec§9.225).
 - 17/12: token Docker Hub do CI renovado (somente leitura de repositórios públicos); o login autenticado voltou a passar no Flow CI (run 50071808434), sem cair no modo anônimo.
 - 17/12: README com GIF do fluxo (criar cobrança, recebimento, tema escuro) e prints refeitos com os ícones atuais, mais um do tema escuro; dados fictícios locais. O aviso de espera de até 2 minutos saiu, porque a API na Oracle não dorme.
 - 16/12: API migrada para a VM Oracle; o site respondeu em menos de 1 s e João confirmou o login com Google e os dados (spec§9.224).
