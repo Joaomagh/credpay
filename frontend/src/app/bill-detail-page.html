@@ -43,6 +43,15 @@
             @if (bill.alteradaEm) {
               <div><dt>Alterada em</dt><dd>{{registeredAt(bill.alteradaEm)}} <span class="timezone">(São Paulo)</span></dd></div>
             }</dl>
+          @if (reminder(); as mensagem) {
+            <div class="reminder">
+              <label class="eyebrow" for="bill-reminder">Lembrete para o cliente</label>
+              <textarea #reminderField id="bill-reminder" rows="4" readonly [value]="mensagem"></textarea>
+              <p class="helper">Cole no WhatsApp ou no e-mail do seu cliente. O CredPay não envia mensagens.</p>
+              @if (reminderCopyFailed()) { <p class="error-message" role="alert">Não foi possível copiar automaticamente. A mensagem já está selecionada: use Ctrl+C.</p> }
+              <button class="button secondary copy-reminder" type="button" (click)="copyReminder(mensagem, reminderField)"><cp-icon name="copy" /> {{reminderCopied() ? 'Mensagem copiada' : 'Copiar mensagem'}}</button>
+            </div>
+          }
           @if (!bill.recebimento && !bill.cancelamento) {
             <button class="button secondary edit-link" type="button" (click)="startEdit()" [disabled]="saving() || cancelling()">Editar cobrança</button>
           }

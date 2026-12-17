@@ -10,8 +10,11 @@ import { displayAmount } from './transaction';
 import { retryMessage } from './retry-message';
 import { BillsApi } from './bills-api';
 import { billDate } from './bill';
+import { Icon } from './icon';
+import { billReminder } from './bill-reminder';
+import { copyText } from './copy-text';
 
-@Component({selector:'cp-bill-detail',imports:[RouterLink,FormsModule],templateUrl:'./bill-detail-page.html',styleUrl:'./bill-detail-page.css'})
+@Component({selector:'cp-bill-detail',imports:[RouterLink,FormsModule,Icon],templateUrl:'./bill-detail-page.html',styleUrl:'./bill-detail-page.css'})
 export class BillDetailPage implements OnDestroy {
   private readonly api=inject(BillQueriesApi);
   private readonly writes=inject(BillsApi);
@@ -45,6 +48,10 @@ export class BillDetailPage implements OnDestroy {
   readonly editError=signal('');
   readonly editNeedsCheck=signal(false);
   readonly editedNow=signal(false);
+  /** Mensagem pronta para o cliente; o CredPay não envia, a pessoa copia e manda pelo canal dela. */
+  readonly reminder=computed(()=>{ const bill=this.bill(); return bill ? billReminder(bill) : ''; });
+  readonly reminderCopied=signal(false);
+  readonly reminderCopyFailed=signal(false);
   editDescription='';
   editAmount='';
   editDue='';
@@ -72,6 +79,7 @@ export class BillDetailPage implements OnDestroy {
     this.error.set(''); this.notFound.set(false);
     this.registrationError.set('');
     this.registered.set(false);
+    this.reminderCopied.set(false); this.reminderCopyFailed.set(false);
     this.resetCancel();
     this.resetEdit();
     this.loading.set(true);
@@ -232,6 +240,13 @@ export class BillDetailPage implements OnDestroy {
     this.registered.set(false);
     this.dateInvalid.set(false);
     this.confirmationInvalid.set(false);
+  }
+
+  async copyReminder(value: string, field: HTMLTextAreaElement): Promise<void> {
+    this.reminderCopied.set(false);
+    this.reminderCopyFailed.set(false);
+    if (await copyText(value, field)) this.reminderCopied.set(true);
+    else this.reminderCopyFailed.set(true);
   }
 
   registeredAt(value: string): string {
