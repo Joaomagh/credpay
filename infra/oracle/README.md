@@ -89,6 +89,14 @@ O script avança o código para a `main`, reconstrói a imagem (a versão atual 
 
 O workflow **Deploy API (Oracle)** roda o mesmo script por SSH depois que o **Render Image CI** (que constrói e testa esta imagem) passa num push na `main`, e confere a URL pública no fim. Ele fica desligado até os passos abaixo. A chave criada aqui só consegue rodar o `atualizar.sh`: o `command=` do `authorized_keys` ignora qualquer outro comando, e `restrict` tira terminal e túneis.
 
+0. **No servidor**, traga o código uma vez à mão, para o `atualizar.sh` existir na VM; daí em diante ele mesmo atualiza o clone:
+
+   ```bash
+   cd /opt/credpay && git pull --ff-only && bash infra/oracle/atualizar.sh
+   ```
+
+   Em 17/12 este passo faltou: o primeiro deploy automático conectou por SSH, mas a VM respondeu `atualizar.sh: No such file or directory`.
+
 1. **No servidor**, crie a chave de deploy e libere-a só para o script:
 
    ```bash
