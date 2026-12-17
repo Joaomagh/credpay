@@ -83,7 +83,7 @@
   .bill-customer strong,.bill-customer > span { white-space:normal }
   .billing-list .field-caption { position:static; width:auto; height:auto; overflow:visible; clip-path:none; display:inline; margin:0 6px 0 0 }
   .bill-due { grid-column:1; grid-row:2 }
-  .due-relative { display:inline; margin-left:6px }
+  .due-relative { display:inline-block; margin-left:6px; white-space:nowrap }
   .bill-value { grid-column:2; grid-row:2 }
   .bill-status { grid-column:1; grid-row:3; align-self:center }
   .detail-link { grid-column:2; grid-row:3 }
