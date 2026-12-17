@@ -11,6 +11,7 @@
 - Backlog zerado por direção de João em 12/12: cada item concluído ou cortado com motivo (docs/BACKLOG.md, "Fechamento do MVP").
 - [ ] Por volta de 19/12, se nada falhar: suspender o Render (reserva da Oracle) e remover o keep-api-awake.yml e o Cron Trigger do Worker, que deixam de ter função (spec§9.225).
 - [ ] Ligar o deploy automático da API na Oracle: chave de deploy, quatro segredos `OCI_*` e `DEPLOY_ENABLED=true` (infra/oracle/README.md, seção 6).
+- 17/12: persona e frase-alvo decididas com João; lista de cobranças pela urgência, com "atrasada há N dias", e lembrete pronto para copiar no detalhe; README abre com a frase-alvo (spec§9.227).
 - 17/12: override do vite 8.3.5 → 8.3.8 para o alerta crítico GHSA-p4f5-76q4-ffq7 que derrubava o `npm audit` do Sonar; testes e build verdes (spec§9.226).
 - 17/12: `atualizar.sh` e workflow Deploy API (Oracle), desligados até João configurar; volta sozinho para a imagem anterior se a nova não ficar saudável (spec§9.225).
 - 17/12: token Docker Hub do CI renovado (somente leitura de repositórios públicos); o login autenticado voltou a passar no Flow CI (run 50071808434), sem cair no modo anônimo.
