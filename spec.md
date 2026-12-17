@@ -4221,6 +4221,12 @@ Decisão de João (07/12): a edição muda somente descrição, valor e vencimen
 - Evidência local: script exercitado com `git` real e um `docker` falso em seis cenários: primeira vez sem imagem, atualização saudável, pedido antigo sem voltar o código, versão quebrada com volta à imagem anterior, SHA pelo `SSH_ORIGINAL_COMMAND` e comando SSH sem SHA (atualiza a `main`); SHA inválido sai com 2 e SHA fora da `main` com 1. Sem YAML parser local; o workflow só é validado pelo GitHub na `main`. Execução real depende de João criar os segredos e `DEPLOY_ENABLED`.
 - Depois de suspender o Render: `keep-api-awake.yml` e o Cron Trigger do Worker deixam de ter função, porque a VM não dorme e a rota de despertar não toca o banco. O Render Image CI continua útil, porque testa a imagem que a Oracle usa e é o gatilho do deploy; trocar o nome dele exige atualizar `deploy-oracle-api.yml`.
 
+### 9.226 Alerta crítico do vite no npm audit — 17/12/2026
+
+- GHSA-p4f5-76q4-ffq7 (crítico: servidor de desenvolvimento exposto na rede permite execução remota) atinge vite 8.3.0–8.3.6 e passou a falhar o `npm audit` do Sonar ([run 50094783805](https://github.com/Joaomagh/credpay/actions/runs/50094783805)), inclusive na main depois da PR304. vitest, @vitest/mocker, @vitest/coverage-v8 e @vitejs/plugin-basic-ssl só apareciam por dependerem do vite.
+- O `@angular/build` 22.2 pede vite 8.3.0 exato, por isso o projeto já fixava o vite por `overrides`. A correção sobe esse override de 8.3.5 para 8.3.8 (último patch da linha 8.3; o primeiro corrigido é 8.3.7). Não usamos `npm audit fix --force`, que levaria o @vitest/coverage-v8 para fora da faixa declarada. O lock muda só o vite e as dependências fixadas por ele (rolldown 1.2.19, postcss 8.5.35, tipos do oxc).
+- Local: `npm audit` sem vulnerabilidades, `check`, `check:e2e`, `check:edge` e build ok; 340 testes da interface, 168 do edge, 10 do Worker e 6 e2e listados. O servidor de desenvolvimento nunca ficou exposto: só roda em loopback na máquina de João e não vai para a produção, que serve arquivos estáticos pelo Worker.
+
 ## 10. Observabilidade e SLOs de aprendizado
 
 
