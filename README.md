@@ -72,4 +72,4 @@ Java tests: `./mvnw verify` inside each service (integration suites need Docker)
 
 **João Pedro Magalhães**: direction, architecture and scope decisions, and acceptance. [GitHub profile](https://github.com/Joaomagh)
 
-This repository has no license yet.
+Licensed under the [MIT License](LICENSE).
